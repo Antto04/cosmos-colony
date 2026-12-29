@@ -234,6 +234,17 @@ ${S.mis.slice().sort((a, b) => R.pendiente(S, b) - R.pendiente(S, a)).map(x => {
     const t = R.topes(S), g = [["Escombros", S.esc, t.esc], ["Aleaciones", S.ale, t.ale], ["Plasma", S.plasma, t.plasma], ...R.MATERIAS.map((m, i) => [m.n, S.mat[i], t.mat])];
     $("#rec").innerHTML = g.map(([n, v, x]) => `<div><b ${v >= x && n !== "Plasma" ? 'class="mal"' : ""}>${F(v)}</b>${n}${v >= x ? " (lleno)" : ""}</div>`).join("");
   }
+  // Avisa a la escena de las misiones que salen y vuelven y de los cazas que regresan de una batalla. Tras una ausencia no se repasa lo ocurrido
+  const cieloAnt = { S: null, t: 0, mis: new Map(), d: null };
+  function vigilarCielo() {
+    const c = cieloAnt, n = Date.now(), al = c.S === S && n - c.t < 5000, mis = new Map(S.mis.map(m => [m.i, m])), d = S.dfs[0];
+    if (al) {
+      c.mis.forEach((m, i) => { if (!mis.has(i)) Escena.trafico(m.k, m.ids.length - (m.lost || []).length, true); });
+      if (d && d !== c.d && !d.on && d.win) Escena.trafico("combate", d.n - d.av, true);
+      mis.forEach((m, i) => { if (!c.mis.has(i)) Escena.trafico(m.k, m.ids.length, false); });
+    }
+    Object.assign(c, { S, t: n, mis, d });
+  }
   // Flota enemiga a punto de llegar, para verla en el cielo. Al empezar la batalla, la escena termina sola
   function cerca() {
     const a = R.enemigo(S); if (!a || a.t2 || V.tab !== "planeta") return null; const faltan = (a.t1 - S.t) * 60; if (faltan > Escena.ASALTO || faltan <= 0) return null;
@@ -241,7 +252,7 @@ ${S.mis.slice().sort((a, b) => R.pendiente(S, b) - R.pendiente(S, a)).map(x => {
     return { id: a.t1, faltan, N: a.en.length, n, modo: n ? "lucha" : on ? "frena" : "robo" };
   }
   const libresPorTipo = () => S.naves.reduce((a, h) => { if (R.lista(S, h)) a[h.k] = (a[h.k] || 0) + 1; return a; }, {});
-  function relojes() { Escena.girar(); Escena.asediar(cerca()); Escena.volar(libresPorTipo);
+  function relojes() { Escena.girar(); vigilarCielo(); Escena.asediar(cerca()); Escena.volar(libresPorTipo);
     document.querySelectorAll("[data-t1]").forEach(e => { e.style.width = Math.min(100, 100 * (S.t - e.dataset.t0) / (e.dataset.t1 - e.dataset.t0)) + "%"; });
     document.querySelectorAll("[data-q]").forEach(e => { e.textContent = "Quedan " + Ts(e.dataset.q - S.t); });
     document.querySelectorAll("[data-r]").forEach(e => { e.textContent = Ts(e.dataset.r - S.t); });
