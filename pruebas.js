@@ -231,6 +231,12 @@ for (let j = 0; j < 10; j++) ok(R.lanzar(S, "combate", 1, R.flotilla(S, "combate
   ok(R.incorporar(S, nb()[0].i) && nb().length === 9 && R.ocupadas(S, "caza") === 100); ok(!R.incorporar(S, nb()[0].i)); R.desmontarBahias(S); ok(!nb().length);
   // Partida anterior con cazas en espera
   S.naves.push(...con(10, "caza", 3, 3).map((h, i) => ({ ...h, i: 7000 + i, r: 1, p: P(3) }))); S.rp = [P(8), P(1)]; S.piezas.fill(0); R.completar(S); ok(!S.rp.length && nb().length === 10 && nb().filter(h => h.l === 8).length === 1); ok(n(3)[0] === 1 && n(1)[0] === 1); }
+// La bahía de hallazgos funciona igual, y llena no impide lanzar más
+{ const nb = () => R.enBahia(S, 2), P = (l, s) => R.PIEZAS.map(() => [l, s]); let su = 0, dc = 0;
+  for (let j = 0; j < 60; j++) { S = flota(100, 14, 5); S.pi = 1e6; S.piezas.fill(0); for (let q = 0; q < 10; q++) ok(R.rescatar(S, P(3, j % 2 ? 1 : 5), {}, null, 2));
+    const m = R.lanzar(S, "hallazgo", 3, R.mejores(S, "hallazgo", 3)); ok(m); R.avanzar(S, m.t1 - S.t); if (R.pendiente(S, m)) R.combatir(S, m.i); R.avanzar(S, 60); const x = S.inf[0]; ok(x.k === "hallazgo" && nb().length === 10 && !R.enBahia(S, 1).length); if (!x.el) continue;
+    ok((x.su || 0) + (x.dc || 0) === 1 && S.piezas.reduce((a, b) => a + b, 0) === 5); su += x.su || 0; dc += x.dc || 0; if (x.su) ok(nb().some(h => h.p.some(q => q[1] > 1))); }
+  ok(su > 20 && dc > 20, su + " " + dc); }
 // En automático, el sustituto ocupa el puesto del sustituido y la misión sigue completa
 { let su = 0, dc = 0, fin = 0; for (let j = 0; j < 60; j++) {
     S = flota(20, 9); S.escudoOn = false; S.naves.push(...Array.from({ length: 10 }, (_, i) => ({ i: 7000 + i, k: "caza", l: 1, s: 1, r: 1, n: "", p: R.PIEZAS.map((_, t) => [t ? 1 : 3, 3]) })));

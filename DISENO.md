@@ -75,7 +75,7 @@ Cada una admite solo un tipo de nave, en flotillas de 10 y con 100 naves como m�
 - **Fases:** ida, informe de escaneo (combatir o retirarse) si hay rival, acción y regreso. Los resultados se recogen solos y quedan en Informes.
 - **Averías:** las naves vencidas vuelven averiadas en lugar de perderse.
 - **Exploradores:** sus únicas estadísticas son los dos escaneos de Fusion Fleet según nivel y estrellas (exploración 52-100% y combate 4-100%, por el multiplicador de estrellas). Desde el 100% el hallazgo es seguro. No luchan ni defienden. El sector pide exploradores de su mismo nivel o superior.
-- **Bahía de rescate llena:** el rescatado sustituye al caza más débil de la bahía si es más fuerte (de los que no están en misión ni averiados); si no, se desmonta él. Las piezas van al inventario. Si el sustituido volaba en la misión automática que regresa, el nuevo ocupa su puesto siempre que alcance la velocidad del sector.
+- **Bahías de rescate y hallazgos llenas:** el caza nuevo sustituye al caza más débil de la bahía si es más fuerte (de los que no están en misión ni averiados); si no, se desmonta él. Las piezas van al inventario. Si el sustituido volaba en la misión automática que regresa, el nuevo ocupa su puesto siempre que alcance la velocidad del sector.
 - **Naves abandonadas:** los cuatro tipos, a partes iguales, con los pesos de nivel y estrellas de Fusion Fleet y sin superar el nivel del sector; en los cazas se sortea cada pieza. Los cazas van a la bahía de rescate y las demás a la suya. Si no caben, se convierten en piezas o escombros.
 - **Automatización:** repite la misión. Solo combate si no se prevén averías; se detiene si las hay, si falta algún requisito o a las 48 horas sin entrar.
 

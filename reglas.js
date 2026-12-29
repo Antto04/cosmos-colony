@@ -309,16 +309,16 @@
   // Bahías de rescate (r = 1) y de hallazgos (r = 2): 10 huecos cada una, fuera de las 100 naves
   const enBahia = (S, r) => S.naves.filter(h => h.r === r);
   const nueva = (S, p, r) => { const h = caza(S, p, r === 1 ? "Caza rescatado" : "Caza hallado"); h.r = r; return h; };
-  /* Un caza rescatado (p: sus cinco piezas) llega a la bahía. Si está llena, sustituye al más débil de los que hay si lo supera; el que
+  /* Un caza nuevo (p: sus cinco piezas) llega a la bahía r: rescate (1) o hallazgos (2). Si está llena, sustituye al más débil de los que hay si lo supera; el que
      sobra se desmonta y sus piezas van a Piezas. Los que están en misión o averiados no se tocan. m: misión que vuelve; si el sustituido
      volaba en ella y es automática, el nuevo ocupa su sitio, siempre que alcance la velocidad del sector.
      x: informe (su: sustituidos, dc: desmontados al llegar). Devuelve si se queda */
-  function rescatar(S, p, x = {}, m = null) {
-    if (enBahia(S, 1).length < HUECOS) { nueva(S, p, 1); return true; }
+  function rescatar(S, p, x = {}, m = null, r = 1) {
+    if (enBahia(S, r).length < HUECOS) { nueva(S, p, r); return true; }
     const c = resumir({ k: "caza", p }), vuela = h => m && m.au && m.fl.some(f => f.s.includes(h.i));
-    const v = enBahia(S, 1).filter(h => suelta(h) && fuerza(h) < fuerza(c) && (!vuela(h) || unidad(c)[0] >= velocidad(m.sn))).sort((a, b) => fuerza(a) - fuerza(b))[0];
+    const v = enBahia(S, r).filter(h => suelta(h) && fuerza(h) < fuerza(c) && (!vuela(h) || unidad(c)[0] >= velocidad(m.sn))).sort((a, b) => fuerza(a) - fuerza(b))[0];
     if (!v) { p.forEach((y, t) => { S.piezas[ix(t, ...y)]++; }); x.dc = (x.dc || 0) + 1; return false; }
-    const sitio = vuela(v); desmontar(S, v.i); const h = nueva(S, p, 1); x.su = (x.su || 0) + 1;
+    const sitio = vuela(v); desmontar(S, v.i); const h = nueva(S, p, r); x.su = (x.su || 0) + 1;
     if (sitio) { const pon = i => i === v.i ? h.i : i; m.fl = m.fl.map(f => ({ ...f, s: f.s.map(pon), f: pon(f.f) })); m.ids = m.ids.map(pon); }
     return true;
   }
@@ -501,10 +501,9 @@
     if (k === "transporte") gan[carg || "ale"] = hs.reduce((a, h) => a + carga(h), 0);
     if (k === "investigacion") { gan.pz = hs.reduce((a, h) => a + seguro(explora(h)), 0); naves = hs.reduce((a, h) => a + seguro(escaneo(h)), 0); }
     if (k === "exploracion") gan.pz = Math.round(fl.filter(f => f.s.length === FLOTILLA).reduce((a, f) => a + Math.min(1, explora(hs.find(h => h.i === insigniaDe(S, k, f)) || hs[0]) / 100), 0));
-    const nh = enBahia(S, 2).length + S.mis.filter(m => m.k === "hallazgo").length;
     const av = !hs.length ? "Elige naves" : hs.length > MAX_NAVES ? "Máximo 100 naves" : hs.length !== ids.length || hs.some(h => !lista(S, h) || M.nave !== h.k) ? "Hay naves no disponibles"
       : vel < rq ? "Alguna nave no alcanza la velocidad" : k === "exploracion" && !llenas ? "Necesitas una flotilla de 10 naves" : (k === "combate" || k === "hallazgo") && hs.length < FLOTILLA ? "Necesitas al menos 10 naves"
-      : k === "hallazgo" && nh >= HUECOS ? "Bahía de hallazgos llena" : k === "hallazgo" && S.pi < costePartes(sn) ? "Faltan partes de hallazgo" : "";
+      : k === "hallazgo" && S.pi < costePartes(sn) ? "Faltan partes de hallazgo" : "";
     return { av, min, gan, mat, naves, vel, vp, rq, llenas, n: hs.length, prob: probRival(k, sn) };
   }
   // o.au: contadores de la automatización
@@ -577,8 +576,7 @@
         x.res++; rescatar(S, PIEZAS.map(pieza), x, m);
       });
       if (m.k === "hallazgo") {
-        if (enBahia(S, 2).length >= HUECOS) { const v = enBahia(S, 2).find(suelta); if (v) desmontar(S, v.i); }
-        x.el = nueva(S, PIEZAS.map(() => [m.sn, sortear(PESOS) + 1]), 2).s;
+        const p = PIEZAS.map(() => [m.sn, sortear(PESOS) + 1]); x.el = resumir({ p }).s; rescatar(S, p, x, m, 2);
       }
     }
     if (m.k === "hallazgo" && m.pp) { S.pi += m.pp; x.dev = m.pp; }
