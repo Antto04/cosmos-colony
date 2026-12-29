@@ -234,8 +234,14 @@ ${S.mis.slice().sort((a, b) => R.pendiente(S, b) - R.pendiente(S, a)).map(x => {
     const t = R.topes(S), g = [["Escombros", S.esc, t.esc], ["Aleaciones", S.ale, t.ale], ["Plasma", S.plasma, t.plasma], ...R.MATERIAS.map((m, i) => [m.n, S.mat[i], t.mat])];
     $("#rec").innerHTML = g.map(([n, v, x]) => `<div><b ${v >= x && n !== "Plasma" ? 'class="mal"' : ""}>${F(v)}</b>${n}${v >= x ? " (lleno)" : ""}</div>`).join("");
   }
+  // Flota enemiga a punto de llegar, para verla en el cielo. Al empezar la batalla, la escena termina sola
+  function cerca() {
+    const a = R.enemigo(S); if (!a || a.t2 || V.tab !== "planeta") return null; const faltan = (a.t1 - S.t) * 60; if (faltan > Escena.ASALTO || faltan <= 0) return null;
+    const on = R.escudoActivo(S), sale = on ? R.salida(S) : null, n = on ? sale ? sale.length : 0 : R.informeOla(S).n;
+    return { id: a.t1, faltan, N: a.en.length, n, modo: n ? "lucha" : on ? "frena" : "robo" };
+  }
   const libresPorTipo = () => S.naves.reduce((a, h) => { if (R.lista(S, h)) a[h.k] = (a[h.k] || 0) + 1; return a; }, {});
-  function relojes() { Escena.girar(); Escena.volar(libresPorTipo);
+  function relojes() { Escena.girar(); Escena.asediar(cerca()); Escena.volar(libresPorTipo);
     document.querySelectorAll("[data-t1]").forEach(e => { e.style.width = Math.min(100, 100 * (S.t - e.dataset.t0) / (e.dataset.t1 - e.dataset.t0)) + "%"; });
     document.querySelectorAll("[data-q]").forEach(e => { e.textContent = "Quedan " + Ts(e.dataset.q - S.t); });
     document.querySelectorAll("[data-r]").forEach(e => { e.textContent = Ts(e.dataset.r - S.t); });

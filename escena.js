@@ -84,11 +84,11 @@ ${sol}<g data-astro="gigante" ${orbita("gigante", h)}><g transform="rotate(-16)"
     carguero: { d: "M-46 -4H30V5H-46ZM-52 -12H-36V13H-52ZM-57 -10H-51V-2H-57ZM-57 3H-51V11H-57ZM-33 -14H-15V13H-33ZM-13 -14H5V13H-13ZM7 -14H25V13H7ZM27 -9H37Q49 -7 52 4L47 10H27ZM29 -9V-17H31V-9Z", l: "M39 -4.5l7 3.5", m: [[-57, -6, 6], [-57, 7, 6]] },
     acorazado: { d: "M104 5L74 -7H-72L-78 -15H-94V17H-80L-68 21H44ZM-100 -12H-93V-3H-100ZM-100 4H-93V13H-100ZM-58 -6V-18H-50V-29H-44V-37H-39V-52H-37V-37H-32V-44H-30.5V-30H-24V-18H-12V-6ZM-4 -6V-13L0 -17H11L14 -14.5H34V-12H14V-6ZM40 -6V-11L43 -14H51L54 -12H70V-10H54V-6ZM-20 20V25L-16 28H-6L-4 26H12V24H-3V20Z", l: "M-52 -13h30M-42 -26h12M-60 2h112M-60 9h84", m: [[-100, -7.5, 7], [-100, 8.5, 7]] }
   };
-  // Silueta, naves por grupo, separación, altura mínima y máxima, y unidades por segundo
-  const VUELOS = { caza: ["caza", 5, [36, 17], 40, 262, 62], explorador: ["caza", 2, [44, 20], 40, 262, 50], carguero: ["carguero", 3, [128, 7], 50, 235, 34], acorazado: ["acorazado", 1, [0, 0], 72, 205, 22] };
-  function silueta(k, h) {
-    const s = SILUETAS[k], n = momento(h).est, c = mezcla("#46304f", "#120e26", n);
-    return s.m.map(([x, y, a]) => `<path d="M${x} ${y - a / 2}L${x - a * 4} ${y}L${x} ${y + a / 2}Z" fill="#ffd9a0" opacity=".55"/><ellipse cx="${x}" cy="${y}" rx="${a * 0.7}" ry="${a / 2}" fill="#fff1c9"/>`).join("") + `<path d="${s.d}" fill="${c}" stroke="#b9b2e0" stroke-width="1.2" stroke-opacity="${(0.75 * n).toFixed(2)}" stroke-linejoin="round" paint-order="stroke"/><path d="${s.l}" fill="none" stroke="#ffdc82" stroke-width="1.8" stroke-dasharray="${k === "acorazado" ? "3 5" : "none"}" opacity="${(0.55 + 0.45 * n).toFixed(2)}"/>`;
+  // Silueta, naves por grupo, separación, altura mínima y máxima, y segundos que tarda en cruzar el cielo, sea cual sea el ancho visible
+  const VUELOS = { caza: ["caza", 5, [36, 17], 40, 262, 22], explorador: ["caza", 2, [44, 20], 40, 262, 26], carguero: ["carguero", 3, [128, 7], 50, 235, 40], acorazado: ["acorazado", 1, [0, 0], 72, 205, 58] };
+  function silueta(k, h, rival) {
+    const s = SILUETAS[k], n = momento(h).est, c = rival ? mezcla("#6b2238", "#2c0b1a", n) : mezcla("#46304f", "#120e26", n), [luz, brillo, borde, vent] = rival ? ["#ff7a6b", "#ffd2c4", "#ff9aa6", "#ff6a5e"] : ["#ffd9a0", "#fff1c9", "#b9b2e0", "#ffdc82"];
+    return s.m.map(([x, y, a]) => `<path d="M${x} ${y - a / 2}L${x - a * 4} ${y}L${x} ${y + a / 2}Z" fill="${luz}" opacity=".55"/><ellipse cx="${x}" cy="${y}" rx="${a * 0.7}" ry="${a / 2}" fill="${brillo}"/>`).join("") + `<path d="${s.d}" fill="${c}" stroke="${borde}" stroke-width="1.2" stroke-opacity="${(0.75 * n).toFixed(2)}" stroke-linejoin="round" paint-order="stroke"/><path d="${s.l}" fill="none" stroke="${vent}" stroke-width="1.8" stroke-dasharray="${k === "acorazado" ? "3 5" : "none"}" opacity="${(0.55 + 0.45 * n).toFixed(2)}"/>`;
   }
   let vuelos = [], toca = 0, cuadro = 0, serie = 0; const quieto = matchMedia("(prefers-reduced-motion:reduce)");
   const VARIOS = 0.25, ESCOLTA = 0.08, GUARDIA = [[128, -36], [128, 36], [-128, -42], [-128, 42], [8, -74], [0, 50]];
@@ -115,29 +115,65 @@ ${sol}<g data-astro="gigante" ${orbita("gigante", h)}><g transform="rotate(-16)"
     }
     return r;
   }
-  // Posición del grupo tras t segundos, de un borde visible al otro. null: ya ha pasado
+  // Posición del grupo tras t segundos, de un borde visible al otro. Como el avance no depende del ancho, girar el dispositivo no lo cambia. null: ya ha pasado
   function trayecto(f, t, izq, der) {
-    const xs = f.sitios.map(p => p[0]), morro = 120 + Math.max(...xs), cola = 135 - Math.min(...xs), largo = der - izq + morro + cola, p = f.v * Math.max(0, t) / largo; if (p >= 1) return null;
+    const xs = f.sitios.map(p => p[0]), morro = 120 + Math.max(...xs), cola = 135 - Math.min(...xs), largo = der - izq + morro + cola, p = Math.max(0, t) / f.v; if (p >= 1) return null;
     return { x: f.s > 0 ? izq - morro + p * largo : der + morro - p * largo, y: f.y + f.sube * (p - 0.5) + 2.5 * Math.sin(t * 0.9 + f.i) };
   }
   const TALLA = { acorazado: 0, escolta: 0, carguero: 1, explorador: 2, caza: 2 };
-  function mover() {
-    cuadro = 0; const g = vuelos.length && document.querySelector("[data-vuelos]"); if (!g) return;
+  function moverVuelos() {
+    const g = vuelos.length && document.querySelector("[data-vuelos]"); if (!g) return;
     const m = g.ownerSVGElement.getScreenCTM(); if (!m || !m.a) return;
     const t = Date.now(), pos = vuelos.map(f => trayecto(f, (t - f.t0) / 1000, -m.e / m.a, (innerWidth - m.e) / m.a));
     vuelos = vuelos.filter((f, j) => { if (!pos[j]) { const e = g.querySelector(`[data-f="${f.i}"]`); if (e) e.remove(); } return pos[j]; });
     // Al redibujar la escena la capa queda vacía: se rellena y cada vuelo sigue por donde iba. Las grandes, detrás
     if (vuelos.length && !g.firstChild) g.innerHTML = vuelos.slice().sort((a, b) => TALLA[a.k] - TALLA[b.k]).map(f => `<g data-f="${f.i}">${f.sitios.map(([x, y, s]) => `<g transform="translate(${x} ${y})">${silueta(s, horaLocal())}</g>`).join("")}</g>`).join("");
     pos.filter(Boolean).forEach((q, j) => { const f = vuelos[j], e = g.querySelector(`[data-f="${f.i}"]`); if (e) e.setAttribute("transform", `translate(${q.x.toFixed(2)} ${q.y.toFixed(2)}) scale(${(f.s * f.e).toFixed(3)} ${f.e.toFixed(3)})`); });
-    if (vuelos.length) cuadro = requestAnimationFrame(mover);
   }
+
+  /* Llegada de una flota enemiga, según los segundos u que faltan (negativos) para el combate:
+     -75 a -20, se acerca desde un lado; -45 a -20, tus cazas suben tras las montañas; hasta -10, frente a frente; de -10 a 0, ambas
+     cogen altura y se pierden de vista. Si la frena el escudo, da media vuelta; si nadie defiende, pasa por encima. */
+  const ASALTO = 75; let asalto = null;
+  const suave = p => { p = Math.max(0, Math.min(1, p)); return p * p * (3 - 2 * p); };
+  const flecha = n => Array.from({ length: n }, (_, i) => [-Math.ceil(i / 2) * 34, (i % 2 ? -1 : 1) * Math.ceil(i / 2) * 17]);
+  // info: { id, faltan (segundos), N (rivales), n (tus cazas), modo: "lucha", "frena" o "robo" }, o null si no hay ninguna cerca
+  function asediar(info) {
+    const t = Date.now(); if (quieto.matches) { asalto = null; return; }
+    if (!info) { if (asalto && t < asalto.t1 - 2000) asalto = null; return; }
+    if (!asalto || asalto.id !== info.id) asalto = { id: info.id, t1: t + info.faltan * 1000, ult: t, alza: info.modo === "lucha" ? Math.max(0, Math.min(1, (45 - info.faltan) / 25)) : 0 };
+    if (Math.abs(asalto.t1 - t - info.faltan * 1000) > 1500) asalto.t1 = t + info.faltan * 1000;
+    Object.assign(asalto, { modo: info.modo, N: Math.min(7, Math.max(3, 2 + Math.round(info.N / 8))) }); if (info.n) asalto.n = Math.min(7, info.n);
+  }
+  // Dónde está cada bando: { x, y, e: escala, g: giro, s: sentido, o: opacidad }. alza: cuánto han subido los tuyos (0-1)
+  function encuentro(u, modo, alza, izq, der) {
+    const lucha = modo === "lucha", sube = lucha ? Math.max(0, Math.min(1, (u + 10) / 10)) : 0, c = sube * sube, giro = 58 * suave(sube * 1.6), q = suave((u + ASALTO) / 55), b = Math.sin(u * 0.9) * 3 * (1 - sube);
+    const r = { x: der + 190 + (455 - der - 190) * q - 90 * c, y: 62 + 73 * q - 430 * c + b, e: 0.4 + 0.6 * q, g: giro, s: -1, o: 0.55 + 0.45 * q };
+    if (!lucha && u > 0) {
+      const z = Math.min(1, u / 10); if (modo === "frena") { r.s = Math.max(-1, Math.min(1, -1 + u * 1.4)); r.x += (der + 260 - 455) * z * z; r.e = 1 - 0.5 * z; } else { r.x += (izq - 260 - 455) * z * z; r.y += 40 * Math.sin(z * Math.PI); }
+    }
+    const a = suave(alza); return { rival: r, mia: { x: 50 + 135 * a + 90 * c, y: 390 - 255 * a - 430 * c - b, e: 1, g: giro + 16 * Math.sin(Math.PI * a) * (1 - sube), s: 1, o: 1 } };
+  }
+  function moverAsalto() {
+    if (!asalto) return; const t = Date.now(), f = asalto, u = (t - f.t1) / 1000, g = document.querySelector("[data-asalto]"), fin = u > (f.modo === "lucha" ? 0.5 : 10);
+    const meta = f.modo === "lucha" && u > -45 ? 1 : 0, paso = (t - f.ult) / 25000; f.ult = t; f.alza = meta ? Math.min(1, f.alza + paso) : Math.max(0, f.alza - paso);
+    if (fin) { asalto = null; if (g) g.innerHTML = ""; return; }
+    const m = g && g.ownerSVGElement.getScreenCTM(); if (!m || !m.a) return;
+    if (!g.firstChild || g.dataset.n !== f.N + "-" + (f.n || 0)) {
+      g.dataset.n = f.N + "-" + (f.n || 0);
+      g.innerHTML = [["rival", f.N], ["mia", f.n || 0]].map(([k, n]) => `<g data-b="${k}">${flecha(n).map(([x, y]) => `<g transform="translate(${x} ${y})">${silueta("caza", horaLocal(), k === "rival")}</g>`).join("")}</g>`).join("");
+    }
+    const p = encuentro(u, f.modo, f.alza, -m.e / m.a, (innerWidth - m.e) / m.a);
+    g.querySelectorAll("[data-b]").forEach(e => { const q = p[e.dataset.b]; e.setAttribute("transform", `translate(${q.x.toFixed(2)} ${q.y.toFixed(2)}) scale(${(q.s * q.e).toFixed(3)} ${q.e.toFixed(3)}) rotate(${(-q.g).toFixed(2)})`); e.setAttribute("opacity", q.o.toFixed(2)); });
+  }
+  function mover() { cuadro = 0; if (!document.querySelector("[data-vuelos]")) return; moverVuelos(); moverAsalto(); if (vuelos.length || asalto) cuadro = requestAnimationFrame(mover); }
   // Se llama cada segundo. Un despegue cada 1 o 2 minutos; el primero, a los 10 segundos de entrar
   function volar(libres) {
     const t = Date.now(); if (!toca) toca = t + 10000;
     if (quieto.matches || !document.querySelector("[data-vuelos]")) return;
     vuelos = vuelos.filter(f => t - f.t0 < 180000);
-    if (!vuelos.length && t >= toca) { vuelos = despegar(libres()); vuelos.forEach(f => { f.t0 = t + f.en * 1000; }); toca = t + 60000 + Math.random() * 60000; }
-    if (vuelos.length && !cuadro) cuadro = requestAnimationFrame(mover);
+    if (!vuelos.length && !asalto && t >= toca) { vuelos = despegar(libres()); vuelos.forEach(f => { f.t0 = t + f.en * 1000; }); toca = t + 60000 + Math.random() * 60000; }
+    if ((vuelos.length || asalto) && !cuadro) cuadro = requestAnimationFrame(mover);
   }
 
   const horaLocal = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600 + d.getMilliseconds() / 3.6e6; };
@@ -150,7 +186,7 @@ ${sol}<g data-astro="gigante" ${orbita("gigante", h)}><g transform="rotate(-16)"
     return `<svg viewBox="0 0 640 590" aria-label="Tu planeta">
 <defs><linearGradient id="cielo" x2="0" y2="1"><stop stop-color="${aire(L, h)[0]}"/><stop offset="1" stop-color="${aire(L, h)[1]}"/></linearGradient><linearGradient id="gig" x2="1" y2="1"><stop stop-color="#ffe3c4"/><stop offset="1" stop-color="#e8776d"/></linearGradient></defs>
 ${cielo(L, h)}
-<g data-vuelos pointer-events="none"></g>
+<g data-vuelos pointer-events="none"></g><g data-asalto pointer-events="none"></g>
 ${tinte(`<path d="M-600 300q300 -60 600 -10q60 -70 120 -30t110 -10q70 -60 140 0t130 -14t140 30q300 20 600 0v200h-1840z" fill="${suelo("#d9705f", "#d9935a", "#b5b064")}"/>
 <path d="M-600 340q400 -40 640 -8q80 -46 160 -6t190 -4t250 4q300 -10 600 10v300h-1840z" fill="${suelo("#b9505a", "#b98549", "#7fa455")}"/>
 <path d="M-600 392q500 -44 900 -26t940 20v300h-1840z" fill="${suelo("#a14054", "#93803f", "#569350")}"/>
@@ -162,5 +198,5 @@ ${on ? `<path d="M-40 480A360 330 0 0 1 680 480" fill="#74e3d0" opacity=".1"/><p
 </svg>`.replace('fill="#74e3d0" opacity=".1"/>', 'fill="#74e3d0" opacity=".1" pointer-events="none"/>');
   }
 
-  window.Escena = { planeta, fase, girar, posicion, volar, despegar, trayecto, silueta };
+  window.Escena = { planeta, fase, girar, posicion, volar, despegar, trayecto, silueta, asediar, encuentro, ASALTO };
 })();
