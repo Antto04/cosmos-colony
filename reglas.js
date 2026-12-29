@@ -87,15 +87,15 @@
     completar(S);
     if (online) { S.online = true; S.fin = TEMPORADA; }
     // Una nave de nivel 1 y 3★ de cada tipo
-    caza(S, PIEZAS.map(() => [1, 3])); ["carguero", "explorador", "acorazado"].forEach(k => nave(S, k, 1, 3));
+    caza(S, PIEZAS.map(() => [1, 3])); ["carguero", "explorador", "acorazado"].forEach(k => nave(S, k, 1, 3)); numerar(S);
     return S;
   }
   // Añade lo que falte a partidas guardadas con versiones anteriores
   function completar(S) {
     if (!S.piezas) S.piezas = Array(375).fill(0);
-    if (!S.num) { S.num = {}; S.naves.forEach(h => { if (!h.n) h.n = NAVES[h.k].n + " " + (S.num[h.k] = (S.num[h.k] || 0) + 1); }); }
-    if (S.cajas === undefined) S.cajas = 100;
+    S.naves.forEach(h => { if (!h.n) h.n = NAVES[h.k].n; });
     if (!S.dfs) S.dfs = [];
+    if (S.cajas === undefined) S.cajas = 100;
     if (!S.prox) S.prox = (Math.floor(S.t / REPARTO) + 1) * REPARTO;
     if (S.ed) {                                 // los edificios ya no tienen niveles: se devuelven las obras en curso
       const C = { mando: [160, 25], planta: [120, 18], taller: [90, 15], escudo: [110, 22], astillero: [130, 20] };
@@ -113,12 +113,24 @@
     if (!S.ola) { S.plasma = TOPES.plasma; if (S.t >= S.bloq) S.escudoOn = true; S.ola = {}; S.pl6 = 1; vigilar(S); }   // almacén lleno al estrenar los ataques
     if (!S.al2) { if (S.t || S.ale !== 60) { S.ale = Math.min(TOPES.ale, Math.round(S.ale / 10)); if (S.riv) S.riv.l.forEach(r => { r.ale = Math.round(r.ale / 10); }); } S.al2 = 1; }   // almacén y reparación, diez veces menores
     if (!S.pl6) { S.plasma /= 10; S.mis.forEach(m => { if (m.gan && m.gan.plasma) m.gan.plasma = Math.round(m.gan.plasma / 2); }); if (!S.ola.a) vigilar(S); S.pl6 = 1; }   // almacén y gasto, diez veces menores
+    // Nombres por puesto: los que no eran automáticos ni de posición pasan a ser propios
+    if (!S.nm) { S.naves.forEach(h => { if (!AUTO.test(h.n) && !S.sn.includes(h.n)) h.prop = h.n; }); S.nm = 1; }
+    numerar(S);
     return S;
   }
-  function nave(S, k, l, s, n) { const h = { i: S.id++, k, l, s, n: n || NAVES[k].n + " " + (S.num[k] = (S.num[k] || 0) + 1) }; S.naves.push(h); return h; }
+  function nave(S, k, l, s, n) { const h = { i: S.id++, k, l, s, n: n || NAVES[k].n }; S.naves.push(h); return h; }
+  // Nombre propio de una nave (h.prop). Vacío, o igual a uno automático, vuelve a llevar su número
+  const AUTO = /^(Caza|Carguero|Explorador|Acorazado)( \d+| rescatado| hallado)?$/;
   function renombrar(S, i, n) {
-    const h = S.naves.find(x => x.i === i); n = String(n).replace(/[<>"'&]/g, "").trim().slice(0, 24);
-    if (h && n) h.n = n; return !!(h && n);
+    const h = S.naves.find(x => x.i === i); n = String(n).replace(/[<>"'&]/g, "").trim().slice(0, 24); if (!h) return false;
+    if (n && !AUTO.test(n)) h.prop = n; else delete h.prop; numerar(S); return true;
+  }
+  // El número de cada nave es su puesto por poder entre las de su tipo: la más fuerte es la 1
+  const valia = h => h.k === "explorador" ? explora(h) + escaneo(h) : h.k === "carguero" ? carga(h) : fuerza(h);
+  const porValia = (a, b) => valia(b) - valia(a) || a.i - b.i;
+  function numerar(S) {
+    for (const k in NAVES) S.naves.filter(h => h.k === k && !h.r).sort(porValia).forEach((h, j) => { h.n = k === "caza" && S.sn[j] || h.prop || NAVES[k].n + " " + (j + 1); });
+    S.naves.forEach(h => { if (h.r) h.n = h.prop || (h.r === 1 ? "Caza rescatado" : "Caza hallado"); });
   }
   // El nivel y las estrellas de un caza son la media de sus piezas
   const resumir = h => { const m = j => h.p.reduce((a, x) => a + x[j], 0) / 5; h.l = Math.floor(m(0)); h.s = Math.round(m(1)); return h; };
@@ -248,8 +260,7 @@
   function montar(S, n, nombres = []) {
     n = Math.min(n, montables(S)); if (n <= 0) return 0;
     const cola = PIEZAS.map((_, t) => orden(S, t).flatMap(x => Array(Math.min(x.n, n)).fill([x.l, x.s])).slice(0, n));
-    for (let j = 0; j < n; j++) { cola.forEach((c, t) => { S.piezas[ix(t, ...c[j])]--; }); caza(S, cola.map(c => c[j].slice()), nombres[j]); }
-    ponerNombres(S);
+    for (let j = 0; j < n; j++) { cola.forEach((c, t) => { S.piezas[ix(t, ...c[j])]--; }); const h = caza(S, cola.map(c => c[j].slice())); if (nombres[j]) h.prop = nombres[j]; }
     registrar(S); return n;
   }
   const suelta = h => h && h.k === "caza" && !h.mis && !h.rota;
@@ -260,7 +271,7 @@
   // Rehace los cazas libres con las mejores piezas disponibles
   function mejorFlota(S) {
     const l = S.naves.filter(h => suelta(h) && !h.r).sort((a, b) => fuerza(b) - fuerza(a)); l.forEach(h => desmontar(S, h.i));
-    return montar(S, BAHIA, l.map(h => h.n));                    // los nombres se conservan por orden de poder
+    return montar(S, BAHIA, l.map(h => h.prop));                    // los nombres propios se conservan por orden de poder
   }
   function cambiarPieza(S, i, t, l, s) {
     const h = S.naves.find(x => x.i === i);
@@ -270,12 +281,11 @@
   // Montar una nave eligiendo sus cinco piezas: [[nivel, estrellas], ...]
   function montarCon(S, p) {
     if (ocupadas(S, "caza") >= BAHIA || PIEZAS.some((_, t) => !p[t] || !cuantasHay(S, t, ...p[t]))) return null;
-    p.forEach((x, t) => { S.piezas[ix(t, ...x)]--; }); const h = caza(S, p.map(x => x.slice())); ponerNombres(S); registrar(S); return h;
+    p.forEach((x, t) => { S.piezas[ix(t, ...x)]--; }); const h = caza(S, p.map(x => x.slice())); registrar(S); return h;
   }
   // Nombres por posición en la flota principal
-  const principales = S => S.naves.filter(h => h.k === "caza" && !h.r);
-  function ponerNombres(S) { if (S.sn && S.sn.some(x => x)) principales(S).forEach((h, i) => { if (S.sn[i]) h.n = S.sn[i]; }); }
-  function nombrePuesto(S, i, n) { S.sn[i] = String(n).replace(/[<>"'&]/g, "").trim().slice(0, 24); ponerNombres(S); }
+  const principales = S => S.naves.filter(h => h.k === "caza" && !h.r).sort(porValia);
+  function nombrePuesto(S, i, n) { S.sn[i] = String(n).replace(/[<>"'&]/g, "").trim().slice(0, 24); numerar(S); }
 
   // Bahías de rescate (r = 1) y de hallazgos (r = 2): 10 huecos cada una, fuera de las 100 naves
   const enBahia = (S, r) => S.naves.filter(h => h.r === r);
@@ -283,8 +293,7 @@
   const nueva = (S, p, r) => { const h = caza(S, p, r === 1 ? "Caza rescatado" : "Caza hallado"); h.r = r; return h; };
   function incorporar(S, i) {
     const h = S.naves.find(x => x.i === i); if (!h || !h.r || h.mis || ocupadas(S, "caza") >= BAHIA) return false;
-    delete h.r; if (/^Caza (rescatado|hallado)$/.test(h.n)) h.n = "Caza " + (S.num.caza = (S.num.caza || 0) + 1);
-    entrar(S); ponerNombres(S); registrar(S); return true;
+    delete h.r; entrar(S); registrar(S); return true;
   }
   function desmontarBahias(S) { let n = 0; for (;;) { const h = S.naves.find(x => x.r && suelta(x)); if (!h) return n; desmontar(S, h.i); n++; } }
 
@@ -333,7 +342,7 @@
     return [act, pot, con(Array.from({ length: n }, (_, i) => todas.map(a => a[i])))];
   }
   const liga = P => LIGAS.reduce((r, l, i) => P >= l[1] ? i : r, 0);
-  const registrar = S => { S.pmax = Math.max(S.pmax, poder(S)); };
+  const registrar = S => { numerar(S); S.pmax = Math.max(S.pmax, poder(S)); };
 
   // Fusión de naves enteras del mismo tipo y nivel: 2, 3 o 4 según el nivel
   const cuantas = l => l <= 5 ? 2 : l <= 10 ? 3 : 4;
@@ -720,6 +729,6 @@
     }
   }
 
-  raiz.Reglas = { FLOTILLA, MAX_NAVES, HUECOS, RIESGO, unidad, explora, velocidad, libresPara, mejores, flotilla, insigniaDe, batalla, flotaRival, riesgoPrevio, costePartes, pendiente, informe, combatir, retirarse, detener, montarCon, principales, nombrePuesto, enBahia, incorporar, desmontarBahias, fusionMarcada, fusionesPosibles, verFusion, tablaPoder, tieneNave: suelta, SECTORES, MUNDOS, CALIDAD, tanda, fallo, calidad, escanear, transferir, bonusMundo, renombrar, NIVEL_MAX, NAVES, MATERIAS, EDIFICIOS, MISIONES, PESOS, nuevo, avanzar, topes, bahia, ocupadas, lista, JUEGO, restablecer, TOPE_MAT, motores, recuento, materiaDe, escombrosDe, rend, piezaDe, escaneoObs, REPARAR, gastoEscudo, escudoActivo, bonusEscudo, colaTaller, efectos, cuantas, estrellas, grupoFusion, fusionar, fusionarTodo, averiadas, repararYa, repararYaTodas, puedeCrear, maxCrear, crear, abrir, TABLA, PIEZAS, DATO, LIGAS, ATAQUES_DIA, PRECIO_CAJA, completar, valor, datos, cuantasHay, totalPiezas, abrirCajas, comprarCajas, fusionarPiezas, fusionAuto, orden, montables, montar, desmontar, mejorFlota, cambiarPieza, precioDesguace, mejorPieza, potenciador, insignia, reparto, ajustarReparto, poder, liga, rivales, previstoAtaque, ataquesHoy, atacar, puedeEscudo, escudo, desguazar, previsto, lanzar, oleada, enemigo, informeOla, vigilar, riesgoOla, ROBO, fuerza, carga, escaneo, grupo };
+  raiz.Reglas = { FLOTILLA, MAX_NAVES, HUECOS, RIESGO, unidad, explora, velocidad, libresPara, mejores, flotilla, insigniaDe, batalla, flotaRival, riesgoPrevio, costePartes, pendiente, informe, combatir, retirarse, detener, montarCon, principales, nombrePuesto, enBahia, incorporar, desmontarBahias, fusionMarcada, fusionesPosibles, verFusion, tablaPoder, tieneNave: suelta, SECTORES, MUNDOS, CALIDAD, tanda, fallo, calidad, escanear, transferir, bonusMundo, renombrar, numerar, porValia, NIVEL_MAX, NAVES, MATERIAS, EDIFICIOS, MISIONES, PESOS, nuevo, avanzar, topes, bahia, ocupadas, lista, JUEGO, restablecer, TOPE_MAT, motores, recuento, materiaDe, escombrosDe, rend, piezaDe, escaneoObs, REPARAR, gastoEscudo, escudoActivo, bonusEscudo, colaTaller, efectos, cuantas, estrellas, grupoFusion, fusionar, fusionarTodo, averiadas, repararYa, repararYaTodas, puedeCrear, maxCrear, crear, abrir, TABLA, PIEZAS, DATO, LIGAS, ATAQUES_DIA, PRECIO_CAJA, completar, valor, datos, cuantasHay, totalPiezas, abrirCajas, comprarCajas, fusionarPiezas, fusionAuto, orden, montables, montar, desmontar, mejorFlota, cambiarPieza, precioDesguace, mejorPieza, potenciador, insignia, reparto, ajustarReparto, poder, liga, rivales, previstoAtaque, ataquesHoy, atacar, puedeEscudo, escudo, desguazar, previsto, lanzar, oleada, enemigo, informeOla, vigilar, riesgoOla, ROBO, fuerza, carga, escaneo, grupo };
   if (typeof module !== "undefined") module.exports = raiz.Reglas;
 })(typeof window !== "undefined" ? window : globalThis);

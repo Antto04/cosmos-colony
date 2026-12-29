@@ -109,6 +109,14 @@ R.escanear(S, 0); R.avanzar(S, 1440); ok(R.tanda(S).cad); ok(R.restablecer(S) &&
 for (let j = 0; j < 500; j++) { S.mun = null; const b = R.tanda(S).b.map(p => p.s); ok(b.filter(x => x === 5).length <= 1 && b.filter(x => x === 4).length <= 2 && Math.max(...b) >= 3); }
 // Los nombres se conservan al rehacer la flota y se limpian al escribirlos
 S = R.nuevo(); S.mis = []; S.naves.forEach(h => { delete h.mis; }); ok(R.renombrar(S, S.naves[0].i, "<b>Halcón</b>")); ok.equal(S.naves[0].n, "bHalcón/b"); R.mejorFlota(S); ok(S.naves.some(h => h.n === "bHalcón/b"));
+// Numeración por poder: la 1 es la más fuerte de su tipo, también tras cambios, bajas y subidas
+{ S = R.nuevo(); S.naves = [["carguero", 3], ["carguero", 9], ["explorador", 2], ["explorador", 8], ["acorazado", 1], ["acorazado", 4]].map(([k, l], j) => ({ i: 700 + j, k, l, s: 3, n: "x" })); S.cajas = 400; R.abrirCajas(S, 400); R.montar(S, 30);
+  const orden = () => { for (const k in R.NAVES) { const l = S.naves.filter(h => h.k === k && !h.r).sort(R.porValia); l.forEach((h, j) => { ok.equal(h.n, h.prop || R.NAVES[k].n + " " + (j + 1)); if (j) ok(R.fuerza(l[j - 1]) >= R.fuerza(h) || k !== "caza"); }); } };
+  orden(); ok.equal(S.naves.find(h => h.i === 701).n, "Carguero 1"); ok.equal(S.naves.find(h => h.i === 703).n, "Explorador 1"); ok.equal(S.naves.find(h => h.i === 705).n, "Acorazado 1");
+  R.renombrar(S, 701, "Mula"); S.naves.find(h => h.i === 700).l = 12; R.numerar(S); ok.equal(S.naves.find(h => h.i === 701).n, "Mula"); ok.equal(S.naves.find(h => h.i === 700).n, "Carguero 1"); R.renombrar(S, 701, ""); ok.equal(S.naves.find(h => h.i === 701).n, "Carguero 2");
+  R.desmontar(S, R.principales(S)[0].i); R.numerar(S); orden(); R.nombrePuesto(S, 0, "Líder"); const a = R.principales(S); ok(a[0].n === "Líder" && a[1].n === "Caza 2"); R.desmontar(S, a[0].i); R.numerar(S); ok(a[1].n === "Líder" && a[2].n === "Caza 2"); R.nombrePuesto(S, 0, ""); orden();
+  // Partida anterior: los números de creación se corrigen y los nombres propios se conservan
+  S.naves.forEach((h, j) => { h.n = R.NAVES[h.k].n + " " + (j + 300); }); a[5].n = "Halcón"; delete S.nm; R.completar(S); ok(a[5].prop === "Halcón" && a[5].n === "Halcón"); orden(); }
 // Misiones por flotillas
 const flota = (n, l = 5, s = 3) => { const S = R.nuevo(); S.mis = []; S.naves = Array.from({ length: n }, (_, i) => ({ i: 2000 + i, k: "caza", l, s, n: "C" + i, p: R.PIEZAS.map(() => [l, s]) })); S.mun = { b: null, cur: null }; S.ola.n = 1e9; return S; };
 const ids = fl => fl.flatMap(f => f.s);

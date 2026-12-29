@@ -28,7 +28,6 @@
     if (h.p) { const v = R.datos(h); return [`💥${F(v[1])}`, `🛡️${F(v[2])}`, `🪽${F(v[3])}%`, `🚀${F(v[0])}`, `📡${F(v[4])}% en ⚔️`, `${F(R.explora(h))}% en 🔎`].map(x => `<span class="nw">${x}</span>`).join(" | "); }
     return `Nivel ${h.l} ${est(h.s)} | ` + { acorazado: `<span class="nw">💥${F(R.fuerza(h))} de poder</span>`, carguero: `<span class="nw">📦${dec(R.carga(h))} por viaje</span>`, explorador: `<span class="nw">📡${F(R.explora(h))}% en 🔎</span> | <span class="nw">${F(R.escaneo(h))}% en ⚔️</span>` }[h.k];
   };
-  const valia = h => h.k === "explorador" ? R.explora(h) + R.escaneo(h) : R.fuerza(h);
   const vista = () => `<div class="ops">${btn("simple", "", V.simple ? "Ver datos completos" : "Simplificar datos")}</div>`;
   const naves = (hs, o) => `<div class="${V.simple ? "naves" : "tarjetas"}">${hs.map(h => ficha(h, { ...o, on: o.sel && o.sel.includes(h.i) })).join("")}</div>`;
   const ficha = (h, o = {}) => {
@@ -59,7 +58,7 @@
   function preparar() {
     const L = V.L, M = R.MISIONES[L.k], rq = R.velocidad(L.sn);
     L.fl = L.fl.map(f => ({ s: f.s.filter(i => { const h = nombreDe(i); return h && R.lista(S, h) && R.unidad(h)[0] >= rq; }), f: f.f })).filter(f => f.s.length);
-    const ids = L.fl.flatMap(f => f.s), q = R.previsto(S, L.k, L.sn, L.fl, L.carg), libres = R.libresPara(S, L.k, L.sn, L.fl).sort((a, b) => valia(b) - valia(a)), ri = n => { const r = R.riesgoPrevio(S, L.k, n, ids); return r === null ? null : R.RIESGO[r]; }, r = ri(L.sn);
+    const ids = L.fl.flatMap(f => f.s), q = R.previsto(S, L.k, L.sn, L.fl, L.carg), libres = R.libresPara(S, L.k, L.sn, L.fl).sort(R.porValia), ri = n => { const r = R.riesgoPrevio(S, L.k, n, ids); return r === null ? null : R.RIESGO[r]; }, r = ri(L.sn);
     const lentas = S.naves.filter(h => M.nave === h.k && R.lista(S, h) && R.unidad(h)[0] < rq).length;
     return `<div class="volver">${btn("salir", "", "← Volver")}<h2>${M.ic} ${M.n}</h2></div>
 ${L.k === "transporte" ? "" : `<label class="mu" for="sector">Sector</label><select id="sector" class="ancho">${R.SECTORES.map((n, i) => `<option value="${i + 1}" ${L.sn === i + 1 ? "selected" : ""}>${ids.length && q.vel >= R.velocidad(i + 1) && ri(i + 1) ? ri(i + 1)[0] + " " : ""}Sector ${n} (${L.k === "investigacion" ? "nivel " + (i + 1) : "velocidad " + F(R.velocidad(i + 1))})</option>`).join("")}</select>
@@ -127,7 +126,7 @@ ${R.MATERIAS.map((m, g) => { const no = R.puedeCrear(S, V.k, g), mx = R.maxCrear
 <details><summary>Probabilidades</summary><p>Estrellas: ${R.PESOS.map((p, i) => `${i + 1}★ ${(p / 2.1).toFixed(1).replace(".", ",")}%`).join(" · ")}. El nivel usa los mismos pesos, del más bajo al más alto del grupo.</p></details>`;
     },
     flota() {
-      const esp = { rescate: 1, hallazgo: 2 }[V.bah], todas = esp ? R.enBahia(S, esp) : S.naves.filter(h => h.k === V.bah && !h.r), hs = todas.slice().sort((a, b) => valia(b) - valia(a)), n = R.montables(S), libres = R.principales(S).some(h => R.tieneNave(h));
+      const esp = { rescate: 1, hallazgo: 2 }[V.bah], todas = esp ? R.enBahia(S, esp) : S.naves.filter(h => h.k === V.bah && !h.r), hs = todas.slice().sort(R.porValia), n = R.montables(S), libres = R.principales(S).some(h => R.tieneNave(h));
       const tabs = Object.entries(R.NAVES).map(([k, x]) => btn("bahia", k, `${x.pl}<small>${R.ocupadas(S, k)}/${R.bahia(S, k)}</small>`, { on: V.bah === k })).join("") + btn("bahia", "rescate", `Rescate 🛟<small>${R.enBahia(S, 1).length}/10</small>`, { on: V.bah === "rescate" }) + btn("bahia", "hallazgo", `Hallazgos 🛸<small>${R.enBahia(S, 2).length}/10</small>`, { on: V.bah === "hallazgo" });
       const mt = V.mt.map(x => x ? x.split("-").map(Number) : null), va = mt.map((x, i) => x ? R.valor(i, ...x) : 0), full = mt.every((x, i) => x && R.cuantasHay(S, i, ...x));
       let c = "";
@@ -243,6 +242,7 @@ ${S.mis.slice().sort((a, b) => R.pendiente(S, b) - R.pendiente(S, a)).map(x => {
   function alerta() { const w = R.enemigo(S), e = $("#alerta"), on = R.escudoActivo(S); e.hidden = !w || V.tab === "planeta"; e.className = on ? "calma" : ""; if (w) e.innerHTML = `${on ? "🛡️" : "🚨"} Ataque de nivel ${w.sn} en <span data-r="${w.t1}"></span>`; }
   let espera = 0, pintado = 0, visto = 0; const raton = matchMedia("(hover:hover) and (pointer:fine)");
   function pintar() {
+    R.numerar(S);
     espera = 0; pintado = Date.now(); visto = S.t;
     const f = document.activeElement, foco = f && f.id && f.tagName === "SELECT" ? (raton.matches ? "#" + f.id : "") :   // en un móvil, devolver el foco volvería a abrir el menú
        f && f.dataset && f.dataset.a ? `[data-a="${f.dataset.a}"][data-v="${f.dataset.v}"]` : "", ab = [...document.querySelectorAll("main details[open]")].map(d => d.dataset.d || "x");
@@ -258,6 +258,7 @@ ${S.mis.slice().sort((a, b) => R.pendiente(S, b) - R.pendiente(S, a)).map(x => {
 
   const medallas = () => { try { return JSON.parse(localStorage.getItem("ff-planeta-medallas")) || []; } catch (e) { return []; } };
   function verCaza(h) {
+    R.numerar(S);
     const v = R.datos(h), fijo = h.mis || h.rota;
     dialogo(`${imgN(h)}<h2 style="margin-top:0">${h.n}</h2><p>${v.map((x, t) => `${R.DATO[t].toLowerCase()} ${F(x)}${t > 2 ? "%" : ""}`).join(" · ")}</p>${h.p.map(([l, s], t) => `<div class="fila pot">${imgP(t, l)}<div style="text-align:left"><b>${R.PIEZAS[t]}</b><br><select data-caza="${h.i}" data-t="${t}" id="pz${t}" aria-label="Cambiar ${R.PIEZAS[t]}" ${fijo ? "disabled" : ""}><option value="">Nivel ${l}, ${s}★ · ${F(R.valor(t, l, s))}</option>${R.orden(S, t).slice(0, 30).map(x => `<option value="${x.l}-${x.s}">Nivel ${x.l}, ${x.s}★ · ${F(x.v)} (${x.n})</option>`).join("")}</select></div></div>`).join("")}${fijo ? `<p class="mu">No puedes cambiar piezas mientras está ${h.mis ? "en misión" : "averiado"}.</p>` : ""}<div class="ops" style="justify-content:center">${btn("cerrar", "", "Cerrar", { p: 1 })}${btn("desmontar", h.i, "Desmontar", { no: fijo })}</div>`);
   }
@@ -286,7 +287,7 @@ ${S.mis.slice().sort((a, b) => R.pendiente(S, b) - R.pendiente(S, a)).map(x => {
     incorporar(i) { avisar(R.incorporar(S, +i) ? "Nave incorporada a la flota principal." : "Tu flota principal está llena: desmonta una nave para hacer sitio."); },
     montarcon() { const h = R.montarCon(S, V.mt.map(x => x.split("-").map(Number))); V.mt = ["", "", "", "", ""]; if (h) avisar(`${h.n} montado.`); },
     mtmejor() { V.mt = R.PIEZAS.map((_, t) => { const x = R.orden(S, t)[0]; return x ? x.l + "-" + x.s : ""; }); },
-    nombres() { const hs = R.principales(S); dialogo(`<h2 style="margin-top:0">Nombres por posición</h2><p class="mu">Cada nombre se aplica a la nave que ocupe ese puesto. Si lo dejas vacío, conserva el suyo.</p><div class="nombres">${Array.from({ length: 100 }, (_, i) => `<label>${i + 1}<input maxlength="24" data-nom="${i}" value="${S.sn[i] || ""}" placeholder="${hs[i] ? hs[i].n : "Sin nave"}"></label>`).join("")}</div><div class="ops pegado">${btn("nombresno", "", "Borrar todos")}${btn("cerrar", "", "Cerrar", { p: 1 })}</div>`); },
+    nombres() { const hs = R.principales(S); dialogo(`<h2 style="margin-top:0">Nombres por posición</h2><p class="mu">Cada nombre se aplica a la nave que ocupe ese puesto. Si lo dejas vacío, llevará su número: Caza 1 es siempre la más fuerte.</p><div class="nombres">${Array.from({ length: 100 }, (_, i) => `<label>${i + 1}<input maxlength="24" data-nom="${i}" value="${S.sn[i] || ""}" placeholder="${hs[i] ? hs[i].prop || "Caza " + (i + 1) : "Sin nave"}"></label>`).join("")}</div><div class="ops pegado">${btn("nombresno", "", "Borrar todos")}${btn("cerrar", "", "Cerrar", { p: 1 })}</div>`); },
     nombresno() { S.sn = []; $("#dlg").close(); avisar("Nombres por posición borrados."); },
     desmontarsi() { $("#dlg").close(); const l = R.principales(S).filter(h => R.desmontar(S, h.i)).length; avisar(`Cazas desmontados: ${l}. Sus piezas están en Piezas.`); },
     abrirp(n) { const a = R.abrirCajas(S, +n).sort((x, y) => y[1] - x[1] || y[2] - x[2]); if (!a.length) return; dialogo(`<h2 style="margin-top:0">${a.length === 1 ? "Pieza obtenida" : F(a.length) + " piezas obtenidas"}</h2>${a.length > 10 ? "<p>Estas son las 10 mejores.</p>" : ""}<div class="naves">${a.slice(0, 10).map(([t, l, s]) => `<div class="nv">${imgP(t, l)}${R.PIEZAS[t]}<br>Nivel ${l}<br>${est(s)}</div>`).join("")}</div><div class="ops" style="justify-content:center">${btn("cerrar", "", "Guardar", { p: 1 })}${btn("abrirp", 10, "Abrir 10 más", { no: S.cajas < 10 })}</div>`); },
@@ -308,7 +309,7 @@ ${S.mis.slice().sort((a, b) => R.pendiente(S, b) - R.pendiente(S, a)).map(x => {
     cambiar(m) { guardar(); $("#dlg").close(); cargar(m); },
     temporada() { const m = medallas(); m.unshift({ P: S.pmax, pts: S.puntos, f: Date.now() }); try { localStorage.setItem("ff-planeta-medallas", JSON.stringify(m)); } catch (e) { /* sin almacenamiento */ } S = R.nuevo(true); V = { ...vista0(), tab: "medallas" }; $("#dlg").close(); },
     simple() { V.simple = !V.simple; V.xo = 0; },
-    renombrar(i) { const h = S.naves.find(x => x.i === +i); if (h) dialogo(`<h2 style="margin-top:0">Renombrar nave</h2><input id="nombre" maxlength="24" value="${h.n}" aria-label="Nombre de la nave"><div class="ops" style="justify-content:center">${btn("nombrar", h.i, "Guardar", { p: 1 })}${btn("cerrar", "", "Cancelar")}</div>`); },
+    renombrar(i) { const h = S.naves.find(x => x.i === +i); if (h) dialogo(`<h2 style="margin-top:0">Renombrar nave</h2><p class="mu">Conservará este nombre aunque cambie de puesto. Déjalo vacío para que lleve su número.</p><input id="nombre" maxlength="24" value="${h.prop || ""}" placeholder="${h.n}" aria-label="Nombre de la nave"><div class="ops" style="justify-content:center">${btn("nombrar", h.i, "Guardar", { p: 1 })}${btn("cerrar", "", "Cancelar")}</div>`); },
     nombrar(i) { if (R.renombrar(S, +i, $("#nombre").value)) $("#dlg").close(); },
     piezasde(i) { const h = S.naves.find(x => x.i === +i); if (h) verCaza(h); },
     restablecer() { R.restablecer(S); },
