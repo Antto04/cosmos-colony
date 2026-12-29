@@ -52,7 +52,9 @@
     return svg.replace(/#[0-9a-f]{6}/g, c => memo[c] = memo[c] || (ventanas && c === "#5b2740" ? mezcla(c, "#ffdc82", Math.min(1, m.est * 1.2)) : c === "#74e3d0" ? c : mezcla(c, m.luz, m.f)));
   }
   const ESTRELLAS = (() => { let z = 11; const az = () => (z = (z * 16807) % 2147483647) / 2147483647; return Array.from({ length: 170 }, () => [Math.round(-600 + az() * 1840), Math.round(4 + az() * 290), (0.8 + az() * az() * 2.4).toFixed(1)]); })();
-  // Cielo por encima del dibujo: solo se ve al observar el paisaje a pantalla completa en vertical
+  /* Cielo por encima del dibujo: solo se ve en el modo observador en vertical. Se oscurece con la altura hasta el color del espacio (el mismo
+     que el fondo de .mirar en estilo.css), y las estrellas se encienden al subir, también de día */
+  const ESPACIO = "#060512";
   const ALTAS = [1.6, 2.4, 3.6].map((g, k) => { let z = 77 + k; const az = () => (z = (z * 16807) % 2147483647) / 2147483647; az(); return `<path stroke-width="${g}" d="${Array.from({ length: [110, 70, 24][k] }, () => `M${Math.round(-600 + az() * 1840)} ${Math.round(-1200 + az() * 1200)}h0`).join("")}"/>`; }).join("");
   const nube = (x, y, e) => `<path transform="translate(${x} ${y}) scale(${e})" d="M-60 0a16 16 0 0 1 6 -30a26 26 0 0 1 46 -14a20 20 0 0 1 34 8a18 18 0 0 1 24 36z" fill="#ffffff"/>`;
   /* Órbitas: elipses que se recorren con la hora del dispositivo. La mitad del ciclo pasa sobre el horizonte y la otra media, tras las montañas.
@@ -70,14 +72,14 @@
   function cielo(L, h) {
     const q = L / 15, m = momento(h), [, abajo] = aire(L, h), dia = (h - 6) / 14, polvo = 1 - q, claro = 1 - m.est;
     const sol = dia > 0 && dia < 1 ? `<g transform="translate(${Math.round(-20 + dia * 680)} ${Math.round(330 - Math.sin(dia * Math.PI) * 270)})"><circle r="60" fill="#fff1c9" opacity=".16"/><circle r="38" fill="#fff1c9" opacity=".28"/><circle r="22" fill="#fff6dc"/></g>` : "";
-    return `<path fill="${aire(L, h)[0]}" d="M-600 -1200h1840v1201h-1840z"/><path fill="url(#cielo)" d="M-600 0h1840v400h-1840z"/>
-<g stroke="#fff1e8" stroke-linecap="round" opacity="${(m.est * (0.45 + 0.55 * q)).toFixed(2)}">${ALTAS}</g>
+    return `<path fill="${ESPACIO}" d="M-600 -3000h1840v2300h-1840z"/><path fill="url(#espacio)" d="M-600 -701h1840v702h-1840z"/><path fill="url(#cielo)" d="M-600 0h1840v400h-1840z"/>
+<g stroke="url(#altas)" stroke-linecap="round">${ALTAS}</g>
 <g fill="#fff1e8" opacity="${(m.est * (0.45 + 0.55 * q)).toFixed(2)}">${ESTRELLAS.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join("")}</g>
 ${sol}<g data-astro="gigante" ${orbita("gigante", h)}><g transform="rotate(-16)"><circle r="100" fill="#ffe3c4" opacity="${(0.06 * q).toFixed(2)}"/><path d="M-150 0a150 30 0 0 1 300 0" fill="none" stroke="#ffd3ad" stroke-width="12"/><circle r="84" fill="url(#gig)"/><path d="M-82 -18q82 26 164 0M-78 30q78 24 156 0" stroke="#d96a68" stroke-width="9" fill="none" opacity=".55"/><g fill="none" opacity="${q.toFixed(2)}"><path d="M-70 -46q70 22 140 0M-60 58q60 18 120 0" stroke="#fff1e8" stroke-width="5" opacity=".55"/><path d="M-84 6q84 26 168 0" stroke="#c95a62" stroke-width="4" opacity=".5"/><ellipse cx="-34" cy="42" rx="15" ry="7" fill="#c95a62" opacity=".6"/></g><path d="M40 -74a84 84 0 0 1 -30 157q70 -60 30 -157z" fill="#8c3f5b" opacity=".45"/><path d="M-150 0a150 30 0 0 0 300 0" fill="none" stroke="#fff1e8" stroke-width="12"/><path d="M-150 0a150 30 0 0 0 300 0" fill="none" stroke="#c98f7f" stroke-width="2" opacity="${q.toFixed(2)}"/></g></g>
 <g data-astro="luna" ${orbita("luna", h)} opacity="${(0.82 + 0.18 * m.est).toFixed(2)}"><circle r="34" fill="#f4ecff" opacity="${(0.12 * m.est).toFixed(2)}"/><circle r="20" fill="#ece6f2"/><g fill="#b9aecb" opacity=".75"><circle cx="-7" cy="-6" r="4.5"/><circle cx="5" cy="4" r="3.2"/><circle cx="-5" cy="9" r="2.4"/><circle cx="4" cy="-11" r="2"/></g><path d="M9 -17.9a20 20 0 0 1 -9 37.9q19 -14 9 -37.9z" fill="#5d4f7c" opacity=".5"/></g>
-<path fill="${abajo}" opacity="${(0.5 * polvo).toFixed(2)}" d="M-600 -1200h1840v1600h-1840z"/>
+<path fill="${abajo}" opacity="${(0.5 * polvo).toFixed(2)}" d="M-600 0h1840v400h-1840z"/>
 <g fill="${mezcla(abajo, "#fff1e8", 0.25)}" opacity="${(0.3 * polvo).toFixed(2)}"><path d="M-600 150q460 -40 920 0t920 0v34q-460 40 -920 0t-920 0z"/><path d="M-600 236q460 36 920 0t920 0v30q-460 -36 -920 0t-920 0z"/></g>
-<g opacity="${(Math.max(0, q - 0.4) * 1.3 * (0.25 + 0.75 * claro)).toFixed(2)}">${tinte(nube(110, 96, 0.9) + nube(236, 218, 0.6) + nube(-260, 130, 1.2) + nube(900, 110, 1.3) + nube(1120, 210, 0.8) + nube(-480, 220, 0.8) + nube(470, -90, 1) + nube(130, -250, 1.4) + nube(560, -400, 0.8) + nube(270, -560, 1.1) + nube(60, -720, 0.9) + nube(500, -800, 1.3), h)}</g>`;
+<g opacity="${(Math.max(0, q - 0.4) * 1.3 * (0.25 + 0.75 * claro)).toFixed(2)}">${tinte(nube(110, 96, 0.9) + nube(236, 218, 0.6) + nube(-260, 130, 1.2) + nube(900, 110, 1.3) + nube(1120, 210, 0.8) + nube(-480, 220, 0.8) + nube(470, -90, 1) + nube(130, -210, 1.3) + nube(540, -300, 0.7), h)}</g>`;
   }
 
   /* Naves libres que sobrevuelan el planeta, entre el cielo y las montañas. Tres siluetas de perfil, con el morro a la derecha:
@@ -234,8 +236,9 @@ ${sol}<g data-astro="gigante" ${orbita("gigante", h)}><g transform="rotate(-16)"
       return `<g role="button" tabindex="0" data-a="edificio" data-v="${k}" aria-label="${ast ? { mando: "Puesto de mando", astillero: "Astillero" }[k] : `${Reglas.EDIFICIOS[k].n}, ${Reglas.PIEZAS[Reglas.EDIFICIOS[k].t].toLowerCase()} de nivel ${Reglas.piezaDe(S, k)[0]}`}" transform="translate(${x} ${y})"><rect x="-90" y="-120" width="180" height="160" fill="transparent"/>${tinte(E[k](nv, on), h, true)}<rect class="et" x="${-w / 2}" y="8" width="${w}" height="32" rx="8"/><text y="32">${t}</text></g>`;
     };
     const eds = Object.keys(Reglas.EDIFICIOS), L = eds.reduce((a, k) => a + Reglas.piezaDe(S, k)[0], 0) / eds.length, q = L / 15, suelo = (a, m, v) => q < 0.5 ? mezcla(a, m, 2 * q) : mezcla(m, v, 2 * q - 1);   // tierra roja, ocre y verde
+    const [arriba, abajo] = aire(L, h), techo = mezcla(arriba, abajo, 0.5 * (1 - q)), brillan = momento(h).est * (0.45 + 0.55 * q);
     return `<svg viewBox="0 0 640 590" aria-label="Tu planeta">
-<defs><linearGradient id="cielo" x2="0" y2="1"><stop stop-color="${aire(L, h)[0]}"/><stop offset="1" stop-color="${aire(L, h)[1]}"/></linearGradient><linearGradient id="gig" x2="1" y2="1"><stop stop-color="#ffe3c4"/><stop offset="1" stop-color="#e8776d"/></linearGradient></defs>
+<defs><linearGradient id="espacio" x2="0" y1="1" y2="0">${[[0, 0], [0.25, 0.22], [0.5, 0.58], [0.75, 0.88], [1, 1]].map(([o, k]) => `<stop offset="${o}" stop-color="${mezcla(techo, ESPACIO, k)}"/>`).join("")}</linearGradient><linearGradient id="altas" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="-600"><stop stop-color="#fff1e8" stop-opacity="${brillan.toFixed(2)}"/><stop offset=".35" stop-color="#fff1e8" stop-opacity="${Math.max(0.12, brillan).toFixed(2)}"/><stop offset="1" stop-color="#fff1e8" stop-opacity=".95"/></linearGradient><linearGradient id="cielo" x2="0" y2="1"><stop stop-color="${aire(L, h)[0]}"/><stop offset="1" stop-color="${aire(L, h)[1]}"/></linearGradient><linearGradient id="gig" x2="1" y2="1"><stop stop-color="#ffe3c4"/><stop offset="1" stop-color="#e8776d"/></linearGradient></defs>
 ${cielo(L, h)}
 <g data-vuelos pointer-events="none"></g><g data-idas pointer-events="none"></g><g data-asalto pointer-events="none"></g>
 ${tinte(`<path d="M-600 300q300 -60 600 -10q60 -70 120 -30t110 -10q70 -60 140 0t130 -14t140 30q300 20 600 0v200h-1840z" fill="${suelo("#d9705f", "#d9935a", "#b5b064")}"/>
