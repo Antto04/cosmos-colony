@@ -103,12 +103,13 @@ Pesos 100/60/30/15/5, para las estrellas y para el nivel dentro del grupo: 47,6%
 
 - La flota inicial incluye un carguero.
 - Las naves derrotadas quedan averiadas; no se pierden.
-- **Flotas enemigas (los dos modos):** cada 5 minutos se sortea si viene una, y la probabilidad sube un 1% cada vez hasta que llega. De media, una por hora. El escudo las frena sin coste.
+- **Flotas enemigas (los dos modos):** cada 5 minutos se sortea si viene una, y la probabilidad sube un 1% cada vez hasta que llega. De media, una por hora. El viaje de una flota cuenta para la siguiente.
 - **Composición:** se forman como en un combate de los sectores 1-15, elegido con los pesos de nivel de las piezas. Los niveles altos son raros.
 - **Escaneo:** la mejor electrónica del jugador, montada o suelta y con el potenciador, escanea cada nave enemiga con su % de probabilidad. El informe compara las flotas y prevé el resultado.
 - **Informes de defensa:** cada flota se anuncia, se escanea y deja un informe al llegar, también con el escudo encendido.
-- **Defensa:** tardan de 1 a 5 minutos en llegar. Defienden los cazas y acorazados libres. Las misiones automáticas de esas naves que puedan volver a tiempo se pausan y luego siguen donde estaban; las manuales no se interrumpen. Se puede encender el escudo antes de que lleguen.
-- **Resultado:** los rivales destruidos dan sus escombros. Perder cuesta el 10% de escombros y aleaciones; nunca naves ni materias. Las averiadas van al taller.
+- **Defensa:** tardan de 20 a 30 minutos en llegar. Defienden los cazas y acorazados libres y los de las misiones automáticas, que se pausan como mucho 5 minutos antes y luego siguen donde estaban; las manuales no se interrumpen.
+- **Con escudo:** si la flota propia es superior (gana con menos del 10% de averías), el escudo se abre, la combate y se vuelve a cerrar. Solo se llama a las misiones automáticas si las naves libres no bastan. Si no es superior, el escudo la frena sin coste.
+- **Resultado:** los rivales destruidos dan 4 veces los escombros de una misión de combate. Perder cuesta el 10% de escombros y aleaciones; nunca naves ni materias. Las averiadas van al taller.
 - Estrellas al fusionar, como en las piezas: gana la más repetida y, si no hay, la media a la baja.
 - Si no hay aleaciones para todas, se reparan primero las naves más fuertes.
 - Atacar exige 3 naves listas; máximo 10 ataques al día. Una victoria da el 30% de los recursos del rival si no tiene escudo.
