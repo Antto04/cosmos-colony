@@ -18,6 +18,7 @@ Los puntos marcados como **propuesta** aún no están confirmados.
 - **Puesto de mando:** no necesita piezas y no limita las misiones a la vez.
 - **Escudo planetario:** encendido, frena cualquier ataque y gasta 100 de plasma por hora. El almacén es de 10.000 y se empieza con él lleno. Las alas refuerzan la vida y el ataque de las naves que defienden sin escudo: 5% de base y 1% por nivel.
 - **Vegetación:** el suelo pasa de rojo a verde y brotan plantas según el nivel medio de los edificios.
+- **Menú inferior:** tocar la sección en la que ya estás baja hasta el final, y otra vez sube al principio.
 - **Cielo:** con ese mismo nivel desaparece el polvo, el aire se vuelve azul y el planeta anillado se ve más nítido. La luz sigue la hora del dispositivo: amanece hacia las 7:00, anochece entre las 19:30 y las 21:30, y de noche salen las estrellas y se encienden las ventanas.
 - **Bahías:** muestran siempre datos base; el potenciador solo se ve en las misiones y en el informe de escaneo.
 - **Inicio:** un caza, un carguero, un explorador y un acorazado de nivel 1 y 3★, sin misiones en marcha.
@@ -30,7 +31,7 @@ Los puntos marcados como **propuesta** aún no están confirmados.
 ## Traído de Fusion Fleet
 
 - Piezas: cinco tipos, 15 niveles, 5 estrellas, con las mismas tablas y pesos.
-- Contenedores de piezas: 100 al empezar y 10 cada 4 horas; también por 100 escombros.
+- Contenedores de piezas: 100 al empezar y 10 cada 4 horas (00:00, 04:00, 08:00… del dispositivo); también por 100 escombros.
 - Fusión manual y automática, con sus escombros.
 - Laboratorio: Proyecto Insignia (hasta 96 contenedores cada 4 horas) y Potenciador de flota. Aquí eligen solos tus mejores piezas, porque no se gastan.
 - Ligas: mismos nombres, umbrales, imágenes y cálculo de poder (100 mejores cazas con potenciador).

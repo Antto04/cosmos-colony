@@ -253,7 +253,11 @@ ${S.mis.slice().sort((a, b) => R.pendiente(S, b) - R.pendiente(S, a)).map(x => {
   }
   const finTemporada = () => { if (S.online && S.t >= S.fin && !$("#dlg").open) { const i = R.liga(S.pmax); dialogo(`${imgL(i, 150)}<h2>Temporada cerrada</h2><p><b>${R.LIGAS[i][0]}</b><br>Poder máximo ${F(S.pmax)} · ${F(S.puntos)} puntos</p>${btn("temporada", "", "Recoger insignia y empezar otra", { p: 1 })}`); } };
   const A = {
-    ir(v) { if (v === "exp" && V.tab === "exp") { V.L = null; V.ver = 0; } A.vaciar(); V.tab = v; pintar(); scrollTo(0, 0); return 1; },
+    // Tocar el menú en el que ya estás baja hasta el final; otra vez, sube al principio
+    ir(v) {
+      if (v === V.tab) { const m = document.documentElement.scrollHeight - innerHeight; scrollTo({ top: scrollY < m - 20 ? m : 0, behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); return 1; }
+      A.vaciar(); V.tab = v; pintar(); scrollTo(0, 0); return 1;
+    },
     edificio(k) { A.ir({ mando: "exp", escudo: "plan", planta: "planta", astillero: "flota", taller: "taller", observatorio: "obs" }[k]); return 1; },
     veralerta() { return A.ir("planeta"); },
     escudo() { R.escudo(S, !S.escudoOn); },
@@ -315,21 +319,23 @@ ${S.mis.slice().sort((a, b) => R.pendiente(S, b) - R.pendiente(S, a)).map(x => {
     retirarse(i) { if (R.retirarse(S, +i)) avisar("Tu flota regresa sin combatir."); V.ver = 0; pintar(); scrollTo(0, 0); return 1; },
     detener(i) { R.detener(S, +i); }, visto(i) { S.an.splice(+i, 1); },
     reiniciar() { dialogo(`<h2 style="margin-top:0">¿Empezar de cero?</h2><p>Se borrará el progreso de este prototipo. Tu partida de Fusion Fleet no se toca.</p><div class="ops" style="justify-content:center">${btn("borrar", "", "Borrar y empezar")}${btn("cerrar", "", "Seguir jugando", { p: 1 })}</div>`); },
-    borrar() { S = R.nuevo(modo === "online"); V = vista0(); $("#dlg").close(); }
+    borrar() { S = R.nuevo(modo === "online"); V = vista0(); enHora(); $("#dlg").close(); }
   };
   // Botones de la cabecera (menu.js)
   const menu = Menu({
     S: () => S, V: () => V, modo: () => modo, btn, F, imgL, dialogo, avisar, guardar, medallas,
     pantalla: () => V.tab === "exp" && V.ver ? "informe" : V.tab === "exp" && V.L ? "preparar" : V.tab,
-    reemplazar(s, t) { S = s; V = { ...vista0(), ult: V.ult, lx: V.lx, l0: V.l0 }; R.avanzar(S, Math.max(0, Date.now() - t) / 60000); ultimo = Date.now(); pintar(); guardar(); scrollTo(0, 0); }
+    reemplazar(s, t) { S = s; V = { ...vista0(), ult: V.ult, lx: V.lx, l0: V.l0 }; R.avanzar(S, Math.max(0, Date.now() - t) / 60000); ultimo = Date.now(); enHora(); pintar(); guardar(); scrollTo(0, 0); }
   });
   Object.assign(A, menu.acciones);
   const actuar = e => { const b = e.target.closest("[data-a]"); if (!b || b.disabled) return; if (!A[b.dataset.a](b.dataset.v)) pintar(); guardar(); };
 
+  const enHora = () => { const d = new Date(); R.ajustarReparto(S, d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60); };
   function latido() {
     const n = Date.now(), dt = (n - ultimo) / 1000; ultimo = n;
     if (dt < 5) S.vis = S.t;
     const c = R.avanzar(S, dt / 60);
+    enHora();
     if (c || V.tab === "planeta" && n - pintado > 300000) { espera = espera || n; guardar(); }   // la luz del planeta cambia con la hora
     // Con un menú de selección abierto no se redibuja (se cerraría), salvo que lleve un minuto esperando
     const f = document.activeElement, elige = f && f.tagName === "SELECT" && f.closest("main");
@@ -341,7 +347,7 @@ ${S.mis.slice().sort((a, b) => R.pendiente(S, b) - R.pendiente(S, a)).map(x => {
     S = g && g.S && g.S.v === 1 ? R.completar(g.S) : R.nuevo(m === "online"); V = { ...vista0(), ...(g && g.V) };
     if (!P[V.tab]) V.tab = "planeta"; if (!V.ult) V.ult = {}; if (V.L && !R.MISIONES[V.L.k]) V.L = null; if (V.bah === undefined) V.bah = "caza";
     if (g && g.real) R.avanzar(S, Math.max(0, Date.now() - g.real) / 60000);
-    ultimo = Date.now(); menu.aplicar(); pintar(); guardar(); scrollTo(0, 0);
+    ultimo = Date.now(); enHora(); menu.aplicar(); pintar(); guardar(); scrollTo(0, 0);
   }
   function empezar(d) {
     let m = d && d.modo; if (!m) try { m = localStorage.getItem("ff-planeta-modo"); } catch (e) { /* sin almacenamiento */ }

@@ -12,6 +12,9 @@ ok.equal(R.carga({ l: 1, s: 3 }), 5); ok.equal(R.carga({ l: 15, s: 5 }), 90);
 for (const [sn, c] of [[1, "ale"], [3, "plasma"]]) { S = R.nuevo(); S.naves = con(10, "carguero", 6, 4); const e = R.previsto(S, "transporte", sn, R.mejores(S, "transporte", sn), c); ok.equal(e.gan[c], 330); ok(e.min > 10 && e.min <= 20); }
 // Contenedores: un reparto cada 4 horas, también en las ausencias
 S = R.nuevo(); R.avanzar(S, 239); ok.equal(S.cajas, 100); ok.equal(R.reparto(S), 240); R.avanzar(S, 1); ok.equal(S.cajas, 110); R.avanzar(S, 1440); ok.equal(S.cajas, 170);
+S = R.nuevo(); R.ajustarReparto(S, 13 * 60 + 50); ok.equal(R.reparto(S), 130); R.avanzar(S, 130); ok(S.cajas === 110 && R.reparto(S) === 370);
+R.ajustarReparto(S, 959.6); ok.equal(R.reparto(S), 370); R.ajustarReparto(S, 960.4); ok.equal(R.reparto(S), 370);      // un desfase de segundos no paga dos veces ni se salta uno
+S = R.nuevo(); R.ajustarReparto(S, 0); ok.equal(R.reparto(S), 240); S = R.nuevo(); R.avanzar(S, 100); delete S.prox; R.completar(S); ok.equal(R.reparto(S), 240);
 // Ataques: un sorteo cada 5 minutos, 1% más cada vez; uno por hora de media
 { let s = 0; for (let j = 0; j < 20000; j++) { const X = { t: 5, ola: {} }; R.vigilar(X); ok(X.ola.n >= 10 && X.ola.n <= 505); s += X.ola.n - 5; } ok(Math.abs(s / 20000 - 61) < 1.5, s / 20000); }
 // Con escudo no pasa nada, ni en meses

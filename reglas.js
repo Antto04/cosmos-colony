@@ -95,6 +95,7 @@
     if (!S.piezas) S.piezas = Array(375).fill(0);
     if (!S.num) { S.num = {}; S.naves.forEach(h => { if (!h.n) h.n = NAVES[h.k].n + " " + (S.num[h.k] = (S.num[h.k] || 0) + 1); }); }
     if (S.cajas === undefined) S.cajas = 100;
+    if (!S.prox) S.prox = (Math.floor(S.t / REPARTO) + 1) * REPARTO;
     if (S.ed) {                                 // los edificios ya no tienen niveles: se devuelven las obras en curso
       const C = { mando: [160, 25], planta: [120, 18], taller: [90, 15], escudo: [110, 22], astillero: [130, 20] };
       (S.obras || []).forEach(o => { const f = Math.pow(1.7, S.ed[o.k] - 1), c = C[o.k]; S.esc += Math.round(c[0] * f); S.ale += Math.round(c[1] * f); });
@@ -301,7 +302,11 @@
     S.naves.forEach(h => h.p && ver(...h.p[t])); return m;
   }
   const potenciador = S => PIEZAS.map((_, t) => mejorPieza(S, t)[2] / 100);
-  const REPARTO = 240, reparto = S => (Math.floor(S.t / REPARTO) + 1) * REPARTO;   // cada 4 horas, como en Fusion Fleet
+  const REPARTO = 240, reparto = S => S.prox;   // cada 4 horas, como en Fusion Fleet
+  // Ajusta el próximo reparto a las 00:00, 04:00, 08:00… del dispositivo. minutos: los que van del día. Un desfase menor de un minuto no cuenta
+  function ajustarReparto(S, minutos) {
+    const n = S.t + REPARTO - minutos % REPARTO, d = Math.abs(n - S.prox); if (d > 1 && d < REPARTO - 1) S.prox = n;
+  }
   function insignia(S) {
     let m = { n: 10 };
     for (let l = 15; l; l--) for (let s = 5; s; s--) {
@@ -695,15 +700,14 @@
       let sig = fin;
       const ver = t => { if (t > S.t && t < sig) sig = t; };
       S.mis.forEach(m => { ver(m.t1); if (m.t2) ver(m.t2); }); S.naves.forEach(h => h.rep && ver(h.rep.t1)); ver(S.ola.n); if (S.ola.a) ver(S.ola.a.t1);
-      ver(S.bloq); if (S.escudoOn) ver(S.t + S.plasma / gastoEscudo(S) * 60); if (S.mun && S.mun.cur) ver(S.mun.cur.t1);
+      ver(S.prox); ver(S.bloq); if (S.escudoOn) ver(S.t + S.plasma / gastoEscudo(S) * 60); if (S.mun && S.mun.cur) ver(S.mun.cur.t1);
       if (S.escudoOn) {
         const antes = S.plasma; S.plasma = Math.max(0, S.plasma - gastoEscudo(S) * (sig - S.t) / 60);
         if (S.plasma < 1e-6) S.plasma = 0;
         if (antes > 0 && !S.plasma) { anotar(S, "El escudo se ha quedado sin plasma."); S.escudoOn = false; cambios++; }
       }
       const ant = S.t; S.t = sig;
-      const rep = Math.floor(S.t / REPARTO) - Math.floor(ant / REPARTO);
-      if (rep) { S.cajas += insignia(S).n * rep; cambios++; }
+      while (S.t >= S.prox) { S.cajas += insignia(S).n; S.prox += REPARTO; cambios++; }
       if (ant < S.bloq && S.t >= S.bloq) { anotar(S, "Ya puedes volver a encender el escudo."); cambios++; }
       if (S.mun && S.mun.cur && ant < S.mun.cur.t1 && S.t >= S.mun.cur.t1) { anotar(S, "El observatorio ha encontrado una nueva tanda de planetas."); cambios++; }
       S.naves.forEach(h => { if (h.rep && h.rep.t1 <= S.t) { delete h.rep; delete h.rota; cambios++; } });
@@ -712,6 +716,6 @@
     }
   }
 
-  raiz.Reglas = { FLOTILLA, MAX_NAVES, HUECOS, RIESGO, unidad, explora, velocidad, libresPara, mejores, flotilla, insigniaDe, batalla, flotaRival, riesgoPrevio, costePartes, pendiente, informe, combatir, retirarse, detener, montarCon, principales, nombrePuesto, enBahia, incorporar, desmontarBahias, fusionMarcada, fusionesPosibles, verFusion, tablaPoder, tieneNave: suelta, SECTORES, MUNDOS, CALIDAD, tanda, fallo, calidad, escanear, transferir, bonusMundo, renombrar, NIVEL_MAX, NAVES, MATERIAS, EDIFICIOS, MISIONES, PESOS, nuevo, avanzar, topes, bahia, ocupadas, lista, JUEGO, restablecer, TOPE_MAT, motores, recuento, materiaDe, escombrosDe, rend, piezaDe, escaneoObs, REPARAR, gastoEscudo, escudoActivo, bonusEscudo, colaTaller, efectos, cuantas, estrellas, grupoFusion, fusionar, fusionarTodo, averiadas, repararYa, repararYaTodas, puedeCrear, maxCrear, crear, abrir, TABLA, PIEZAS, DATO, LIGAS, ATAQUES_DIA, PRECIO_CAJA, completar, valor, datos, cuantasHay, totalPiezas, abrirCajas, comprarCajas, fusionarPiezas, fusionAuto, orden, montables, montar, desmontar, mejorFlota, cambiarPieza, precioDesguace, mejorPieza, potenciador, insignia, reparto, poder, liga, rivales, previstoAtaque, ataquesHoy, atacar, puedeEscudo, escudo, desguazar, previsto, lanzar, oleada, enemigo, informeOla, vigilar, riesgoOla, ROBO, fuerza, carga, escaneo, grupo };
+  raiz.Reglas = { FLOTILLA, MAX_NAVES, HUECOS, RIESGO, unidad, explora, velocidad, libresPara, mejores, flotilla, insigniaDe, batalla, flotaRival, riesgoPrevio, costePartes, pendiente, informe, combatir, retirarse, detener, montarCon, principales, nombrePuesto, enBahia, incorporar, desmontarBahias, fusionMarcada, fusionesPosibles, verFusion, tablaPoder, tieneNave: suelta, SECTORES, MUNDOS, CALIDAD, tanda, fallo, calidad, escanear, transferir, bonusMundo, renombrar, NIVEL_MAX, NAVES, MATERIAS, EDIFICIOS, MISIONES, PESOS, nuevo, avanzar, topes, bahia, ocupadas, lista, JUEGO, restablecer, TOPE_MAT, motores, recuento, materiaDe, escombrosDe, rend, piezaDe, escaneoObs, REPARAR, gastoEscudo, escudoActivo, bonusEscudo, colaTaller, efectos, cuantas, estrellas, grupoFusion, fusionar, fusionarTodo, averiadas, repararYa, repararYaTodas, puedeCrear, maxCrear, crear, abrir, TABLA, PIEZAS, DATO, LIGAS, ATAQUES_DIA, PRECIO_CAJA, completar, valor, datos, cuantasHay, totalPiezas, abrirCajas, comprarCajas, fusionarPiezas, fusionAuto, orden, montables, montar, desmontar, mejorFlota, cambiarPieza, precioDesguace, mejorPieza, potenciador, insignia, reparto, ajustarReparto, poder, liga, rivales, previstoAtaque, ataquesHoy, atacar, puedeEscudo, escudo, desguazar, previsto, lanzar, oleada, enemigo, informeOla, vigilar, riesgoOla, ROBO, fuerza, carga, escaneo, grupo };
   if (typeof module !== "undefined") module.exports = raiz.Reglas;
 })(typeof window !== "undefined" ? window : globalThis);
