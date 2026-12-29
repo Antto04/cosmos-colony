@@ -99,10 +99,10 @@ ${fijo(`<div class="ops">${btn("combatir", m.i, "Combatir ⚔️", { p: 1 })}${b
   const P = {
     planeta() {
       const on = R.escudoActivo(S), nob = R.puedeEscudo(S), h = S.plasma / R.gastoEscudo(S), rotas = R.averiadas(S).length, list = S.cont.length;
-      const inf = S.mis.filter(m => R.pendiente(S, m)).length, tareas = [[inf && "exp", inf === 1 ? "Flota rival: decide" : inf + " flotas rivales: decide"], [(R.tanda(S).b || R.tanda(S).cad) && "obs", R.tanda(S).b ? "Planetas por escanear" : "Restablecer escaneo"], [rotas && "taller", rotas + (rotas === 1 ? " nave averiada" : " naves averiadas")], [S.cajas && "piezas", F(S.cajas) + (S.cajas === 1 ? " caja de piezas" : " cajas de piezas")], [list && "planta", list + (list === 1 ? " contenedor listo" : " contenedores listos")], ...Object.keys(R.NAVES).map(k => [k, S.naves.filter(h => h.k === k && R.lista(S, h)).length]).filter(([k, n]) => n >= (k === "caza" ? 10 : 1)).map(([k, n]) => ["exp", uno(n, R.NAVES[k].n.toLowerCase() + " libre", R.NAVES[k].pl.toLowerCase() + " libres")])].filter(x => x[0]);
+      const inf = S.mis.filter(m => R.pendiente(S, m)).length, tareas = [[S.dn && "informes", uno(S.dn, "informe de defensa nuevo", "informes de defensa nuevos")], [inf && "exp", inf === 1 ? "Flota rival: decide" : inf + " flotas rivales: decide"], [(R.tanda(S).b || R.tanda(S).cad) && "obs", R.tanda(S).b ? "Planetas por escanear" : "Restablecer escaneo"], [rotas && "taller", rotas + (rotas === 1 ? " nave averiada" : " naves averiadas")], [S.cajas && "piezas", F(S.cajas) + (S.cajas === 1 ? " caja de piezas" : " cajas de piezas")], [list && "planta", list + (list === 1 ? " contenedor listo" : " contenedores listos")], ...Object.keys(R.NAVES).map(k => [k, S.naves.filter(h => h.k === k && R.lista(S, h)).length]).filter(([k, n]) => n >= (k === "caza" ? 10 : 1)).map(([k, n]) => ["exp", uno(n, R.NAVES[k].n.toLowerCase() + " libre", R.NAVES[k].pl.toLowerCase() + " libres")])].filter(x => x[0]);
       const w = R.enemigo(S), iw = w && R.informeOla(S);
       return `<div class="escena">${Escena.planeta(S, on)}</div>
-${w ? `<div class="zona aviso"><h3>🚨 Flota enemiga en camino</h3><p>${w.en.length} naves de nivel ${w.sn} (sector ${R.SECTORES[w.sn - 1]}). Llega en <b data-r="${w.t1}"></b>. ${on ? "El escudo la frenará." : `Defenderán ${uno(iw.n, "nave", "naves")}.`}</p>${w.rv ? `${riesgo(iw)}<details data-d="ola"><summary>Informe de escaneo</summary><p>${iw.k} de ${uno(iw.N, "nave escaneada", "naves escaneadas")}${w.sc[0] ? ` con tu mejor electrónica (N${w.sc[0]} ${w.sc[1]}★, ${F(w.sc[2])}%)` : ""}.</p>${cotejo(iw, w)}</details>` : ""}</div>` : ""}
+${w ? `<div class="zona aviso"><h3>🚨 Flota enemiga en camino</h3><p>${w.en.length} naves de nivel ${w.sn} (sector ${R.SECTORES[w.sn - 1]}). Llega en <b data-r="${w.t1}"></b>. ${on ? "El escudo la frenará." : `Defenderán ${uno(iw.n, "nave", "naves")}.`}</p>${w.rv ? `${on ? "" : riesgo(iw)}<details data-d="ola"><summary>Informe de escaneo</summary><p>${iw.k} de ${uno(iw.N, "nave escaneada", "naves escaneadas")}${w.sc[0] ? ` con tu mejor electrónica (N${w.sc[0]} ${w.sc[1]}★, ${F(w.sc[2])}%)` : ""}.</p>${on ? `<p>Si el escudo estuviera apagado:</p>${riesgo(iw)}` : ""}${cotejo(iw, w)}</details>` : ""}</div>` : ""}
 <div class="zona"><div class="fila" style="border:0;padding:0"><div><h3>${on ? "Escudo activo" : "Escudo apagado"}</h3><span class="${on ? "bien" : "mal"}">${on ? `Frena cualquier ataque. Queda plasma para <span data-esc>${T(h * 60)}</span>.${S.ola.fr ? " Flotas frenadas: " + F(S.ola.fr) + "." : ""}` : S.t < S.bloq ? `Atacaste a otro jugador. Podrás encenderlo cuando pase el bloqueo. <b data-q="${S.bloq}"></b>` : ""}${on || w ? "" : ` Riesgo de ataque: <b data-riesgo></b>, y sube un 1% cada 5 minutos. Si pierdes, te robarán el ${R.ROBO * 100}% de escombros y aleaciones.`}</span></div>${btn("escudo", "", on ? "Apagar" : nob || "Encender", { no: !on && nob })}</div></div>
 ${tareas.length ? `<h3>Pendiente</h3><div class="ops">${tareas.map(x => btn("ir", x[0], x[1])).join("")}</div>` : ""}
 <h3 style="margin-top:20px">Diario</h3><ul>${S.diario.slice(0, 8).map(d => `<li>${d.x} <small>Hace ${T(S.t - d.t)}</small></li>`).join("") || "<li>Aún no ha pasado nada. Abre tus contenedores de piezas para montar los primeros cazas.</li>"}</ul>
@@ -208,13 +208,23 @@ ${S.mis.slice().sort((a, b) => R.pendiente(S, b) - R.pendiente(S, a)).map(x => {
       }).join("") || "<p>No hay misiones en curso. Elige una para preparar la flota.</p>"}`;
     },
     informes() {
-      return `<h2>Informes</h2><p class="mu">Tus últimas ${R.HUECOS * 3} misiones.</p>${S.inf.map(x => {
+      S.dn = 0; const fi = V.fi || "";
+      const defensa = x => {
+        const f = [`Rival: ${uno(x.N, "nave", "naves")}, nivel medio ${x.lv.toFixed(1).replace(".", ",")}`, `Escaneadas: ${x.sc} de ${x.N}`];
+        if (x.on) f.push("El escudo ha frenado el ataque: sin daños ni robos");
+        else { f.push(`Naves enemigas destruidas: ${x.k} de ${x.N}`, `Escombros: +${F(x.gan)}`); if (!x.win) f.push(`Robado: ${F(x.esc)} escombros y ${F(x.ale)} aleaciones`); f.push("Naves averiadas: " + x.av); }
+        return `<div class="zona mis"><h3>🪐 Defensa del planeta: flota del ${sector(x.sn).toLowerCase().replace(/ (.)/, (_, c) => " " + c.toUpperCase())}</h3><div><b>${x.on ? "🛡️ Frenada por el escudo" : x.win ? "🏆 Victoria" : "💥 Derrota"}</b> <small>hace ${T(S.t - x.t)}${x.on ? "" : " · " + uno(x.n, "nave defensora", "naves defensoras")}</small></div><ul class="plano">${f.map(y => `<li>${y}</li>`).join("")}</ul>${rondas(x.log)}</div>`;
+      };
+      const rondas = log => log && log.length ? `<details><summary>Combate por rondas</summary><ol>${log.map(([a, b, c, d]) => `<li>Infliges ${F(a)} y recibes ${F(b)}. Quedan ${c} naves tuyas y ${d} rivales.</li>`).join("")}</ol></details>` : "";
+      const mision = x => {
         const M = R.MISIONES[x.k], r = x.dec === "r" ? "🏳️ Retirada" : x.win ? (x.el ? `🛸 Nave de élite conseguida (${x.el}★)` : x.enc ? "🏆 Victoria" : "✅ Completada") : "💥 Derrota", f = [];
         if (x.enc) f.push(`Rival: ${uno(x.ne, "nave", "naves")}, nivel medio ${x.lv.toFixed(1).replace(".", ",")}`); else if (x.k === "exploracion") f.push("Sin flota rival");
         const g = botin(x.b); if (g) f.push("Botín: " + g); if (x.pz.length) { const z = x.pz.slice().sort((a, b) => b[1] - a[1] || b[2] - a[2]); f.push(`Piezas (${z.length}): ` + z.slice(0, 5).map(([a, l, s]) => `${R.PIEZAS[a]} N${l} ${s}★`).join(", ") + (z.length > 5 ? "…" : "")); } if (x.nv && x.nv.length) { Object.keys(R.NAVES).forEach(k => { const z = x.nv.filter(y => y[0] === k).sort((a, b) => b[1] - a[1] || b[2] - a[2]); if (z.length) f.push(`🚀 ${uno(z.length, R.NAVES[k].n.toLowerCase() + " abandonado", R.NAVES[k].pl.toLowerCase() + " abandonados")}: ` + z.slice(0, 3).map(y => `N${y[1]} ${y[2]}★`).join(", ") + (z.length > 3 ? "…" : "")); }); if (x.dc) f.push(`Bahía de rescate llena: ${uno(x.dc, "caza desmontado", "cazas desmontados")} en piezas`); if (x.dg) f.push(`Bahía llena: ${uno(x.dg, "nave convertida", "naves convertidas")} en escombros`); } if (x.pi) f.push(`Partes de hallazgo: +${x.pi}`); if (x.dev) f.push(`Partes devueltas: ${x.dev}`); if (x.cont) f.push("Contenedor de " + R.NAVES[x.cont].n.toLowerCase());
         if (x.res) f.push("🛟 Cazas rescatados: " + x.res); if (x.esp) f.push("🛟 En espera de hueco: " + x.esp); f.push("Naves averiadas: " + x.av);
-        return `<div class="zona mis"><h3>${M.ic} ${M.n}${donde(x)}</h3><div><b>${r}</b> <small>hace ${T(S.t - x.t)} · ${uno(x.n, "nave", "naves")}</small></div><ul class="plano">${f.map(y => `<li>${y}</li>`).join("")}</ul>${x.log ? `<details><summary>Combate por rondas</summary><ol>${x.log.map(([a, b, c, d]) => `<li>Infliges ${F(a)} y recibes ${F(b)}. Quedan ${c} naves tuyas y ${d} rivales.</li>`).join("")}</ol></details>` : ""}</div>`;
-      }).join("") || "<p>Todavía no has completado ninguna misión.</p>"}`;
+        return `<div class="zona mis"><h3>${M.ic} ${M.n}${donde(x)}</h3><div><b>${r}</b> <small>hace ${T(S.t - x.t)} · ${uno(x.n, "nave", "naves")}</small></div><ul class="plano">${f.map(y => `<li>${y}</li>`).join("")}</ul>${rondas(x.log)}</div>`;
+      };
+      const l = [...(fi === "d" ? [] : S.inf.map(x => [x.t, mision, x])), ...(fi === "m" ? [] : S.dfs.map(x => [x.t, defensa, x]))].sort((a, b) => b[0] - a[0]);
+      return `<h2>Informes</h2><p class="mu">Tus últimas 30 misiones y los últimos 30 ataques a tu planeta.</p><div class="ops">${[["", "Todos"], ["m", "Misiones"], ["d", "Defensa"]].map(([k, n]) => btn("filtro", k, n, { on: fi === k })).join("")}</div>${l.map(([, f, x]) => f(x)).join("") || "<p>Todavía no hay informes.</p>"}`;
     }
   };
 
@@ -230,10 +240,10 @@ ${S.mis.slice().sort((a, b) => R.pendiente(S, b) - R.pendiente(S, a)).map(x => {
     const e = $("[data-esc]"); if (e) e.textContent = T(S.plasma / R.gastoEscudo(S) * 60);
   }
   // Aviso de ataque, visible en todas las pantallas
-  function alerta() { const w = R.enemigo(S), e = $("#alerta"); e.hidden = !w || V.tab === "planeta"; if (w) e.innerHTML = `🚨 Ataque de nivel ${w.sn} en <span data-r="${w.t1}"></span>`; }
-  let espera = 0, pintado = 0; const raton = matchMedia("(hover:hover) and (pointer:fine)");
+  function alerta() { const w = R.enemigo(S), e = $("#alerta"), on = R.escudoActivo(S); e.hidden = !w || V.tab === "planeta"; e.className = on ? "calma" : ""; if (w) e.innerHTML = `${on ? "🛡️" : "🚨"} Ataque de nivel ${w.sn} en <span data-r="${w.t1}"></span>`; }
+  let espera = 0, pintado = 0, visto = 0; const raton = matchMedia("(hover:hover) and (pointer:fine)");
   function pintar() {
-    espera = 0; pintado = Date.now();
+    espera = 0; pintado = Date.now(); visto = S.t;
     const f = document.activeElement, foco = f && f.id && f.tagName === "SELECT" ? (raton.matches ? "#" + f.id : "") :   // en un móvil, devolver el foco volvería a abrir el menú
        f && f.dataset && f.dataset.a ? `[data-a="${f.dataset.a}"][data-v="${f.dataset.v}"]` : "", ab = [...document.querySelectorAll("main details[open]")].map(d => d.dataset.d || "x");
     $("#rec").hidden = V.tab !== "planeta"; menu.recordar(); alerta(); recursos(); const sec = seccion(V.tab);
@@ -260,6 +270,7 @@ ${S.mis.slice().sort((a, b) => R.pendiente(S, b) - R.pendiente(S, a)).map(x => {
     },
     edificio(k) { A.ir({ mando: "exp", escudo: "plan", planta: "planta", astillero: "flota", taller: "taller", observatorio: "obs" }[k]); return 1; },
     veralerta() { return A.ir("planeta"); },
+    filtro(k) { V.fi = k; },
     escudo() { R.escudo(S, !S.escudoOn); },
     tipo(k) { V.k = k; }, crear(v) { const [g, n] = v.split("-").map(Number), c = R.crear(S, V.k, g, n); if (c) avisar(c === 1 ? "Contenedor listo para abrir." : `${c} contenedores listos para abrir.`); },
     abrir() {
@@ -334,9 +345,12 @@ ${S.mis.slice().sort((a, b) => R.pendiente(S, b) - R.pendiente(S, a)).map(x => {
   function latido() {
     const n = Date.now(), dt = (n - ultimo) / 1000; ultimo = n;
     if (dt < 5) S.vis = S.t;
-    const c = R.avanzar(S, dt / 60);
+    const d0 = S.dfs[0], c = R.avanzar(S, dt / 60), d = S.dfs[0];
+    if (dt < 5 && d !== d0) avisar(`${d.on ? "🛡️ El escudo ha frenado" : d.win ? "🏆 Has derrotado a" : "💥 Te ha vencido"} una flota de nivel ${d.sn}. Tienes el informe en Misiones.`);
+    // Un contador que llega a cero cambia de fase aunque no haya otro suceso
+    const vence = v => v > visto && v <= S.t, fase = [...document.querySelectorAll("[data-r],[data-q]")].some(e => vence(+(e.dataset.r || e.dataset.q))) || S.mis.some(m => vence(m.reg));
     enHora();
-    if (c || V.tab === "planeta" && n - pintado > 300000) { espera = espera || n; guardar(); }   // la luz del planeta cambia con la hora
+    if (c || fase || V.tab === "planeta" && n - pintado > 300000) { espera = espera || n; guardar(); }   // la luz del planeta cambia con la hora
     // Con un menú de selección abierto no se redibuja (se cerraría), salvo que lleve un minuto esperando
     const f = document.activeElement, elige = f && f.tagName === "SELECT" && f.closest("main");
     if (espera && (!elige || n - espera > 60000)) pintar(); else { recursos(); relojes(); finTemporada(); }

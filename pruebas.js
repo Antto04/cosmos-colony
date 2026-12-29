@@ -19,6 +19,11 @@ S = R.nuevo(); R.ajustarReparto(S, 0); ok.equal(R.reparto(S), 240); S = R.nuevo(
 { let s = 0; for (let j = 0; j < 20000; j++) { const X = { t: 5, ola: {} }; R.vigilar(X); ok(X.ola.n >= 10 && X.ola.n <= 505); s += X.ola.n - 5; } ok(Math.abs(s / 20000 - 61) < 1.5, s / 20000); }
 // Con escudo no pasa nada, ni en meses
 S = R.nuevo(); S.plasma = 1e9; R.avanzar(S, 30 * 1440); ok(S.ola.fr > 600 && S.ola.fr < 820 && S.esc === 600 && S.ale === 60 && !S.naves.some(h => h.rota) && !S.ola.a);
+ok(S.dfs.length === 30 && S.dfs.every(x => x.on && x.N >= 5) && S.dn === 30);
+// Con escudo también se anuncia y se escanea; si se apaga antes de que llegue, las automáticas acuden a defender
+{ S = R.nuevo(); S.naves.push(...Array.from({ length: 20 }, (_, i) => ({ i: 900 + i, k: "caza", l: 9, s: 3, n: "D" + i, p: R.PIEZAS.map(() => [9, 3]) })));
+  const m = R.lanzar(S, "combate", 1, R.mejores(S, "combate", 1), { au: { c: 0 } }); m.enc = 0; R.avanzar(S, 0.3); const a = R.oleada(S); ok(a && a.rv.length === a.en.length && !a.ll && !m.def);
+  R.avanzar(S, 0.1); ok(!m.def); R.escudo(S, false); R.avanzar(S, 0.1); ok(a.ll && m.def); const t1 = m.t1; R.avanzar(S, 0.1); ok.equal(m.t1, t1); R.avanzar(S, a.t1 - S.t + 1e-9); ok(!m.def && S.dfs.length === 1 && !S.dfs[0].on && S.dfs[0].n >= 21); }
 // Sin escudo: ganar da escombros; perder cuesta el 10%. Encenderlo a tiempo la frena
 { let g = 0, p = 0; const niv = {};
   for (let j = 0; j < 400; j++) {

@@ -105,6 +105,7 @@ Pesos 100/60/30/15/5, para las estrellas y para el nivel dentro del grupo: 47,6%
 - **Flotas enemigas (los dos modos):** cada 5 minutos se sortea si viene una, y la probabilidad sube un 1% cada vez hasta que llega. De media, una por hora. El escudo las frena sin coste.
 - **Composición:** se forman como en un combate de los sectores 1-15, elegido con los pesos de nivel de las piezas. Los niveles altos son raros.
 - **Escaneo:** la mejor electrónica del jugador, montada o suelta y con el potenciador, escanea cada nave enemiga con su % de probabilidad. El informe compara las flotas y prevé el resultado.
+- **Informes de defensa:** cada flota se anuncia, se escanea y deja un informe al llegar, también con el escudo encendido.
 - **Defensa:** tardan de 1 a 5 minutos en llegar. Defienden los cazas y acorazados libres. Las misiones automáticas de esas naves que puedan volver a tiempo se pausan y luego siguen donde estaban; las manuales no se interrumpen. Se puede encender el escudo antes de que lleguen.
 - **Resultado:** los rivales destruidos dan sus escombros. Perder cuesta el 10% de escombros y aleaciones; nunca naves ni materias. Las averiadas van al taller.
 - Estrellas al fusionar, como en las piezas: gana la más repetida y, si no hay, la media a la baja.

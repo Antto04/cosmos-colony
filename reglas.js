@@ -95,6 +95,7 @@
     if (!S.piezas) S.piezas = Array(375).fill(0);
     if (!S.num) { S.num = {}; S.naves.forEach(h => { if (!h.n) h.n = NAVES[h.k].n + " " + (S.num[h.k] = (S.num[h.k] || 0) + 1); }); }
     if (S.cajas === undefined) S.cajas = 100;
+    if (!S.dfs) S.dfs = [];
     if (!S.prox) S.prox = (Math.floor(S.t / REPARTO) + 1) * REPARTO;
     if (S.ed) {                                 // los edificios ya no tienen niveles: se devuelven las obras en curso
       const C = { mando: [160, 25], planta: [120, 18], taller: [90, 15], escudo: [110, 22], astillero: [130, 20] };
@@ -615,22 +616,23 @@
   const enemigo = S => S.ola.a;
   const defiende = h => h.k === "caza" || h.k === "acorazado";
   // La flota se forma como en un combate del sector que salga, con los pesos de nivel de las piezas. Tarda de 1 a 5 minutos.
-  // Las misiones automáticas de cazas y acorazados que puedan volver antes se ponen en pausa
+  // Sin escudo, las misiones automáticas de cazas y acorazados que puedan volver antes se ponen en pausa: llamar()
   function oleada(S) {
     if (S.ola.a) return S.ola.a;
-    if (escudoActivo(S)) { S.ola.fr = (S.ola.fr || 0) + 1; vigilar(S); return null; }
-    const sn = sortear(PESOS_NIVEL) + 1, a = { sn, en: flotaRival("combate", sn), t0: S.t, t1: S.t + 1 + 4 * Math.random() }, falta = a.t1 - S.t;
+    const sn = sortear(PESOS_NIVEL) + 1, a = { sn, en: flotaRival("combate", sn), t0: S.t, t1: S.t + 1 + 4 * Math.random() };
     // La escanea la mejor electrónica del jugador, montada o suelta
     const [l, s, v] = mejorPieza(S, 4, true), pc = Math.min(100, v * (1 + potenciador(S)[4])); a.sc = [l, s, pc]; a.rv = a.en.map(() => Math.random() * 100 < pc ? 1 : 0);
-    S.ola.a = a; S.ola.n = 0;
+    S.ola.a = a; S.ola.n = 0; if (!escudoActivo(S)) llamar(S); return a;
+  }
+  function llamar(S) {
+    const a = S.ola.a, falta = a.t1 - S.t; a.ll = 1;
     S.mis.forEach(m => {
-      if (!m.au || !defiende({ k: MISIONES[m.k].nave })) return;
+      if (m.def || !m.au || !defiende({ k: MISIONES[m.k].nave })) return;
       const r = S.t < m.t1 ? S.t - m.t0 : m.t2 && S.t >= m.tv ? m.t2 - S.t : llegada(m); if (r > falta) return;
       m.def = 1;
       if (m.t2 && S.t >= m.tv) { m.t2 = a.t1; return; }            // ya volvía: termina al acabar la batalla
       const d = falta + r; m.reg = a.t1 + r; ["t0", "t1", "tv", "t2"].forEach(k => { if (m[k] !== undefined) m[k] += d; });
     });
-    anotar(S, "Flota enemiga de " + a.en.length + " naves detectada (sector " + SECTORES[sn - 1] + ")."); return a;
   }
   // Naves que defienden, con el potenciador y el refuerzo de las alas. Las que ya han perdido en su misión no cuentan
   function defensores(S) {
@@ -640,9 +642,9 @@
   const informeOla = S => comparar(defensores(S), S.ola.a);
   function moverOla(S) {
     const a = S.ola.a; if (!a) { if (S.t < S.ola.n) return 0; return oleada(S) ? 1 : 0; }
-    if (S.t < a.t1) return 0;
-    const pausa = S.mis.filter(m => m.def), de = "flota enemiga del sector " + SECTORES[a.sn - 1];
-    if (escudoActivo(S)) { S.ola.fr = (S.ola.fr || 0) + 1; anotar(S, "El escudo ha frenado una " + de + "."); }
+    if (S.t < a.t1) { if (a.ll || escudoActivo(S)) return 0; llamar(S); return 1; }      // el escudo se ha apagado con la flota en camino
+    const x = { t: S.t, sn: a.sn, N: a.en.length, lv: a.en.reduce((n, e) => n + e[3], 0) / a.en.length, sc: a.rv ? a.rv.filter(v => v).length : 0 }, pausa = S.mis.filter(m => m.def), de = "flota enemiga del sector " + SECTORES[a.sn - 1];
+    if (escudoActivo(S)) { S.ola.fr = (S.ola.fr || 0) + 1; x.on = 1; }
     else {
       const def = defensores(S), r = batalla(def, a.en.map(rivalUnidad)), mal = new Set(r.lost), e0 = S.esc;
       sumar(S, "esc", escombrosDe("combate", a.sn, r.ev)); const gan = S.esc - e0;
@@ -655,8 +657,10 @@
         S.mis = S.mis.filter(x => x !== m); if (m.pp) S.pi += m.pp; if (m.au) resumen(S, m, "toda su flota quedó averiada al defender el planeta.");
       });
       anotar(S, (r.win ? "Victoria" : "Derrota") + " contra una " + de + ": " + def.length + (def.length === 1 ? " nave defendió" : " naves defendieron") + " y destruyeron " + r.kills + " de " + a.en.length + ". +" + gan.toLocaleString("es-ES") + " escombros. " + (r.win ? "" : "Robaron " + esc.toLocaleString("es-ES") + " escombros y " + ale.toLocaleString("es-ES") + " aleaciones. ") + "Averiadas: " + mal.size + ".");
-      S.ola.u = { win: r.win, n: def.length, N: a.en.length, k: r.kills, gan, esc, ale, av: mal.size };
+      S.ola.u = Object.assign(x, { win: r.win, n: def.length, k: r.kills, gan, esc, ale, av: mal.size, log: r.log });
     }
+    // Informe de defensa, también si la frena el escudo
+    S.dfs.unshift(x); S.dfs.length = Math.min(S.dfs.length, 30); S.dfs.forEach((y, j) => { if (j >= 10) delete y.log; }); S.dn = Math.min(30, (S.dn || 0) + 1);
     pausa.forEach(m => { delete m.def; }); vigilar(S); return 1;
   }
 
