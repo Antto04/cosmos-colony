@@ -148,7 +148,7 @@ for (let j = 0; j < 60; j++) for (const k of Object.keys(R.MISIONES)) {
   ok.equal(total(S), e0 + x.pz.length + 5 * (x.res + (x.el ? 1 : 0) + (x.nv || []).filter(y => y[0] === "caza").length));              // solo entran piezas halladas, rescates y élite
   ok.equal(S.esc - esc0, R.escombrosDe(k, 3, ev, x.win) + (k === "investigacion" ? x.b.esc || 0 : 0));
   const dm = S.mat[0] - m0[0]; if (!["transporte", "investigacion"].includes(k) && x.win) ok(dm >= 20 && dm <= 40); else ok.equal(dm, 0);
-  if (k === "transporte") ok(x.b.ale > 0); if (k === "investigacion") { ok(x.pz.length <= 12 && x.nv.length <= 12 && x.nv.every(y => y[1] <= 3) && x.pz.every(y => y[1] <= 3)); ok.equal(S.naves.length, n0 + x.nv.length - (x.dc || 0) - (x.dg || 0)); }
+  if (k === "transporte") ok(x.b.ale > 0); if (k === "investigacion") { ok(x.pz.length <= 12 && x.nv.length <= 12 && x.nv.every(y => y[1] <= 3) && x.pz.every(y => y[1] <= 3)); ok.equal(S.naves.length, n0 + x.nv.length - (x.dc || 0) - (x.su || 0) - (x.dg || 0)); }
   if (k === "hallazgo") { ok.equal(S.pi, x.dec === "r" ? pi : pi - 30); if (x.el) ok(R.enBahia(S, 2).length === 1 && R.enBahia(S, 2)[0].l === 3); }
   if (x.dec === "r") ok(!Object.keys(x.b).length && !x.res);
 }
@@ -221,10 +221,23 @@ for (let j = 0; j < 100; j++) { S = flota(100, 8); S.escudoOn = false; const a =
 // Cada misión admite solo su tipo de nave, y no hay límite de misiones a la vez
 S = flota(100, 8); S.naves.push(...con(1, "carguero", 8, 3)); ok.equal(R.lanzar(S, "asedio", 1, [{ s: [2000], f: 0 }]), null); ok.equal(R.lanzar(S, "combate", 1, [{ s: S.naves.slice(-10).map(h => h.i), f: 0 }]), null);
 for (let j = 0; j < 10; j++) ok(R.lanzar(S, "combate", 1, R.flotilla(S, "combate", 1, []))); ok.equal(S.mis.length, 10);
-// Bahías: 10 huecos, cola de espera e incorporación
-S = flota(99); for (let j = 0; j < 400 && !S.rp.length; j++) { S.naves.forEach(h => { delete h.rota; }); const m = R.lanzar(S, "combate", 1, R.mejores(S, "combate", 1)); R.avanzar(S, m.t1 - S.t); R.combatir(S, m.i); R.avanzar(S, 200); }
-ok(R.enBahia(S, 1).length === 10 && S.rp.length); let r0 = R.enBahia(S, 1)[0]; const cola = S.rp.length; ok(R.incorporar(S, r0.i)); ok(R.enBahia(S, 1).length === 10 && S.rp.length === cola - 1 && R.ocupadas(S, "caza") === 100);
-ok(!R.incorporar(S, R.enBahia(S, 1)[0].i)); R.desmontarBahias(S); ok(!R.enBahia(S, 1).length && !S.rp.length);
+// Bahía de rescate: 10 huecos. Llena, el más fuerte se queda y el que sobra pasa a piezas
+{ const P = l => R.PIEZAS.map(() => [l, 3]), nb = () => R.enBahia(S, 1), n = l => R.PIEZAS.map((_, t) => S.piezas[t * 75 + (l - 1) * 5 + 2]);
+  S = flota(99); S.piezas.fill(0); for (let l = 1; l <= 10; l++) ok(R.rescatar(S, P(l + 1))); ok(nb().length === 10 && !S.piezas.some(x => x));
+  let x = {}; ok(!R.rescatar(S, P(1), x)); ok(x.dc === 1 && !x.su && nb().length === 10); ok.deepEqual(n(1), [1, 1, 1, 1, 1]);                 // más débil: se desmonta
+  x = {}; ok(!R.rescatar(S, P(2), x)); ok(x.dc === 1); ok.deepEqual(n(2), [1, 1, 1, 1, 1]);                                                // empate: se queda el que estaba
+  x = {}; ok(R.rescatar(S, P(12), x)); ok(x.su === 1 && !x.dc && nb().length === 10 && !nb().some(h => h.l === 2) && nb().some(h => h.l === 12)); ok.deepEqual(n(2), [2, 2, 2, 2, 2]);
+  const d = nb().sort((a, b) => a.l - b.l); d[0].mis = 5; d[1].rota = 1; x = {}; ok(R.rescatar(S, P(6), x)); ok(nb().includes(d[0]) && nb().includes(d[1]) && !nb().includes(d[2])); delete d[0].mis; delete d[1].rota;   // en misión y averiados no se tocan
+  ok(R.incorporar(S, nb()[0].i) && nb().length === 9 && R.ocupadas(S, "caza") === 100); ok(!R.incorporar(S, nb()[0].i)); R.desmontarBahias(S); ok(!nb().length);
+  // Partida anterior con cazas en espera
+  S.naves.push(...con(10, "caza", 3, 3).map((h, i) => ({ ...h, i: 7000 + i, r: 1, p: P(3) }))); S.rp = [P(8), P(1)]; S.piezas.fill(0); R.completar(S); ok(!S.rp.length && nb().length === 10 && nb().filter(h => h.l === 8).length === 1); ok(n(3)[0] === 1 && n(1)[0] === 1); }
+// En automático, el sustituto ocupa el puesto del sustituido y la misión sigue completa
+{ let su = 0, dc = 0, fin = 0; for (let j = 0; j < 60; j++) {
+    S = flota(20, 9); S.escudoOn = false; S.naves.push(...Array.from({ length: 10 }, (_, i) => ({ i: 7000 + i, k: "caza", l: 1, s: 1, r: 1, n: "", p: R.PIEZAS.map((_, t) => [t ? 1 : 3, 3]) })));
+    R.lanzar(S, "combate", 3, [{ s: S.naves.filter(h => h.r).slice(0, 5).concat(S.naves.slice(0, 5)).map(h => h.i), f: 0 }, { s: S.naves.slice(5, 15).map(h => h.i), f: 0 }], { au: { c: 0 } });
+    for (let q = 0; q < 12; q++) { S.ola.n = 1e9; R.avanzar(S, 20); ok(R.enBahia(S, 1).length <= 10); const vivos = new Set(S.naves.map(h => h.i)); ok(S.mis.every(m => m.ids.length === 20 && m.ids.every(i => vivos.has(i)) && m.fl.every(f => f.s.includes(f.f) || !f.f))); }
+    S.inf.forEach(x => { su += x.su || 0; dc += x.dc || 0; }); fin += S.mis.length;
+  } ok(su > 50 && dc > 10, [su, dc, fin].join()); }
 // Automatización: repite sola, solo combate sin averías previstas y se detiene a las 48 horas sin entrar
 S = flota(100, 12, 4); S.vis = 0; R.lanzar(S, "combate", 2, R.mejores(S, "combate", 2), { au: { c: 0 } }); R.avanzar(S, 60 * 24 * 10);
 ok(S.mis.length === 0 && S.an.length === 1 && S.an[0].a.c > 20 && S.t - S.vis > 2880 && /48 horas|averiada/.test(S.an[0].why));

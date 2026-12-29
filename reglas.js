@@ -114,6 +114,7 @@
     if (!S.ola) { S.plasma = TOPES.plasma; if (S.t >= S.bloq) S.escudoOn = true; S.ola = {}; S.pl6 = 1; vigilar(S); }   // almacén lleno al estrenar los ataques
     if (!S.al2) { if (S.t || S.ale !== 60) { S.ale = Math.min(TOPES.ale, Math.round(S.ale / 10)); if (S.riv) S.riv.l.forEach(r => { r.ale = Math.round(r.ale / 10); }); } S.al2 = 1; }   // almacén y reparación, diez veces menores
     if (!S.pl6) { S.plasma /= 10; S.mis.forEach(m => { if (m.gan && m.gan.plasma) m.gan.plasma = Math.round(m.gan.plasma / 2); }); if (!S.ola.a) vigilar(S); S.pl6 = 1; }   // almacén y gasto, diez veces menores
+    if (S.rp && S.rp.length) S.rp.splice(0).forEach(p => rescatar(S, p));   // antes esperaban un hueco
     // Nombres por puesto: los que no eran automáticos ni de posición pasan a ser propios
     if (!S.nm) { S.naves.forEach(h => { if (!AUTO.test(h.n) && !S.sn.includes(h.n)) h.prop = h.n; }); S.nm = 1; }
     numerar(S);
@@ -284,7 +285,7 @@
   const suelta = h => h && h.k === "caza" && !h.mis && !h.rota;
   function desmontar(S, i) {
     const h = S.naves.find(x => x.i === i); if (!suelta(h)) return false;
-    h.p.forEach(([l, s], t) => { S.piezas[ix(t, l, s)]++; }); S.naves = S.naves.filter(x => x !== h); entrar(S); return true;
+    h.p.forEach(([l, s], t) => { S.piezas[ix(t, l, s)]++; }); S.naves = S.naves.filter(x => x !== h); return true;
   }
   // Rehace los cazas libres con las mejores piezas disponibles
   function mejorFlota(S) {
@@ -307,11 +308,23 @@
 
   // Bahías de rescate (r = 1) y de hallazgos (r = 2): 10 huecos cada una, fuera de las 100 naves
   const enBahia = (S, r) => S.naves.filter(h => h.r === r);
-  const entrar = S => { while (S.rp && S.rp.length && enBahia(S, 1).length < HUECOS) nueva(S, S.rp.shift(), 1); };
   const nueva = (S, p, r) => { const h = caza(S, p, r === 1 ? "Caza rescatado" : "Caza hallado"); h.r = r; return h; };
+  /* Un caza rescatado (p: sus cinco piezas) llega a la bahía. Si está llena, sustituye al más débil de los que hay si lo supera; el que
+     sobra se desmonta y sus piezas van a Piezas. Los que están en misión o averiados no se tocan. m: misión que vuelve; si el sustituido
+     volaba en ella y es automática, el nuevo ocupa su sitio, siempre que alcance la velocidad del sector.
+     x: informe (su: sustituidos, dc: desmontados al llegar). Devuelve si se queda */
+  function rescatar(S, p, x = {}, m = null) {
+    if (enBahia(S, 1).length < HUECOS) { nueva(S, p, 1); return true; }
+    const c = resumir({ k: "caza", p }), vuela = h => m && m.au && m.fl.some(f => f.s.includes(h.i));
+    const v = enBahia(S, 1).filter(h => suelta(h) && fuerza(h) < fuerza(c) && (!vuela(h) || unidad(c)[0] >= velocidad(m.sn))).sort((a, b) => fuerza(a) - fuerza(b))[0];
+    if (!v) { p.forEach((y, t) => { S.piezas[ix(t, ...y)]++; }); x.dc = (x.dc || 0) + 1; return false; }
+    const sitio = vuela(v); desmontar(S, v.i); const h = nueva(S, p, 1); x.su = (x.su || 0) + 1;
+    if (sitio) { const pon = i => i === v.i ? h.i : i; m.fl = m.fl.map(f => ({ ...f, s: f.s.map(pon), f: pon(f.f) })); m.ids = m.ids.map(pon); }
+    return true;
+  }
   function incorporar(S, i) {
     const h = S.naves.find(x => x.i === i); if (!h || !h.r || h.mis || ocupadas(S, "caza") >= BAHIA) return false;
-    delete h.r; entrar(S); registrar(S); return true;
+    delete h.r; registrar(S); return true;
   }
   function desmontarBahias(S) { let n = 0; for (;;) { const h = S.naves.find(x => x.r && suelta(x)); if (!h) return n; desmontar(S, h.i); n++; } }
 
@@ -550,7 +563,7 @@
           if (Math.random() >= seguro(escaneo(h))) return;
           const k = Object.keys(NAVES)[azar(4)], p = pieza();
           if (k === "caza") {
-            const q = PIEZAS.map(pieza), r = resumir({ p: q }); x.nv.push([k, r.l, r.s]); if (enBahia(S, 1).length < HUECOS) nueva(S, q, 1); else { q.forEach((y, a) => { S.piezas[ix(a, ...y)]++; }); x.dc = (x.dc || 0) + 1; }
+            const q = PIEZAS.map(pieza), r = resumir({ p: q }); x.nv.push([k, r.l, r.s]); rescatar(S, q, x);
           } else { x.nv.push([k, ...p]); if (ocupadas(S, k) < bahia(S, k)) nave(S, k, ...p); else { dar("esc", precioDesguace({ k, l: p[0], s: p[1] })); x.dg = (x.dg || 0) + 1; } }
         });
       }
@@ -560,12 +573,8 @@
         S.pi += m.sn; x.pi = m.sn;
       }
       if ((m.k === "exploracion" || m.k === "combate" || m.k === "asedio") && !m.p) sanas.forEach(() => {
-        const llena = enBahia(S, 1).length >= HUECOS;
-        if (llena && S.rp.length && !m.au) return;
         if (Math.random() >= (m.k === "exploracion" ? 0.3 : 0.2)) return;
-        // En automático, la bahía llena se desmonta para seguir rescatando
-        if (llena && m.au) enBahia(S, 1).filter(suelta).forEach(h => { desmontar(S, h.i); x.ds = (x.ds || 0) + 1; });
-        const p = PIEZAS.map(pieza); if (enBahia(S, 1).length < HUECOS) { nueva(S, p, 1); x.res++; } else { S.rp.push(p); x.esp++; }
+        x.res++; rescatar(S, PIEZAS.map(pieza), x, m);
       });
       if (m.k === "hallazgo") {
         if (enBahia(S, 2).length >= HUECOS) { const v = enBahia(S, 2).find(suelta); if (v) desmontar(S, v.i); }
@@ -577,7 +586,7 @@
     S.inf.unshift(x); S.inf.length = Math.min(S.inf.length, 30); S.inf.forEach((y, j) => { if (j >= 10) delete y.log; });
     if (!m.au) return;
     const a = m.au, mas = (k, n) => { if (n) a[k] = (a[k] || 0) + n; };
-    mas("c", 1); mas("pz", x.pz.length); mas("res", x.res + x.esp); mas("nv", (x.nv || []).length); mas("ds", x.ds); mas("av", x.av); mas("rt", x.dec === "r" ? 1 : 0); mas("w", x.dec === "c" && x.win ? 1 : 0); mas("pi", x.pi); mas("el", x.el ? 1 : 0); Object.keys(x.b).forEach(k => mas("b" + k, x.b[k]));
+    mas("c", 1); mas("pz", x.pz.length); mas("res", x.res); mas("nv", (x.nv || []).length); mas("ds", (x.su || 0) + (x.dc || 0)); mas("av", x.av); mas("rt", x.dec === "r" ? 1 : 0); mas("w", x.dec === "c" && x.win ? 1 : 0); mas("pi", x.pi); mas("el", x.el ? 1 : 0); Object.keys(x.b).forEach(k => mas("b" + k, x.b[k]));
     let why = "";
     if (x.av) why = "hay " + x.av + (x.av > 1 ? " naves averiadas" : " nave averiada") + ", así que la flota vuelve al hangar.";
     else if (S.t - S.vis > 2880) why = "han pasado 48 horas sin que entraras.";
@@ -779,6 +788,6 @@
     }
   }
 
-  raiz.Reglas = { FLOTILLA, MAX_NAVES, HUECOS, RIESGO, unidad, explora, velocidad, libresPara, mejores, flotilla, insigniaDe, batalla, flotaRival, riesgoPrevio, costePartes, pendiente, informe, combatir, retirarse, detener, montarCon, principales, nombrePuesto, enBahia, incorporar, desmontarBahias, fusionMarcada, fusionesPosibles, verFusion, tablaPoder, tieneNave: suelta, SECTORES, MUNDOS, CALIDAD, tanda, fallo, calidad, escanear, transferir, bonusMundo, renombrar, numerar, porValia, NIVEL_MAX, NAVES, MATERIAS, EDIFICIOS, MISIONES, PESOS, nuevo, avanzar, topes, bahia, ocupadas, lista, JUEGO, restablecer, TOPE_MAT, motores, recuento, materiaDe, escombrosDe, rend, piezaDe, escaneoObs, REPARAR, gastoEscudo, escudoActivo, bonusEscudo, colaTaller, efectos, cuantas, estrellas, grupoFusion, fusionar, fusionarTodo, averiadas, repararYa, repararYaTodas, puedeCrear, maxCrear, crear, abrir, TABLA, PIEZAS, DATO, LIGAS, ATAQUES_DIA, PRECIO_CAJA, completar, valor, datos, cuantasHay, totalPiezas, abrirCajas, punteras, mejorAntes, comprarCajas, fusionarPiezas, fusionAuto, orden, montables, montar, desmontar, mejorFlota, cambiarPieza, precioDesguace, mejorPieza, potenciador, insignia, reparto, ajustarReparto, poder, liga, rivales, previstoAtaque, ataquesHoy, atacar, puedeEscudo, escudo, desguazar, previsto, lanzar, oleada, enemigo, informeOla, salida, enBatalla, BOTIN_OLA, vigilar, riesgoOla, ROBO, fuerza, carga, escaneo, grupo };
+  raiz.Reglas = { FLOTILLA, MAX_NAVES, HUECOS, RIESGO, unidad, explora, velocidad, libresPara, mejores, flotilla, insigniaDe, batalla, flotaRival, riesgoPrevio, costePartes, pendiente, informe, combatir, retirarse, detener, montarCon, principales, nombrePuesto, enBahia, rescatar, incorporar, desmontarBahias, fusionMarcada, fusionesPosibles, verFusion, tablaPoder, tieneNave: suelta, SECTORES, MUNDOS, CALIDAD, tanda, fallo, calidad, escanear, transferir, bonusMundo, renombrar, numerar, porValia, NIVEL_MAX, NAVES, MATERIAS, EDIFICIOS, MISIONES, PESOS, nuevo, avanzar, topes, bahia, ocupadas, lista, JUEGO, restablecer, TOPE_MAT, motores, recuento, materiaDe, escombrosDe, rend, piezaDe, escaneoObs, REPARAR, gastoEscudo, escudoActivo, bonusEscudo, colaTaller, efectos, cuantas, estrellas, grupoFusion, fusionar, fusionarTodo, averiadas, repararYa, repararYaTodas, puedeCrear, maxCrear, crear, abrir, TABLA, PIEZAS, DATO, LIGAS, ATAQUES_DIA, PRECIO_CAJA, completar, valor, datos, cuantasHay, totalPiezas, abrirCajas, punteras, mejorAntes, comprarCajas, fusionarPiezas, fusionAuto, orden, montables, montar, desmontar, mejorFlota, cambiarPieza, precioDesguace, mejorPieza, potenciador, insignia, reparto, ajustarReparto, poder, liga, rivales, previstoAtaque, ataquesHoy, atacar, puedeEscudo, escudo, desguazar, previsto, lanzar, oleada, enemigo, informeOla, salida, enBatalla, BOTIN_OLA, vigilar, riesgoOla, ROBO, fuerza, carga, escaneo, grupo };
   if (typeof module !== "undefined") module.exports = raiz.Reglas;
 })(typeof window !== "undefined" ? window : globalThis);
