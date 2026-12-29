@@ -77,6 +77,51 @@ ${sol}<g data-astro="gigante" ${orbita("gigante", h)}><g transform="rotate(-16)"
 <g opacity="${(Math.max(0, q - 0.4) * 1.3 * (0.25 + 0.75 * claro)).toFixed(2)}">${tinte(nube(110, 96, 0.9) + nube(236, 218, 0.6) + nube(-260, 130, 1.2) + nube(900, 110, 1.3) + nube(1120, 210, 0.8) + nube(-480, 220, 0.8), h)}</g>`;
   }
 
+  /* Naves libres que sobrevuelan el planeta, entre el cielo y las montañas. Tres siluetas de perfil, con el morro a la derecha:
+     caza (y explorador), carguero con sus contenedores y acorazado con torre y cañones. l: ventanas; m: motores [x, y, alto] */
+  const SILUETAS = {
+    caza: { d: "M23 1.5L11 -3Q5 -8.5 -1 -5.5L-8 -5L-15 -14H-19L-17 -4.5L-20 -3.5V3.5L-12 4L-18 11H-12L4 4.5H13Z", l: "M3 -5.3l4 1.7", m: [[-20, 0, 5]] },
+    carguero: { d: "M-46 -4H30V5H-46ZM-52 -12H-36V13H-52ZM-57 -10H-51V-2H-57ZM-57 3H-51V11H-57ZM-33 -14H-15V13H-33ZM-13 -14H5V13H-13ZM7 -14H25V13H7ZM27 -9H37Q49 -7 52 4L47 10H27ZM29 -9V-17H31V-9Z", l: "M39 -4.5l7 3.5", m: [[-57, -6, 6], [-57, 7, 6]] },
+    acorazado: { d: "M104 5L74 -7H-72L-78 -15H-94V17H-80L-68 21H44ZM-100 -12H-93V-3H-100ZM-100 4H-93V13H-100ZM-58 -6V-18H-50V-29H-44V-37H-39V-52H-37V-37H-32V-44H-30.5V-30H-24V-18H-12V-6ZM-4 -6V-13L0 -17H11L14 -14.5H34V-12H14V-6ZM40 -6V-11L43 -14H51L54 -12H70V-10H54V-6ZM-20 20V25L-16 28H-6L-4 26H12V24H-3V20Z", l: "M-52 -13h30M-42 -26h12M-60 2h112M-60 9h84", m: [[-100, -7.5, 7], [-100, 8.5, 7]] }
+  };
+  // Silueta, naves por grupo, separación, altura mínima y máxima, y unidades por segundo
+  const VUELOS = { caza: ["caza", 5, [36, 17], 40, 262, 62], explorador: ["caza", 2, [44, 20], 40, 262, 50], carguero: ["carguero", 3, [128, 7], 50, 235, 34], acorazado: ["acorazado", 1, [0, 0], 72, 205, 22] };
+  function silueta(k, h) {
+    const s = SILUETAS[k], n = momento(h).est, c = mezcla("#46304f", "#120e26", n);
+    return s.m.map(([x, y, a]) => `<path d="M${x} ${y - a / 2}L${x - a * 4} ${y}L${x} ${y + a / 2}Z" fill="#ffd9a0" opacity=".55"/><ellipse cx="${x}" cy="${y}" rx="${a * 0.7}" ry="${a / 2}" fill="#fff1c9"/>`).join("") + `<path d="${s.d}" fill="${c}" stroke="#b9b2e0" stroke-width="1.2" stroke-opacity="${(0.75 * n).toFixed(2)}" stroke-linejoin="round" paint-order="stroke"/><path d="${s.l}" fill="none" stroke="#ffdc82" stroke-width="1.8" stroke-dasharray="${k === "acorazado" ? "3 5" : "none"}" opacity="${(0.55 + 0.45 * n).toFixed(2)}"/>`;
+  }
+  let vuelo = null, toca = 0, cuadro = 0; const quieto = matchMedia("(prefers-reduced-motion:reduce)");
+  // Prepara un vuelo con naves libres: { tipo: cuántas }. Devuelve null si no hay ninguna
+  function despegar(libres, az = Math.random) {
+    const ks = Object.keys(VUELOS).filter(k => libres[k] > 0); if (!ks.length) return null;
+    const k = ks[Math.floor(az() * ks.length)], [forma, max, sep, y0, y1, v] = VUELOS[k], n = 1 + Math.floor(az() * Math.min(max, libres[k])), e = 0.85 + 0.3 * az();
+    return { k, forma, n, e, v: v * (0.9 + 0.2 * az()), y: y0 + (y1 - y0) * az(), sube: (az() - 0.5) * 36, s: az() < 0.5 ? 1 : -1, t0: Date.now(),
+      sitios: Array.from({ length: n }, (_, i) => forma === "caza" ? [-Math.ceil(i / 2) * sep[0], (i % 2 ? -1 : 1) * Math.ceil(i / 2) * sep[1]] : [-i * sep[0], i % 2 * sep[1]]) };
+  }
+  // Posición del grupo tras t segundos, de un borde visible al otro. null: ya ha pasado
+  function trayecto(f, t, izq, der) {
+    const cola = 130 + f.sitios.reduce((a, s) => Math.max(a, -s[0]), 0), largo = der - izq + 130 + cola, p = f.v * t / largo; if (p >= 1) return null;
+    return { x: f.s > 0 ? izq - 130 + p * largo : der + 130 - p * largo, y: f.y + f.sube * (p - 0.5) + 2.5 * Math.sin(t * 0.9) };
+  }
+  function mover() {
+    cuadro = 0; const g = vuelo && document.querySelector("[data-vuelos]"); if (!g) return;
+    const m = g.ownerSVGElement.getScreenCTM(); if (!m || !m.a) return;
+    const q = trayecto(vuelo, (Date.now() - vuelo.t0) / 1000, -m.e / m.a, (innerWidth - m.e) / m.a);
+    if (!q) { vuelo = null; g.innerHTML = ""; return; }
+    // Al redibujar la escena la capa queda vacía: se rellena y el vuelo sigue por donde iba
+    if (!g.firstChild) g.innerHTML = vuelo.sitios.map(([x, y]) => `<g transform="translate(${x} ${y})">${silueta(vuelo.forma, horaLocal())}</g>`).join("");
+    g.setAttribute("transform", `translate(${q.x.toFixed(2)} ${q.y.toFixed(2)}) scale(${(vuelo.s * vuelo.e).toFixed(3)} ${vuelo.e.toFixed(3)})`);
+    cuadro = requestAnimationFrame(mover);
+  }
+  // Se llama cada segundo. Un vuelo cada 1 o 2 minutos; el primero, a los 10 segundos de entrar
+  function volar(libres) {
+    const t = Date.now(); if (!toca) toca = t + 10000;
+    if (quieto.matches || !document.querySelector("[data-vuelos]")) return;
+    if (vuelo && t - vuelo.t0 > 180000) vuelo = null;
+    if (!vuelo && t >= toca) { vuelo = despegar(libres()); toca = t + 60000 + Math.random() * 60000; }
+    if (vuelo && !cuadro) cuadro = requestAnimationFrame(mover);
+  }
+
   const horaLocal = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600 + d.getMilliseconds() / 3.6e6; };
   function planeta(S, on, h = horaLocal()) {
     const b = k => {
@@ -87,6 +132,7 @@ ${sol}<g data-astro="gigante" ${orbita("gigante", h)}><g transform="rotate(-16)"
     return `<svg viewBox="0 0 640 590" aria-label="Tu planeta">
 <defs><linearGradient id="cielo" x2="0" y2="1"><stop stop-color="${aire(L, h)[0]}"/><stop offset="1" stop-color="${aire(L, h)[1]}"/></linearGradient><linearGradient id="gig" x2="1" y2="1"><stop stop-color="#ffe3c4"/><stop offset="1" stop-color="#e8776d"/></linearGradient></defs>
 ${cielo(L, h)}
+<g data-vuelos pointer-events="none"></g>
 ${tinte(`<path d="M-600 300q300 -60 600 -10q60 -70 120 -30t110 -10q70 -60 140 0t130 -14t140 30q300 20 600 0v200h-1840z" fill="${suelo("#d9705f", "#d9935a", "#b5b064")}"/>
 <path d="M-600 340q400 -40 640 -8q80 -46 160 -6t190 -4t250 4q300 -10 600 10v300h-1840z" fill="${suelo("#b9505a", "#b98549", "#7fa455")}"/>
 <path d="M-600 392q500 -44 900 -26t940 20v300h-1840z" fill="${suelo("#a14054", "#93803f", "#569350")}"/>
@@ -98,5 +144,5 @@ ${on ? `<path d="M-40 480A360 330 0 0 1 680 480" fill="#74e3d0" opacity=".1"/><p
 </svg>`.replace('fill="#74e3d0" opacity=".1"/>', 'fill="#74e3d0" opacity=".1" pointer-events="none"/>');
   }
 
-  window.Escena = { planeta, fase, girar, posicion };
+  window.Escena = { planeta, fase, girar, posicion, volar, despegar, trayecto, silueta };
 })();

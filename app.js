@@ -234,7 +234,8 @@ ${S.mis.slice().sort((a, b) => R.pendiente(S, b) - R.pendiente(S, a)).map(x => {
     const t = R.topes(S), g = [["Escombros", S.esc, t.esc], ["Aleaciones", S.ale, t.ale], ["Plasma", S.plasma, t.plasma], ...R.MATERIAS.map((m, i) => [m.n, S.mat[i], t.mat])];
     $("#rec").innerHTML = g.map(([n, v, x]) => `<div><b ${v >= x && n !== "Plasma" ? 'class="mal"' : ""}>${F(v)}</b>${n}${v >= x ? " (lleno)" : ""}</div>`).join("");
   }
-  function relojes() { Escena.girar();
+  const libresPorTipo = () => S.naves.reduce((a, h) => { if (R.lista(S, h)) a[h.k] = (a[h.k] || 0) + 1; return a; }, {});
+  function relojes() { Escena.girar(); Escena.volar(libresPorTipo);
     document.querySelectorAll("[data-t1]").forEach(e => { e.style.width = Math.min(100, 100 * (S.t - e.dataset.t0) / (e.dataset.t1 - e.dataset.t0)) + "%"; });
     document.querySelectorAll("[data-q]").forEach(e => { e.textContent = "Quedan " + Ts(e.dataset.q - S.t); });
     document.querySelectorAll("[data-r]").forEach(e => { e.textContent = Ts(e.dataset.r - S.t); });

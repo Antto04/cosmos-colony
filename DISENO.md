@@ -22,6 +22,7 @@ Los puntos marcados como **propuesta** aún no están confirmados.
 - **Nombres:** cada nave lleva el número de su puesto por poder entre las de su tipo (cargueros, por carga; exploradores, por escaneo). Un nombre propio la acompaña siempre; uno por posición es del puesto.
 - **Menú inferior:** tocar la sección en la que ya estás baja hasta el final, y otra vez sube al principio.
 - **Órbitas:** el planeta anillado cruza el cielo de izquierda a derecha en 2 horas y pasa otras 2 oculto (sale a las 0:00, 4:00, 8:00…). La luna lo cruza al revés en 1 hora y se oculta otra (sale a las 0:30, 2:30, 4:30…).
+- **Vuelos:** cada 1 o 2 minutos, naves libres al azar cruzan el cielo a distintas alturas, por delante de los astros y por detrás de las montañas. Tres siluetas: pequeña (cazas y exploradores), mediana (cargueros) y grande (acorazados).
 - **Cielo:** con ese mismo nivel desaparece el polvo, el aire se vuelve azul y el planeta anillado se ve más nítido. La luz sigue la hora del dispositivo: amanece hacia las 7:00, anochece entre las 19:30 y las 21:30, y de noche salen las estrellas y se encienden las ventanas.
 - **Bahías:** muestran siempre datos base; el potenciador solo se ve en las misiones y en el informe de escaneo.
 - **Inicio:** un caza, un carguero, un explorador y un acorazado de nivel 1 y 3★, sin misiones en marcha.
