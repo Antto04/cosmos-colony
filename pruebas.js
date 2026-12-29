@@ -27,7 +27,7 @@ ok(S.dfs.length === 30 && S.dfs.every(x => x.on && x.N >= 5) && S.dn === 30);
 // Con escudo: si la flota es superior sale, gana con menos del 10% de averías y cobra 4 veces los escombros; si no, el escudo la frena
 { let sale = 0, frena = 0, llama = 0;
   for (let j = 0; j < 500; j++) {
-    S = R.nuevo(); S.naves = S.naves.filter(h => h.k !== "acorazado"); S.naves.push(...Array.from({ length: 60 }, (_, i) => ({ i: 900 + i, k: "caza", l: 5, s: 3, n: "D", p: R.PIEZAS.map(() => [5, 3]) }))); const au = j % 2; let m;
+    S = R.nuevo(); S.naves.push(...Array.from({ length: 60 }, (_, i) => ({ i: 900 + i, k: "caza", l: 5, s: 3, n: "D", p: R.PIEZAS.map(() => [5, 3]) }))); const au = j % 2; let m;
     if (au) { m = R.lanzar(S, "combate", 1, R.mejores(S, "combate", 1), { au: { c: 0 } }); m.enc = 0; }
     const a = R.oleada(S), e = S.esc, d = S.ale; R.avanzar(S, a.t1 - 5.001 - S.t); const prev = R.salida(S), e1 = S.esc; ok(!S.mis.some(x => x.def)); R.avanzar(S, 0.002); const ll = S.mis.some(x => x.def); if (ll) { llama++; ok(prev); }
     if (!prev) ok(!ll); const f0 = S.esc; R.avanzar(S, a.t1 - S.t + 1e-9); const x = S.dfs[0]; ok(R.escudoActivo(S)); ok(!S.mis.some(y => y.def));
@@ -39,7 +39,7 @@ ok(S.dfs.length === 30 && S.dfs.every(x => x.on && x.N >= 5) && S.dn === 30);
     S = R.nuevo(); S.escudoOn = false; S.esc = 1e6; S.ale = 1000; S.naves.push(...Array.from({ length: 20 }, (_, i) => ({ i: 900 + i, k: "caza", l: 4, s: 3, n: "D" + i, p: R.PIEZAS.map(() => [4, 3]) })));
     const a = R.oleada(S); niv[a.sn] = 1; ok(a.t1 - S.t >= 20 && a.t1 - S.t <= 30 && a.en.length >= 5 && a.en.length <= 105); ok.equal(R.oleada(S), a);
     if (j % 4 === 0) { R.escudo(S, true); R.avanzar(S, a.t1 - S.t + 1e-9); ok(S.dfs[0].on ? S.ola.fr === 1 && S.esc === 1e6 : S.dfs[0].ab && S.esc > 1e6); ok(!S.ola.a); continue; }
-    R.avanzar(S, a.t1 - S.t + 1e-9); const u = S.ola.u; ok(!S.ola.a && S.ola.n > S.t); ok.equal(S.naves.filter(h => h.rota).length, u.av); ok(S.naves.every(h => !h.rota || h.k === "caza" || h.k === "acorazado"));
+    R.avanzar(S, a.t1 - S.t + 1e-9); const u = S.ola.u; ok(!S.ola.a && S.ola.n > S.t); ok.equal(S.naves.filter(h => h.rota).length, u.av); ok(S.naves.every(h => !h.rota || h.k === "caza"));
     if (u.win) { g++; ok(S.esc === 1e6 + u.gan && u.gan > 0 && S.ale === 1000); } else { p++; ok.equal(S.esc, 1e6 + u.gan - Math.round((1e6 + u.gan) * 0.1)); ok.equal(S.ale, 900); }
   } ok(g > 50 && p > 10 && Object.keys(niv).length >= 8, g + " " + p); }
 // Edificios: manda la quinta mejor pieza, suelta o montada, con el efecto de sus estrellas
@@ -166,13 +166,13 @@ ok.equal(inv(10, 5, 5, 6), null); ok(inv(10, 6, 1, 6));
     const ids = S.naves.filter(h => h.p).map(h => h.i), f = a => [{ s: ids.slice(a, a + 10), f: 0 }], k = j % 2 ? "asedio" : "combate";
     const m = R.lanzar(S, k, 2, k === "asedio" ? R.mejores(S, k, 2) : f(0), { au: { c: 0 } }), man = R.lanzar(S, "combate", 2, f(20)); m.enc = 0; man.enc = 0; const largo = m.t1 - m.t0 + (k === "asedio" ? 50 : 10);
     { const u = Math.random() * (largo + m.t1 - m.t0 - 0.01), q = a.t1 - 5 - u; if (q < 0) a.t1 -= q; else S.mis.forEach(x => { x.t0 += q; x.t1 += q; }); S.t = a.t1 - 5 - u; S.mis.forEach(x => { const d = S.t - x.t0; x.t0 += d; x.t1 += d; }); R.avanzar(S, u - 1e-7); } const t = S.t, a0 = [man.t0, man.t1, man.t2], ida = m.t1 - m.t0, r = t < m.t1 ? t - m.t0 : t < m.tv ? ida : m.t2 - t, vol = m.t2 && t >= m.tv, resta = (m.t2 || m.t1 + (k === "asedio" ? 50 : 10) + ida) - t;
-    const llega = true; ok(!m.def); R.avanzar(S, 2e-7); ok.deepEqual([man.t0, man.t1, man.t2], a0); ok(!man.def); ok.equal(!!m.def, llega);
-    const enMan = !man.t2 || man.t2 > a.t1; R.avanzar(S, a.t1 - t + 1e-9); const u = S.ola.u; S.ola.n = 1e9; ok(!m.def); ok.equal(u.n, 112 - m.ids.length * !llega - 10 * enMan + S.inf.filter(x => x.t < a.t1).reduce((z, x) => z + x.res, 0));
-    pausas++;
+    const llega = k === "combate"; ok(!m.def); R.avanzar(S, 2e-7); ok.deepEqual([man.t0, man.t1, man.t2], a0); ok(!man.def); ok.equal(!!m.def, llega);
+    const enMan = !man.t2 || man.t2 > a.t1; R.avanzar(S, a.t1 - t + 1e-9); const u = S.ola.u; S.ola.n = 1e9; ok(!m.def); ok.equal(u.n, 100 - 10 * enMan + S.inf.filter(x => x.t < a.t1).reduce((z, x) => z + x.res, 0));
+    if (!llega) { lejos++; continue; } pausas++;
     if (u.av || vol) continue;
     const fin = m.t2 || m.t1 + (k === "asedio" ? 50 : 10) + ida; ok(Math.abs(fin - (a.t1 + r + resta)) < 1e-5); ok(S.mis.includes(m) && m.au);
     m.au.c = 0; R.avanzar(S, fin - S.t + 1e-6); ok(S.inf.some(x => x.k === k && x.n === m.ids.length)); ok(S.mis.some(x => x.au && x !== m));   // termina y se relanza
-  } ok(pausas === 400); }
+  } ok(pausas === 200 && lejos === 200); }
 // Las averiadas al defender dejan la misión y van al taller, sin quedarse atrapadas
 for (let j = 0; j < 200; j++) {
   S = flota(30, 3); S.escudoOn = false; const m = R.lanzar(S, "combate", 1, R.mejores(S, "combate", 1), { au: { c: 0 } }); m.enc = 0; const a = R.oleada(S); a.t1 = S.t + 5.5; R.avanzar(S, a.t1 - S.t + 1e-9);
@@ -187,6 +187,9 @@ delete S.pl6; S.plasma = 60000; S.mis = [{ gan: { plasma: 800 } }]; R.completar(
     S = flota(20, 5); S.escudoOn = false; if (j % 2) { S.naves[7].p[4] = [12, 4]; } else R.TABLA && (S.piezas[4 * 75 + 11 * 5 + 3] = 1);
     const a = R.oleada(S), i = R.informeOla(S); ok.deepEqual(a.sc.slice(0, 2), [12, 4]); ok(i.n === 20 && i.N === a.en.length && i.k === a.rv.filter(x => x).length); ok(i.k ? i.r !== null : i.r === null); v += i.k / a.sc[2] * 100; N += i.N;
   } ok(Math.abs(v / N - 1) < 0.05, v / N); }
+// Solo defienden los cazas, también los de las bahías; los acorazados no, ni sus asedios se pausan
+{ S = R.nuevo(); S.escudoOn = false; S.naves = con(20, "acorazado", 15, 5); const a = R.oleada(S); ok.equal(R.informeOla(S).n, 0); R.avanzar(S, a.t1 - S.t + 1e-9); ok(!S.ola.u.win && S.ola.u.n === 0 && !S.naves.some(h => h.rota)); }
+{ S = flota(100, 5); S.escudoOn = false; S.naves.slice(0, 6).forEach((h, j) => { h.r = 1 + j % 2; }); S.naves.push(...con(6, "acorazado", 9, 3).map((h, b) => ({ ...h, i: 500 + b }))); R.oleada(S); ok.equal(R.informeOla(S).n, 100); }
 // Con todo escaneado, el pronóstico acierta
 for (let j = 0; j < 100; j++) { S = flota(100, 8); S.escudoOn = false; const a = R.oleada(S); a.rv.fill(1); const r = R.informeOla(S).r; R.avanzar(S, a.t1 - S.t + 1e-9); ok.equal(S.ola.u.win, r < 3); ok(r !== 0 || !S.ola.u.av); }
 // Cada misión admite solo su tipo de nave, y no hay límite de misiones a la vez

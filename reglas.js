@@ -21,7 +21,7 @@
     caza: { n: "Caza", pl: "Cazas", d: "Nave principal: exploración, combate, hallazgos y defensa" },
     carguero: { n: "Carguero", pl: "Cargueros", d: "Transporta plasma y aleaciones" },
     explorador: { n: "Explorador", pl: "Exploradores", d: "Investiga zonas de guerra: piezas y naves abandonadas" },
-    acorazado: { n: "Acorazado", pl: "Acorazados", d: "Asedia sectores y defiende el planeta: diez veces la vida y el ataque de un caza" }
+    acorazado: { n: "Acorazado", pl: "Acorazados", d: "Asedia sectores: diez veces la vida y el ataque de un caza" }
   };
   const MATERIAS = [
     { k: "base", n: "Materia base", coste: 100, rango: "1-5" },
@@ -35,7 +35,7 @@
     planta: { n: "Planta de procesamiento", t: 1, tope: 15, d: "Convierte materias en contenedores de naves" },
     taller: { n: "Taller", t: 2, tope: 18, d: "Repara las naves de una en una" },
     observatorio: { n: "Observatorio", t: 4, tope: 120, d: "Estima la calidad de los planetas y encuentra otros mejores" },
-    escudo: { n: "Escudo planetario", t: 3, tope: 18, d: "Con plasma, frena los ataques. Sus alas refuerzan a las naves que defienden" }
+    escudo: { n: "Escudo planetario", t: 3, tope: 18, d: "Con plasma, frena los ataques. Sus alas refuerzan a los cazas que defienden" }
   };
   // Las misiones vuelan en flotillas de 10, con 100 naves como máximo, igual que en Fusion Fleet
   const FLOTILLA = 10, MAX_NAVES = 100, HUECOS = 10;
@@ -627,9 +627,9 @@
   }
   const riesgoOla = S => S.ola.a ? 1 : Math.min(1, Math.floor((S.t - S.ola.desde) / PASO_OLA + 1e-9) * RIESGO_OLA);
   const enemigo = S => S.ola.a;
-  const defiende = h => h.k === "caza" || h.k === "acorazado";
+  const defiende = h => h.k === "caza";                              // solo los cazas, también los de rescate y hallazgos
   // La flota se forma como en un combate del sector que salga, con los pesos de nivel de las piezas. Tarda de 20 a 30 minutos.
-  // Cinco minutos antes, lo que dura el viaje más largo, vuelven las misiones automáticas de cazas y acorazados: llamar()
+  // Cinco minutos antes, lo que dura el viaje más largo, vuelven las misiones automáticas de cazas: llamar()
   const LLEGADA = [20, 30], BOTIN_OLA = 4;
   function oleada(S) {
     if (S.ola.a) return S.ola.a;
@@ -649,7 +649,7 @@
       const d = falta + r; m.reg = a.t1 + r; ["t0", "t1", "tv", "t2"].forEach(k => { if (m[k] !== undefined) m[k] += d; });
     });
   }
-  // Naves que defienden, con el potenciador y el refuerzo de las alas. Las que ya han perdido en su misión no cuentan. todas: también las automáticas que acudirían
+  // Cazas que defienden, con el potenciador y el refuerzo de las alas. Las que ya han perdido en su misión no cuentan. todas: también las automáticas que acudirían
   function defensores(S, todas) {
     const pausa = S.mis.filter(m => m.def).concat(todas ? acuden(S, IDA) : []), fuera = new Set(pausa.flatMap(m => m.lost || [])), ids = new Set(pausa.flatMap(m => m.ids)), B = 1 + bonusEscudo(S), u = aUnidad(potenciador(S));
     return S.naves.filter(h => defiende(h) && !h.rota && !fuera.has(h.i) && (!h.mis || ids.has(h.i))).map(h => { const x = u(h); x.atk *= B; x.hp *= B; return x; });
