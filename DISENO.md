@@ -63,7 +63,7 @@ Cada una admite solo un tipo de nave, en flotillas de 10 y con 100 naves como m�
 | Exploración | Cazas, una flotilla completa | 6,6% por sector | Una pieza por flotilla según la insignia, materia, partes de hallazgo y rescates (30%) |
 | Combate | Cazas, 10 | Siempre | Escombros, materia y rescates (20%) |
 | Hallazgo | Cazas, 10, y partes | Flota de élite | Nave del nivel del sector, escombros y materia |
-| Transporte | Cargueros | No | Plasma o aleaciones: 5 × nivel × estrellas por carguero, en cualquier sector |
+| Transporte | Cargueros | No | Plasma o aleaciones: 5 × nivel × estrellas por carguero, redondeado, en cualquier sector |
 | Investigación | Exploradores | No | Por explorador: una pieza con probabilidad igual a su escaneo en exploración, y una nave abandonada igual a su escaneo en combate |
 | Asedio | Acorazados | Los mismos que en combate | Como el combate, con los escombros × 10 si se gana |
 

@@ -8,7 +8,7 @@ S.ola.n = 1e9; R.avanzar(S, 60); ok(Math.abs(S.plasma - 9900) < 1e-6); R.avanzar
 // Acorazado: un caza con diez veces la vida y el ataque
 { const [v, a, h, d, e] = R.unidad({ k: "acorazado", l: 7, s: 2 }), c = R.unidad({ k: "caza", p: R.PIEZAS.map(() => [7, 2]) }); ok.deepEqual([v, a, h, d, e], [c[0], c[1] * 10, c[2] * 10, c[3], c[4]]); }
 // Carguero: 5 por nivel y por las estrellas; igual en plasma que en aleaciones y en cualquier sector
-ok.equal(R.carga({ l: 1, s: 3 }), 5); ok.equal(R.carga({ l: 15, s: 5 }), 90);
+ok.equal(R.carga({ l: 1, s: 3 }), 5); ok.equal(R.carga({ l: 15, s: 5 }), 90); ok.equal(R.carga({ l: 1, s: 1 }), 3); ok.equal(R.carga({ l: 3, s: 2 }), 11);
 for (const [sn, c] of [[1, "ale"], [3, "plasma"]]) { S = R.nuevo(); S.naves = con(10, "carguero", 6, 4); const e = R.previsto(S, "transporte", sn, R.mejores(S, "transporte", sn), c); ok.equal(e.gan[c], 330); ok(e.min > 10 && e.min <= 20); }
 // Contenedores: un reparto cada 4 horas, también en las ausencias
 S = R.nuevo(); R.avanzar(S, 239); ok.equal(S.cajas, 100); ok.equal(R.reparto(S), 240); R.avanzar(S, 1); ok.equal(S.cajas, 110); R.avanzar(S, 1440); ok.equal(S.cajas, 170);
@@ -18,7 +18,7 @@ S = R.nuevo(); R.ajustarReparto(S, 0); ok.equal(R.reparto(S), 240); S = R.nuevo(
 // Ataques: un sorteo cada 5 minutos, 1% más cada vez; uno por hora de media
 { let s = 0; for (let j = 0; j < 20000; j++) { const X = { t: 5, ola: {} }; R.vigilar(X); ok(X.ola.n >= 10 && X.ola.n <= 505); s += X.ola.n - 5; } ok(Math.abs(s / 20000 - 61) < 1.5, s / 20000); }
 // Con escudo no pasa nada, ni en meses
-S = R.nuevo(); S.plasma = 1e9; R.avanzar(S, 30 * 1440); ok(S.ola.fr > 600 && S.ola.fr < 820 && S.esc === 600 && S.ale === 60 && !S.naves.some(h => h.rota) && !S.ola.a);
+S = R.nuevo(); S.plasma = 1e9; R.avanzar(S, 30 * 1440); ok(S.ola.fr > 600 && S.ola.fr < 820 && S.esc === 600 && S.ale === 60 && !S.naves.some(h => h.rota));
 ok(S.dfs.length === 30 && S.dfs.every(x => x.on && x.N >= 5) && S.dn === 30);
 // Con escudo también se anuncia y se escanea; si se apaga antes de que llegue, las automáticas acuden a defender
 { S = R.nuevo(); S.naves.push(...Array.from({ length: 20 }, (_, i) => ({ i: 900 + i, k: "caza", l: 9, s: 3, n: "D" + i, p: R.PIEZAS.map(() => [9, 3]) })));

@@ -74,7 +74,7 @@
   }
   // Los dos escaneos de Fusion Fleet, por nivel y estrellas: en exploración (pieza) y en combate (nave abandonada)
   const explora = h => h.p ? ESCANEO[h.p[4][0] - 1] * MULT[h.p[4][1] - 1] : h.k === "explorador" ? ESCANEO[h.l - 1] * mult(h) : 0;
-  const carga = h => 5 * h.l * mult(h);        // plasma o aleaciones por viaje
+  const carga = h => Math.round(5 * h.l * mult(h) + 1e-9);        // plasma o aleaciones por viaje, sin decimales
   const escaneo = h => TABLA[4][h.l - 1] * mult(h);
   const seguro = p => Math.min(1, p / 100);     // a partir del 100%, hallazgo asegurado
   const grupo = sector => sector <= 5 ? 0 : sector <= 10 ? 1 : 2;
@@ -126,7 +126,7 @@
     if (n && !AUTO.test(n)) h.prop = n; else delete h.prop; numerar(S); return true;
   }
   // El número de cada nave es su puesto por poder entre las de su tipo: la más fuerte es la 1
-  const valia = h => h.k === "explorador" ? explora(h) + escaneo(h) : h.k === "carguero" ? carga(h) : fuerza(h);
+  const valia = h => h.k === "explorador" ? explora(h) + escaneo(h) : h.k === "carguero" ? h.l * mult(h) : fuerza(h);
   const porValia = (a, b) => valia(b) - valia(a) || a.i - b.i;
   function numerar(S) {
     for (const k in NAVES) S.naves.filter(h => h.k === k && !h.r).sort(porValia).forEach((h, j) => { h.n = k === "caza" && S.sn[j] || h.prop || NAVES[k].n + " " + (j + 1); });
@@ -467,7 +467,7 @@
     const vel = hs.length ? Math.min(...hs.map(h => unidad(h)[0])) : 0, vp = hs.length ? Math.min(...hs.map(h => unidad(h, b)[0])) : rq;
     const min = accion(k) + 2 * ida(k, sn, vp), mat = SIN_MATERIA[k] ? null : materiaDe(sn); let naves = 0;
     if (k === "combate" || k === "hallazgo" || k === "asedio") gan.esc = escombrosDe(k, sn, rivalesMedios(sn) * sn, true);
-    if (k === "transporte") gan[carg || "ale"] = Math.round(hs.reduce((a, h) => a + carga(h), 0));
+    if (k === "transporte") gan[carg || "ale"] = hs.reduce((a, h) => a + carga(h), 0);
     if (k === "investigacion") { gan.pz = hs.reduce((a, h) => a + seguro(explora(h)), 0); naves = hs.reduce((a, h) => a + seguro(escaneo(h)), 0); }
     if (k === "exploracion") gan.pz = Math.round(fl.filter(f => f.s.length === FLOTILLA).reduce((a, f) => a + Math.min(1, explora(hs.find(h => h.i === insigniaDe(S, k, f)) || hs[0]) / 100), 0));
     const nh = enBahia(S, 2).length + S.mis.filter(m => m.k === "hallazgo").length;

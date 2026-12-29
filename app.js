@@ -24,10 +24,13 @@
   const grande = h => `<img class="grande" src="img/${h.k}-${tramo(h.l)}.webp" alt="" width="240" height="240">`;
   const dato = (t, l, s) => `${R.DATO[t]} ${F(R.valor(t, l, s))}${t > 2 ? "%" : ""}`;
   // Tarjetas: en fila con todos los datos, como en Fusion Fleet, o simplificadas en cuadrícula
-  const datosNave = h => {
-    if (h.p) { const v = R.datos(h); return [`💥${F(v[1])}`, `🛡️${F(v[2])}`, `🪽${F(v[3])}%`, `🚀${F(v[0])}`, `📡${F(v[4])}% en ⚔️`, `${F(R.explora(h))}% en 🔎`].map(x => `<span class="nw">${x}</span>`).join(" | "); }
-    return `Nivel ${h.l} ${est(h.s)} | ` + { acorazado: `<span class="nw">💥${F(R.fuerza(h))} de poder</span>`, carguero: `<span class="nw">📦${dec(R.carga(h))} por viaje</span>`, explorador: `<span class="nw">📡${F(R.explora(h))}% en 🔎</span> | <span class="nw">${F(R.escaneo(h))}% en ⚔️</span>` }[h.k];
+  // Estadísticas base de cada tipo: [icono, nombre, valor]. Solo las que ese tipo usa
+  const fichaDatos = h => {
+    const [v, a, vi, e, s] = R.unidad(h), vel = ["🚀", "Velocidad", F(v)], lucha = [["💥", "Ataque", F(a)], ["🛡️", "Vida", F(vi)], ["🪽", "Esquive", F(e) + "%"], vel, ["📡", "Escaneo en combate", F(s) + "% en ⚔️"]];
+    return h.p ? [...lucha, ["", "Escaneo en exploración", F(R.explora(h)) + "% en 🔎"]]
+      : { acorazado: lucha, carguero: [["📦", "Carga por viaje", F(R.carga(h)) + " de carga"], vel], explorador: [["📡", "Hallar una pieza", F(R.explora(h)) + "% en 🔎"], ["", "Hallar una nave", F(s) + "% en ⚔️"], ["🧭", "Sector máximo", R.SECTORES[h.l - 1]]] }[h.k];
   };
+  const datosNave = h => (h.p ? "" : `N${h.l} ${est(h.s)} | `) + fichaDatos(h).map(([i, , v]) => `<span class="nw">${i}${v}</span>`).join(" | ");
   const vista = () => `<div class="ops">${btn("simple", "", V.simple ? "Ver datos completos" : "Simplificar datos")}</div>`;
   const naves = (hs, o) => `<div class="${V.simple ? "naves" : "tarjetas"}">${hs.map(h => ficha(h, { ...o, on: o.sel && o.sel.includes(h.i) })).join("")}</div>`;
   const ficha = (h, o = {}) => {
@@ -316,7 +319,7 @@ ${S.mis.slice().sort((a, b) => R.pendiente(S, b) - R.pendiente(S, a)).map(x => {
     escanear(i) { const p = R.tanda(S).b[+i]; if (p) dialogo(`<h2 style="margin-top:0">¿Escanear este planeta?</h2><p>Se revelarán su aspecto y sus estrellas. Los otros nueve se perderán.</p><div class="ops" style="justify-content:center">${btn("revelar", i, "Escanear", { p: 1 })}${btn("cerrar", "", "Cancelar")}</div>`); },
     revelar(i) { const c = R.escanear(S, +i); V.inv = false; if (c) dialogo(`<img class="mundo" src="img/mundo-${c.d}.webp" alt="" width="220" height="220"><h2>${R.MUNDOS[c.d]}</h2><p style="font-size:26px">${est(c.s)}</p><p>+${5 * c.s}% de escombros durante 12 horas y una flota de ${c.fl.length} naves.</p>${btn("cerrar", "", "Continuar", { p: 1 })}`); },
     transferir() { avisar(`${F(R.transferir(S))} piezas transferidas. Están en Piezas.`); V.inv = false; }, inv() { V.inv = !V.inv; },
-    ver(i) { const h = S.naves.find(x => x.i === +i); if (!h) return; if (!V.simple) { V.xo = V.xo === h.i ? 0 : h.i; return; } const d = { acorazado: ["Poder", R.fuerza(h)], carguero: ["Carga por viaje", dec(R.carga(h)) + " de plasma o aleaciones"], explorador: ["Escaneo", F(R.explora(h)) + "% en 🔎 y " + F(R.escaneo(h)) + "% en ⚔️"] }[h.k]; if (h.p) return verCaza(h); dialogo(`${grande(h)}<h2 style="margin-top:0">${R.NAVES[h.k].n} de nivel ${h.l}</h2><p>${est(h.s)}</p><p>${d[0]}: ${typeof d[1] === "string" ? d[1] : F(d[1])}</p><div class="ops" style="justify-content:center">${btn("cerrar", "", "Cerrar", { p: 1 })}${btn("desguazar", h.i, `Desguazar por ${F(R.precioDesguace(h))} escombros`, { no: h.mis || h.rep })}</div>`); },
+    ver(i) { const h = S.naves.find(x => x.i === +i); if (!h) return; if (!V.simple) { V.xo = V.xo === h.i ? 0 : h.i; return; } if (h.p) return verCaza(h); dialogo(`${grande(h)}<h2 style="margin-top:0">${R.NAVES[h.k].n} de nivel ${h.l}</h2><p>${est(h.s)}</p><ul class="plano">${fichaDatos(h).map(([i, n, v]) => `<li>${i} ${n}: <b>${v.replace(/ (en .*|de carga)$/, "")}</b></li>`).join("")}</ul>${h.k === "carguero" ? `<p class="mu">Trae plasma o aleaciones. Cuanto más rápido, antes vuelve.</p>` : ""}<div class="ops" style="justify-content:center">${btn("cerrar", "", "Cerrar", { p: 1 })}${btn("desguazar", h.i, `Desguazar por ${F(R.precioDesguace(h))} escombros`, { no: h.mis || h.rep })}</div>`); },
     desguazar(i) { R.desguazar(S, +i); $("#dlg").close(); }, cerrar() { $("#dlg").close(); },
     yatodas() { avisar(`Naves reparadas al instante: ${R.repararYaTodas(S)}.`); }, ya(i) { R.repararYa(S, +i); },
     fusionar(l) { const h = R.fusionar(S, V.bah, +l); if (h) avisar(`${R.NAVES[h.k].n} de nivel ${h.l} con ${h.s}★ añadido a la flota.`); }, fustodo() { avisar(`Fusiones hechas: ${R.fusionarTodo(S, V.bah)}.`); },
