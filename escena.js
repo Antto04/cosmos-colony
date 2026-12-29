@@ -83,17 +83,19 @@ ${sol}<g data-astro="gigante" ${orbita("gigante", h)}><g transform="rotate(-16)"
   }
 
   /* Naves libres que sobrevuelan el planeta, entre el cielo y las montañas. Tres siluetas de perfil, con el morro a la derecha:
-     caza (y explorador), carguero con sus contenedores y acorazado con torre y cañones. l: ventanas; m: motores [x, y, alto] */
+     caza, explorador (algo menor y con una antena entre la cola y la cabina), carguero con sus contenedores y acorazado con torre y cañones. l: ventanas; m: motores [x, y, alto] */
   const SILUETAS = {
     caza: { d: "M23 1.5L11 -3Q5 -8.5 -1 -5.5L-8 -5L-15 -14H-19L-17 -4.5L-20 -3.5V3.5L-12 4L-18 11H-12L4 4.5H13Z", l: "M3 -5.3l4 1.7", m: [[-20, 0, 5]] },
+    explorador: { e: 0.9, d: "M23 1.5L11 -3Q5 -8.5 -1 -5.5L-5 -5.2V-10.4Q-0.6 -10.6 1.2 -15.6L-11.6 -12.4Q-10 -10.6 -6.8 -10.4V-5.1L-8 -5L-15 -14H-19L-17 -4.5L-20 -3.5V3.5L-12 4L-18 11H-12L4 4.5H13Z", l: "M3 -5.3l4 1.7M-5.4 -14.2l-1.2 -4", m: [[-20, 0, 5]] },
     carguero: { d: "M-46 -4H30V5H-46ZM-52 -12H-36V13H-52ZM-57 -10H-51V-2H-57ZM-57 3H-51V11H-57ZM-33 -14H-15V13H-33ZM-13 -14H5V13H-13ZM7 -14H25V13H7ZM27 -9H37Q49 -7 52 4L47 10H27ZM29 -9V-17H31V-9Z", l: "M39 -4.5l7 3.5", m: [[-57, -6, 6], [-57, 7, 6]] },
     acorazado: { d: "M104 5L74 -7H-72L-78 -15H-94V17H-80L-68 21H44ZM-100 -12H-93V-3H-100ZM-100 4H-93V13H-100ZM-58 -6V-18H-50V-29H-44V-37H-39V-52H-37V-37H-32V-44H-30.5V-30H-24V-18H-12V-6ZM-4 -6V-13L0 -17H11L14 -14.5H34V-12H14V-6ZM40 -6V-11L43 -14H51L54 -12H70V-10H54V-6ZM-20 20V25L-16 28H-6L-4 26H12V24H-3V20Z", l: "M-52 -13h30M-42 -26h12M-60 2h112M-60 9h84", m: [[-100, -7.5, 7], [-100, 8.5, 7]] }
   };
   // Silueta, naves por grupo, separación, altura mínima y máxima, y segundos que tarda en cruzar el cielo, sea cual sea el ancho visible
-  const VUELOS = { caza: ["caza", 5, [36, 17], 40, 262, 22], explorador: ["caza", 2, [44, 20], 40, 262, 26], carguero: ["carguero", 3, [128, 7], 50, 235, 40], acorazado: ["acorazado", 1, [0, 0], 72, 205, 58] };
+  const VUELOS = { caza: ["caza", 5, [36, 17], 40, 262, 22], explorador: ["explorador", 2, [44, 20], 40, 262, 26], carguero: ["carguero", 3, [128, 7], 50, 235, 40], acorazado: ["acorazado", 1, [0, 0], 72, 205, 58] };
   function silueta(k, h, rival) {
     const s = SILUETAS[k], n = momento(h).est, c = rival ? mezcla("#6b2238", "#2c0b1a", n) : mezcla("#46304f", "#120e26", n), [luz, brillo, borde, vent] = rival ? ["#ff7a6b", "#ffd2c4", "#ff9aa6", "#ff6a5e"] : ["#ffd9a0", "#fff1c9", "#b9b2e0", "#ffdc82"];
-    return s.m.map(([x, y, a]) => `<path d="M${x} ${y - a / 2}L${x - a * 4} ${y}L${x} ${y + a / 2}Z" fill="${luz}" opacity=".55"/><ellipse cx="${x}" cy="${y}" rx="${a * 0.7}" ry="${a / 2}" fill="${brillo}"/>`).join("") + `<path d="${s.d}" fill="${c}" stroke="${borde}" stroke-width="1.2" stroke-opacity="${(0.75 * n).toFixed(2)}" stroke-linejoin="round" paint-order="stroke"/><path d="${s.l}" fill="none" stroke="${vent}" stroke-width="1.8" stroke-dasharray="${k === "acorazado" ? "3 5" : "none"}" opacity="${(0.55 + 0.45 * n).toFixed(2)}"/>`;
+    const g = s.m.map(([x, y, a]) => `<path d="M${x} ${y - a / 2}L${x - a * 4} ${y}L${x} ${y + a / 2}Z" fill="${luz}" opacity=".55"/><ellipse cx="${x}" cy="${y}" rx="${a * 0.7}" ry="${a / 2}" fill="${brillo}"/>`).join("") + `<path d="${s.d}" fill="${c}" stroke="${borde}" stroke-width="1.2" stroke-opacity="${(0.75 * n).toFixed(2)}" stroke-linejoin="round" paint-order="stroke"/><path d="${s.l}" fill="none" stroke="${vent}" stroke-width="1.8" stroke-dasharray="${k === "acorazado" ? "3 5" : "none"}" opacity="${(0.55 + 0.45 * n).toFixed(2)}"/>`;
+    return s.e ? `<g transform="scale(${s.e})">${g}</g>` : g;
   }
   let vuelos = [], toca = 0, cuadro = 0, serie = 0; const quieto = matchMedia("(prefers-reduced-motion:reduce)");
   const VARIOS = 0.25, ESCOLTA = 0.08, GUARDIA = [[128, -36], [128, 36], [-128, -42], [-128, 42], [8, -74], [0, 50]];
@@ -101,7 +103,7 @@ ${sol}<g data-astro="gigante" ${orbita("gigante", h)}><g transform="rotate(-16)"
   function grupo(k, libres, az) {
     const [forma, max, sep, y0, y1, v] = VUELOS[k], n = 1 + Math.floor(az() * Math.min(max, libres[k])); libres[k] -= n;
     return { i: ++serie, k, e: 0.85 + 0.3 * az(), v: v * (0.9 + 0.2 * az()), y: y0 + (y1 - y0) * az(), sube: (az() - 0.5) * 36, s: az() < 0.5 ? 1 : -1,
-      sitios: Array.from({ length: n }, (_, i) => forma === "caza" ? [-Math.ceil(i / 2) * sep[0], (i % 2 ? -1 : 1) * Math.ceil(i / 2) * sep[1], forma] : [-i * sep[0], i % 2 * sep[1], forma]) };
+      sitios: Array.from({ length: n }, (_, i) => forma === "caza" || forma === "explorador" ? [-Math.ceil(i / 2) * sep[0], (i % 2 ? -1 : 1) * Math.ceil(i / 2) * sep[1], forma] : [-i * sep[0], i % 2 * sep[1], forma]) };
   }
   /* Decide qué despega con las naves libres ({ tipo: cuántas }): casi siempre un grupo; 1 de cada 4 veces, dos o tres a la vez,
      de tipos distintos si se puede y a otras alturas; rara vez, un acorazado escoltado por cazas. Nunca más naves de las libres */
@@ -183,7 +185,7 @@ ${sol}<g data-astro="gigante" ${orbita("gigante", h)}><g transform="rotate(-16)"
     combate: ["caza", 7, 14, 0, flota, 1],                                                                                  // en flecha
     exploracion: ["caza", 7, 15, 0.05, (p, i, n) => { const d = i - (n - 1) / 2; return curva([320 + d * 12, 410], [320 + d * 30, 170], [320 + d * 150, -130])(p); }],   // en abanico
     hallazgo: ["caza", 7, 18, 0.07, p => [320 + 135 * Math.sin(3 * Math.PI * p), 410 - 540 * p]],                   // en fila, serpenteando
-    investigacion: ["caza", 4, 22, 0.13, (p, i) => [150 + 340 * p + (i % 2 ? -1 : 1) * 42 * Math.sin(3 * Math.PI * p), 410 - 540 * p]],   // por parejas que se cruzan
+    investigacion: ["explorador", 4, 22, 0.13, (p, i) => [150 + 340 * p + (i % 2 ? -1 : 1) * 42 * Math.sin(3 * Math.PI * p), 410 - 540 * p]],   // por parejas que se cruzan
     transporte: ["carguero", 3, 34, 0.2, convoy],                                                                           // en convoy
     asedio: ["acorazado", 3, 50, 0.34, asedio]                                                                              // de uno en uno, despacio
   };
