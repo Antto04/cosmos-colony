@@ -167,7 +167,7 @@ ok.equal(inv(10, 5, 5, 6), null); ok(inv(10, 6, 1, 6));
     const m = R.lanzar(S, k, 2, k === "asedio" ? R.mejores(S, k, 2) : f(0), { au: { c: 0 } }), man = R.lanzar(S, "combate", 2, f(20)); m.enc = 0; man.enc = 0; const largo = m.t1 - m.t0 + (k === "asedio" ? 50 : 10);
     { const u = Math.random() * (largo + m.t1 - m.t0 - 0.01), q = a.t1 - 5 - u; if (q < 0) a.t1 -= q; else S.mis.forEach(x => { x.t0 += q; x.t1 += q; }); S.t = a.t1 - 5 - u; S.mis.forEach(x => { const d = S.t - x.t0; x.t0 += d; x.t1 += d; }); R.avanzar(S, u - 1e-7); } const t = S.t, a0 = [man.t0, man.t1, man.t2], ida = m.t1 - m.t0, r = t < m.t1 ? t - m.t0 : t < m.tv ? ida : m.t2 - t, vol = m.t2 && t >= m.tv, resta = (m.t2 || m.t1 + (k === "asedio" ? 50 : 10) + ida) - t;
     const llega = k === "combate"; ok(!m.def); R.avanzar(S, 2e-7); ok.deepEqual([man.t0, man.t1, man.t2], a0); ok(!man.def); ok.equal(!!m.def, llega);
-    const enMan = !man.t2 || man.t2 > a.t1; R.avanzar(S, a.t1 - t + 1e-9); const u = S.ola.u; S.ola.n = 1e9; ok(!m.def); ok.equal(u.n, 100 - 10 * enMan + S.inf.filter(x => x.t < a.t1).reduce((z, x) => z + x.res, 0));
+    const enMan = !man.t2 || man.t2 > a.t1; R.avanzar(S, a.t1 - t + 1e-9); const u = S.ola.u; S.ola.n = 1e9; ok(!m.def); ok.equal(u.n, 100 - 10 * enMan);
     if (!llega) { lejos++; continue; } pausas++;
     if (u.av || vol) continue;
     const fin = m.t2 || m.t1 + (k === "asedio" ? 50 : 10) + ida; ok(Math.abs(fin - (a.t1 + r + resta)) < 1e-5); ok(S.mis.includes(m) && m.au);
@@ -187,9 +187,12 @@ delete S.pl6; S.plasma = 60000; S.mis = [{ gan: { plasma: 800 } }]; R.completar(
     S = flota(20, 5); S.escudoOn = false; if (j % 2) { S.naves[7].p[4] = [12, 4]; } else R.TABLA && (S.piezas[4 * 75 + 11 * 5 + 3] = 1);
     const a = R.oleada(S), i = R.informeOla(S); ok.deepEqual(a.sc.slice(0, 2), [12, 4]); ok(i.n === 20 && i.N === a.en.length && i.k === a.rv.filter(x => x).length); ok(i.k ? i.r !== null : i.r === null); v += i.k / a.sc[2] * 100; N += i.N;
   } ok(Math.abs(v / N - 1) < 0.05, v / N); }
-// Solo defienden los cazas, también los de las bahías; los acorazados no, ni sus asedios se pausan
+// Solo defienden los cazas de la flota principal, no los de las bahías; los acorazados no, ni sus asedios se pausan
 { S = R.nuevo(); S.escudoOn = false; S.naves = con(20, "acorazado", 15, 5); const a = R.oleada(S); ok.equal(R.informeOla(S).n, 0); R.avanzar(S, a.t1 - S.t + 1e-9); ok(!S.ola.u.win && S.ola.u.n === 0 && !S.naves.some(h => h.rota)); }
-{ S = flota(100, 5); S.escudoOn = false; S.naves.slice(0, 6).forEach((h, j) => { h.r = 1 + j % 2; }); S.naves.push(...con(6, "acorazado", 9, 3).map((h, b) => ({ ...h, i: 500 + b }))); R.oleada(S); ok.equal(R.informeOla(S).n, 100); }
+{ S = flota(100, 5); S.escudoOn = false; S.naves.slice(0, 6).forEach((h, j) => { h.r = 1 + j % 2; }); S.naves.push(...con(6, "acorazado", 9, 3).map((h, b) => ({ ...h, i: 500 + b }))); R.oleada(S); ok.equal(R.informeOla(S).n, 94); }
+// Una misión automática solo con cazas de las bahías no se pausa; una mixta sí, y solo combaten los de la flota principal
+for (const r of [10, 4]) { S = flota(100, 9); S.escudoOn = false; S.naves.slice(0, r).forEach(h => { h.r = 1; }); const a = R.oleada(S); a.t1 = S.t + 5.5; const m = R.lanzar(S, "combate", 1, [{ s: S.naves.slice(0, 10).map(h => h.i), f: 0 }], { au: { c: 0 } }); m.enc = 0;
+  R.avanzar(S, 0.6); ok.equal(!!m.def, r === 4); R.avanzar(S, a.t1 - S.t + 1e-9); ok.equal(S.dfs[0].n, r === 4 ? 96 : 90); ok(!S.naves.some(h => h.r && h.rota)); }
 // Con todo escaneado, el pronóstico acierta
 for (let j = 0; j < 100; j++) { S = flota(100, 8); S.escudoOn = false; const a = R.oleada(S); a.rv.fill(1); const r = R.informeOla(S).r; R.avanzar(S, a.t1 - S.t + 1e-9); ok.equal(S.ola.u.win, r < 3); ok(r !== 0 || !S.ola.u.av); }
 // Cada misión admite solo su tipo de nave, y no hay límite de misiones a la vez

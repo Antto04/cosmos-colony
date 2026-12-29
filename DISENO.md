@@ -107,7 +107,7 @@ Pesos 100/60/30/15/5, para las estrellas y para el nivel dentro del grupo: 47,6%
 - **Composición:** se forman como en un combate de los sectores 1-15, elegido con los pesos de nivel de las piezas. Los niveles altos son raros.
 - **Escaneo:** la mejor electrónica del jugador, montada o suelta y con el potenciador, escanea cada nave enemiga con su % de probabilidad. El informe compara las flotas y prevé el resultado.
 - **Informes de defensa:** cada flota se anuncia, se escanea y deja un informe al llegar, también con el escudo encendido.
-- **Defensa:** tardan de 20 a 30 minutos en llegar. Solo defienden los cazas: los libres, con los de rescate y hallazgos, y los de las misiones automáticas, que se pausan como mucho 5 minutos antes y luego siguen donde estaban; las manuales no se interrumpen.
+- **Defensa:** tardan de 20 a 30 minutos en llegar. Solo defienden los cazas de la flota principal (100 como máximo), no los de rescate y hallazgos: los libres y los de las misiones automáticas, que se pausan como mucho 5 minutos antes y luego siguen donde estaban; las manuales no se interrumpen.
 - **Con escudo:** si la flota propia es superior (gana con menos del 10% de averías), el escudo se abre, la combate y se vuelve a cerrar. Solo se llama a las misiones automáticas si las naves libres no bastan. Si no es superior, el escudo la frena sin coste.
 - **Resultado:** los rivales destruidos dan 4 veces los escombros de una misión de combate. Perder cuesta el 10% de escombros y aleaciones; nunca naves ni materias. Las averiadas van al taller.
 - Estrellas al fusionar, como en las piezas: gana la más repetida y, si no hay, la media a la baja.

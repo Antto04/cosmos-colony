@@ -627,7 +627,7 @@
   }
   const riesgoOla = S => S.ola.a ? 1 : Math.min(1, Math.floor((S.t - S.ola.desde) / PASO_OLA + 1e-9) * RIESGO_OLA);
   const enemigo = S => S.ola.a;
-  const defiende = h => h.k === "caza";                              // solo los cazas, también los de rescate y hallazgos
+  const defiende = h => h.k === "caza" && !h.r;                      // solo los cazas de la flota principal, no los de rescate y hallazgos
   // La flota se forma como en un combate del sector que salga, con los pesos de nivel de las piezas. Tarda de 20 a 30 minutos.
   // Cinco minutos antes, lo que dura el viaje más largo, vuelven las misiones automáticas de cazas: llamar()
   const LLEGADA = [20, 30], BOTIN_OLA = 4;
@@ -640,7 +640,7 @@
   }
   // Misiones automáticas que pueden volver en ese tiempo, con lo que tarda cada una
   const vuelta = (S, m) => S.t < m.t1 ? S.t - m.t0 : m.t2 && S.t >= m.tv ? m.t2 - S.t : llegada(m);
-  const acuden = (S, falta) => S.mis.filter(m => !m.def && m.au && defiende({ k: MISIONES[m.k].nave }) && vuelta(S, m) <= falta + 1e-6);
+  const acuden = (S, falta) => S.mis.filter(m => !m.def && m.au && S.naves.some(h => h.mis === m.i && defiende(h)) && vuelta(S, m) <= falta + 1e-6);
   function llamar(S) {
     const a = S.ola.a, falta = a.t1 - S.t; a.ll = 1;
     acuden(S, falta).forEach(m => {
