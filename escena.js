@@ -52,6 +52,8 @@
     return svg.replace(/#[0-9a-f]{6}/g, c => memo[c] = memo[c] || (ventanas && c === "#5b2740" ? mezcla(c, "#ffdc82", Math.min(1, m.est * 1.2)) : c === "#74e3d0" ? c : mezcla(c, m.luz, m.f)));
   }
   const ESTRELLAS = (() => { let z = 11; const az = () => (z = (z * 16807) % 2147483647) / 2147483647; return Array.from({ length: 170 }, () => [Math.round(-600 + az() * 1840), Math.round(4 + az() * 290), (0.8 + az() * az() * 2.4).toFixed(1)]); })();
+  // Cielo por encima del dibujo: solo se ve al observar el paisaje a pantalla completa en vertical
+  const ALTAS = [1.6, 2.4, 3.6].map((g, k) => { let z = 77 + k; const az = () => (z = (z * 16807) % 2147483647) / 2147483647; az(); return `<path stroke-width="${g}" d="${Array.from({ length: [110, 70, 24][k] }, () => `M${Math.round(-600 + az() * 1840)} ${Math.round(-1200 + az() * 1200)}h0`).join("")}"/>`; }).join("");
   const nube = (x, y, e) => `<path transform="translate(${x} ${y}) scale(${e})" d="M-60 0a16 16 0 0 1 6 -30a26 26 0 0 1 46 -14a20 20 0 0 1 34 8a18 18 0 0 1 24 36z" fill="#ffffff"/>`;
   /* Órbitas: elipses que se recorren con la hora del dispositivo. La mitad del ciclo pasa sobre el horizonte y la otra media, tras las montañas.
      ciclo y sale en horas (sale: primera salida del día); centro, radios y sentido (1: de izquierda a derecha). El ciclo divide 24 para no saltar a medianoche. */
@@ -68,13 +70,14 @@
   function cielo(L, h) {
     const q = L / 15, m = momento(h), [, abajo] = aire(L, h), dia = (h - 6) / 14, polvo = 1 - q, claro = 1 - m.est;
     const sol = dia > 0 && dia < 1 ? `<g transform="translate(${Math.round(-20 + dia * 680)} ${Math.round(330 - Math.sin(dia * Math.PI) * 270)})"><circle r="60" fill="#fff1c9" opacity=".16"/><circle r="38" fill="#fff1c9" opacity=".28"/><circle r="22" fill="#fff6dc"/></g>` : "";
-    return `<path fill="url(#cielo)" d="M-600 0h1840v400h-1840z"/>
+    return `<path fill="${aire(L, h)[0]}" d="M-600 -1200h1840v1201h-1840z"/><path fill="url(#cielo)" d="M-600 0h1840v400h-1840z"/>
+<g stroke="#fff1e8" stroke-linecap="round" opacity="${(m.est * (0.45 + 0.55 * q)).toFixed(2)}">${ALTAS}</g>
 <g fill="#fff1e8" opacity="${(m.est * (0.45 + 0.55 * q)).toFixed(2)}">${ESTRELLAS.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join("")}</g>
 ${sol}<g data-astro="gigante" ${orbita("gigante", h)}><g transform="rotate(-16)"><circle r="100" fill="#ffe3c4" opacity="${(0.06 * q).toFixed(2)}"/><path d="M-150 0a150 30 0 0 1 300 0" fill="none" stroke="#ffd3ad" stroke-width="12"/><circle r="84" fill="url(#gig)"/><path d="M-82 -18q82 26 164 0M-78 30q78 24 156 0" stroke="#d96a68" stroke-width="9" fill="none" opacity=".55"/><g fill="none" opacity="${q.toFixed(2)}"><path d="M-70 -46q70 22 140 0M-60 58q60 18 120 0" stroke="#fff1e8" stroke-width="5" opacity=".55"/><path d="M-84 6q84 26 168 0" stroke="#c95a62" stroke-width="4" opacity=".5"/><ellipse cx="-34" cy="42" rx="15" ry="7" fill="#c95a62" opacity=".6"/></g><path d="M40 -74a84 84 0 0 1 -30 157q70 -60 30 -157z" fill="#8c3f5b" opacity=".45"/><path d="M-150 0a150 30 0 0 0 300 0" fill="none" stroke="#fff1e8" stroke-width="12"/><path d="M-150 0a150 30 0 0 0 300 0" fill="none" stroke="#c98f7f" stroke-width="2" opacity="${q.toFixed(2)}"/></g></g>
 <g data-astro="luna" ${orbita("luna", h)} opacity="${(0.82 + 0.18 * m.est).toFixed(2)}"><circle r="34" fill="#f4ecff" opacity="${(0.12 * m.est).toFixed(2)}"/><circle r="20" fill="#ece6f2"/><g fill="#b9aecb" opacity=".75"><circle cx="-7" cy="-6" r="4.5"/><circle cx="5" cy="4" r="3.2"/><circle cx="-5" cy="9" r="2.4"/><circle cx="4" cy="-11" r="2"/></g><path d="M9 -17.9a20 20 0 0 1 -9 37.9q19 -14 9 -37.9z" fill="#5d4f7c" opacity=".5"/></g>
-<path fill="${abajo}" opacity="${(0.5 * polvo).toFixed(2)}" d="M-600 0h1840v400h-1840z"/>
+<path fill="${abajo}" opacity="${(0.5 * polvo).toFixed(2)}" d="M-600 -1200h1840v1600h-1840z"/>
 <g fill="${mezcla(abajo, "#fff1e8", 0.25)}" opacity="${(0.3 * polvo).toFixed(2)}"><path d="M-600 150q460 -40 920 0t920 0v34q-460 40 -920 0t-920 0z"/><path d="M-600 236q460 36 920 0t920 0v30q-460 -36 -920 0t-920 0z"/></g>
-<g opacity="${(Math.max(0, q - 0.4) * 1.3 * (0.25 + 0.75 * claro)).toFixed(2)}">${tinte(nube(110, 96, 0.9) + nube(236, 218, 0.6) + nube(-260, 130, 1.2) + nube(900, 110, 1.3) + nube(1120, 210, 0.8) + nube(-480, 220, 0.8), h)}</g>`;
+<g opacity="${(Math.max(0, q - 0.4) * 1.3 * (0.25 + 0.75 * claro)).toFixed(2)}">${tinte(nube(110, 96, 0.9) + nube(236, 218, 0.6) + nube(-260, 130, 1.2) + nube(900, 110, 1.3) + nube(1120, 210, 0.8) + nube(-480, 220, 0.8) + nube(470, -90, 1) + nube(130, -250, 1.4) + nube(560, -400, 0.8) + nube(270, -560, 1.1) + nube(60, -720, 0.9) + nube(500, -800, 1.3), h)}</g>`;
   }
 
   /* Naves libres que sobrevuelan el planeta, entre el cielo y las montañas. Tres siluetas de perfil, con el morro a la derecha:
@@ -145,6 +148,9 @@ ${sol}<g data-astro="gigante" ${orbita("gigante", h)}><g transform="rotate(-16)"
     if (Math.abs(asalto.t1 - t - info.faltan * 1000) > 1500) asalto.t1 = t + info.faltan * 1000;
     Object.assign(asalto, { modo: info.modo, N: Math.min(7, Math.max(3, 2 + Math.round(info.N / 8))) }); if (info.n) asalto.n = Math.min(7, info.n);
   }
+  // Al observar a pantalla completa puede haber cielo de más por encima (hueco): las naves que suben lo recorren entero antes de perderse
+  const hueco = m => document.body.classList.contains("mirar") ? Math.max(0, m.f / m.a) : 0;
+  const alto = (y, h) => y - h * (Math.max(0, 100 - y) / 230) ** 2;
   // Dónde está cada bando: { x, y, e: escala, g: giro, s: sentido, o: opacidad }. alza: cuánto han subido los tuyos (0-1)
   function encuentro(u, modo, alza, izq, der) {
     const lucha = modo === "lucha", sube = lucha ? Math.max(0, Math.min(1, (u + 10) / 10)) : 0, c = sube * sube, giro = 58 * suave(sube * 1.6), q = suave((u + ASALTO) / 55), b = Math.sin(u * 0.9) * 3 * (1 - sube);
@@ -164,7 +170,7 @@ ${sol}<g data-astro="gigante" ${orbita("gigante", h)}><g transform="rotate(-16)"
       g.innerHTML = [["rival", f.N], ["mia", f.n || 0]].map(([k, n]) => `<g data-b="${k}">${flecha(n).map(([x, y]) => `<g transform="translate(${x} ${y})">${silueta("caza", horaLocal(), k === "rival")}</g>`).join("")}</g>`).join("");
     }
     const p = encuentro(u, f.modo, f.alza, -m.e / m.a, (innerWidth - m.e) / m.a);
-    g.querySelectorAll("[data-b]").forEach(e => { const q = p[e.dataset.b]; e.setAttribute("transform", `translate(${q.x.toFixed(2)} ${q.y.toFixed(2)}) scale(${(q.s * q.e).toFixed(3)} ${q.e.toFixed(3)}) rotate(${(-q.g).toFixed(2)})`); e.setAttribute("opacity", q.o.toFixed(2)); });
+    g.querySelectorAll("[data-b]").forEach(e => { const q = p[e.dataset.b]; e.setAttribute("transform", `translate(${q.x.toFixed(2)} ${alto(q.y, hueco(m)).toFixed(2)}) scale(${(q.s * q.e).toFixed(3)} ${q.e.toFixed(3)}) rotate(${(-q.g).toFixed(2)})`); e.setAttribute("opacity", q.o.toFixed(2)); });
   }
   /* Despegues y regresos de las misiones. Cada tipo tiene su silueta, cuántas naves se ven como mucho, los segundos que dura, el retraso
      entre naves y su recorrido: de detrás de las montañas (p = 0) hasta perderse por arriba (p = 1). El regreso es el mismo camino al revés.
@@ -183,8 +189,8 @@ ${sol}<g data-astro="gigante" ${orbita("gigante", h)}><g transform="rotate(-16)"
   // Apunta un despegue o un regreso. Espera hasta 90 segundos a que se mire el planeta
   function trafico(k, n, vuelve) { if (n > 0 && IDAS[k] && !quieto.matches) { cola.push({ i: ++serie, k, n: Math.min(n, IDAS[k][1]), vuelve, s: Math.random() < 0.5 ? 1 : -1, hasta: Date.now() + 90000 }); cola = cola.slice(-8); } }
   // Cada nave en el instante p (0-1) de la escena: { x, y, g: grados, s: sentido, e: escala }, o null si aún no ha salido o ya se ha ido
-  function sitioIda(f, p) {
-    const [, , , ret, via, juntas] = IDAS[f.k], tras = juntas ? 0 : (f.k === "investigacion" ? Math.floor((f.n - 1) / 2) : f.n - 1) * ret, form = flecha(f.n);
+  function sitioIda(f, p, h0 = 0) {
+    const [, , , ret, ruta, juntas] = IDAS[f.k], via = (...a) => { const [x, y] = ruta(...a); return [x, alto(y, h0)]; }, tras = juntas ? 0 : (f.k === "investigacion" ? Math.floor((f.n - 1) / 2) : f.n - 1) * ret, form = flecha(f.n);
     return form.map(([fx, fy], i) => {
       const paso = juntas ? 0 : (f.k === "investigacion" ? Math.floor(i / 2) : i) * ret, q0 = p * (1 + tras) - paso, q = f.vuelve ? 1 - q0 : q0; if (q0 < 0 || q0 > 1) return null;
       const h = 0.004, A = via(q - h, i, f.n), B = via(q + h, i, f.n), u = f.vuelve ? -1 : 1, dx = u * (B[0] - A[0]), dy = u * (B[1] - A[1]), e = 1 - 0.45 * q; let [x, y] = via(q, i, f.n);
@@ -194,12 +200,12 @@ ${sol}<g data-astro="gigante" ${orbita("gigante", h)}><g transform="rotate(-16)"
     });
   }
   function moverIdas() {
-    const g = document.querySelector("[data-idas]"), t = Date.now(); if (!g) return;
+    const g = document.querySelector("[data-idas]"), t = Date.now(), m = g && g.ownerSVGElement.getScreenCTM(); if (!m || !m.a) return;
     idas = idas.filter(f => { if (t - f.t0 < IDAS[f.k][2] * 1000) return true; const e = g.querySelector(`[data-f="${f.i}"]`); if (e) e.remove(); return false; });
     idas.forEach(f => {
       let c = g.querySelector(`[data-f="${f.i}"]`);
       if (!c) { g.insertAdjacentHTML("beforeend", `<g data-f="${f.i}" data-k="${f.k}">${`<g>${silueta(IDAS[f.k][0], horaLocal())}</g>`.repeat(f.n)}</g>`); c = g.lastElementChild; }
-      sitioIda(f, (t - f.t0) / 1000 / IDAS[f.k][2]).forEach((q, i) => {
+      sitioIda(f, (t - f.t0) / 1000 / IDAS[f.k][2], hueco(m)).forEach((q, i) => {
         const e = c.children[i]; e.setAttribute("visibility", q ? "visible" : "hidden");
         if (q) e.setAttribute("transform", `translate(${q.x.toFixed(2)} ${q.y.toFixed(2)}) scale(${(q.s * q.e).toFixed(3)} ${q.e.toFixed(3)}) rotate(${q.g.toFixed(2)})`);
       });
@@ -235,7 +241,7 @@ ${cielo(L, h)}
 ${tinte(`<path d="M-600 300q300 -60 600 -10q60 -70 120 -30t110 -10q70 -60 140 0t130 -14t140 30q300 20 600 0v200h-1840z" fill="${suelo("#d9705f", "#d9935a", "#b5b064")}"/>
 <path d="M-600 340q400 -40 640 -8q80 -46 160 -6t190 -4t250 4q300 -10 600 10v300h-1840z" fill="${suelo("#b9505a", "#b98549", "#7fa455")}"/>
 <path d="M-600 392q500 -44 900 -26t940 20v300h-1840z" fill="${suelo("#a14054", "#93803f", "#569350")}"/>
-<path d="M-600 470q600 -34 1000 -14t840 10v200h-1840z" fill="${suelo("#873450", "#75703c", "#3a7f4d")}"/>
+<path d="M-600 470q600 -34 1000 -14t840 10v500h-1840z" fill="${suelo("#873450", "#75703c", "#3a7f4d")}"/>
 <g opacity="${(1 - q).toFixed(2)}"><ellipse cx="600" cy="462" rx="30" ry="8" fill="#6c2b3e"/><ellipse cx="22" cy="560" rx="40" ry="10" fill="#6c2b3e"/></g>
 <g pointer-events="none">${jardin(L)}</g>`, h)}
 ${["escudo", "mando", "planta", "observatorio", "astillero", "taller"].map(b).join("")}

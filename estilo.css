@@ -132,3 +132,7 @@ textarea{font:13px/1.4 monospace;width:100%;border:0;border-radius:8px;padding:8
 #alerta{flex:1 0 100%;background:var(--mal);color:#2b1018;font-size:15px}
 .foco{outline:0}
 #alerta.calma{background:var(--esc);color:#0d2b28}
+.escena{position:relative}.ver{position:absolute;top:10px;right:max(10px,env(safe-area-inset-right));background:#21131fb8;color:#fff1e8;font-size:15px}
+#salir{position:fixed;top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));z-index:21;background:#21131fcc;color:#fff1e8;opacity:0;pointer-events:none;transition:opacity .3s}#salir.on,#salir:focus-visible{opacity:1;pointer-events:auto}
+.mirar{overflow:hidden}.mirar header,.mirar nav,.mirar #aviso,.mirar .ver,.mirar .et,.mirar .escena text{visibility:hidden}
+.mirar .escena{position:fixed;inset:0;z-index:20;margin:0;display:flex;align-items:flex-end}.mirar .escena svg{max-height:100%}

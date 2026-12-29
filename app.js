@@ -103,7 +103,7 @@ ${fijo(`<div class="ops">${btn("combatir", m.i, "Combatir ⚔️", { p: 1 })}${b
       const on = R.escudoActivo(S), nob = R.puedeEscudo(S), h = S.plasma / R.gastoEscudo(S), rotas = R.averiadas(S).length, list = S.cont.length;
       const inf = S.mis.filter(m => R.pendiente(S, m)).length, tareas = [[S.dn && "informes", uno(S.dn, "informe de defensa nuevo", "informes de defensa nuevos")], [inf && "exp", inf === 1 ? "Flota rival: decide" : inf + " flotas rivales: decide"], [(R.tanda(S).b || R.tanda(S).cad) && "obs", R.tanda(S).b ? "Planetas por escanear" : "Restablecer escaneo"], [rotas && "taller", rotas + (rotas === 1 ? " nave averiada" : " naves averiadas")], [S.cajas && "piezas", F(S.cajas) + (S.cajas === 1 ? " caja de piezas" : " cajas de piezas")], [list && "planta", list + (list === 1 ? " contenedor listo" : " contenedores listos")], ...Object.keys(R.NAVES).map(k => [k, S.naves.filter(h => h.k === k && R.lista(S, h)).length]).filter(([k, n]) => n >= (k === "caza" ? 10 : 1)).map(([k, n]) => ["exp", uno(n, R.NAVES[k].n.toLowerCase() + " libre", R.NAVES[k].pl.toLowerCase() + " libres")])].filter(x => x[0]);
       const w = R.enemigo(S), bt = R.enBatalla(S), iw = w && !bt && R.informeOla(S), sale = w && !bt && on && R.salida(S);
-      return `<div class="escena">${Escena.planeta(S, on && !(bt && bt.ab))}</div>
+      return `<div class="escena">${Escena.planeta(S, on && !(bt && bt.ab))}<button class="ver" data-a="observar" data-v="">👁️ Observar</button></div>
 ${bt ? `<div class="zona aviso"><h3>⚔️ Batalla en el planeta</h3><p>${uno(bt.ids.length, "caza combate", "cazas combaten")} contra ${uno(bt.en.length, "nave", "naves")} de nivel ${bt.sn} (sector ${R.SECTORES[bt.sn - 1]}).${bt.ab ? " El escudo está abierto y se cerrará al terminar." : ""} ${queda(bt.t2)}</p>${pend(bt.t1, bt.t2)}<p data-ronda>${ronda()}</p></div>` : w ? `<div class="zona aviso"><h3>🚨 Flota enemiga en camino</h3><p>${w.en.length} naves de nivel ${w.sn} (sector ${R.SECTORES[w.sn - 1]}). Llega en <b data-r="${w.t1}"></b>. ${sale ? `Tu flota es superior: el escudo se abrirá para que ${uno(iw.n, "caza la combata", "cazas la combatan")} y volverá a cerrarse.` : on ? "El escudo la frenará." : iw.n ? `${iw.n === 1 ? "Defenderá" : "Defenderán"} ${uno(iw.n, "caza", "cazas")}.` : "No tienes cazas libres en la flota principal para defender."}</p>${w.rv ? `${on && !sale ? "" : riesgo(iw)}<details data-d="ola"><summary>Informe de escaneo</summary><p>${iw.k} de ${uno(iw.N, "nave escaneada", "naves escaneadas")}${w.sc[0] ? ` con tu mejor electrónica (N${w.sc[0]} ${w.sc[1]}★, ${F(w.sc[2])}%)` : ""}.</p>${on && !sale ? `<p>Si el escudo estuviera apagado:</p>${riesgo(iw)}` : ""}${cotejo(iw, w)}</details>` : ""}</div>` : ""}
 <div class="zona"><div class="fila" style="border:0;padding:0"><div><h3>${bt && bt.ab ? "Escudo abierto" : on ? "Escudo activo" : "Escudo apagado"}</h3><span class="${on ? "bien" : "mal"}">${bt ? bt.ab ? "Volverá a cerrarse cuando termine la batalla." : "No puedes encenderlo hasta que termine la batalla." : on ? `Frena los ataques, y se abre si tu flota es superior. Queda plasma para <span data-esc>${T(h * 60)}</span>.${S.ola.fr ? " Flotas frenadas: " + F(S.ola.fr) + "." : ""}` : S.t < S.bloq ? `Atacaste a otro jugador. Podrás encenderlo cuando pase el bloqueo. <b data-q="${S.bloq}"></b>` : ""}${on || w ? "" : ` Riesgo de ataque: <b data-riesgo></b>, y sube un 1% cada 5 minutos. Si pierdes, te robarán el ${R.ROBO * 100}% de escombros y aleaciones.`}</span></div>${btn("escudo", "", on ? "Apagar" : nob || "Encender", { no: bt || !on && nob })}</div></div>
 ${tareas.length ? `<h3>Pendiente</h3><div class="ops">${tareas.map(x => btn("ir", x[0], x[1])).join("")}</div>` : ""}
@@ -296,6 +296,7 @@ ${S.mis.slice().sort((a, b) => R.pendiente(S, b) - R.pendiente(S, a)).map(x => {
       if (v === V.tab) { const m = document.documentElement.scrollHeight - innerHeight; scrollTo({ top: scrollY < m - 20 ? m : 0, behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); return 1; }
       A.vaciar(); V.tab = v; pintar(); scrollTo(0, 0); return 1;
     },
+    observar() { mirar(true); return 1; },
     edificio(k) { A.ir({ mando: "exp", escudo: "plan", planta: "planta", astillero: "flota", taller: "taller", observatorio: "obs" }[k]); return 1; },
     veralerta() { return A.ir("planeta"); },
     filtro(k) { V.fi = k; },
@@ -367,6 +368,18 @@ ${S.mis.slice().sort((a, b) => R.pendiente(S, b) - R.pendiente(S, a)).map(x => {
     reemplazar(s, t) { S = s; V = { ...vista0(), ult: V.ult, lx: V.lx, l0: V.l0 }; R.avanzar(S, Math.max(0, Date.now() - t) / 60000); ultimo = Date.now(); enHora(); pintar(); guardar(); scrollTo(0, 0); }
   });
   Object.assign(A, menu.acciones);
+  /* Observar: el paisaje a pantalla completa, sin menús, rótulos ni avisos. Al tocar aparece «Salir» unos segundos. Donde el navegador
+     no permite la pantalla completa (iPhone), el paisaje ocupa igualmente toda la ventana. La pantalla no se apaga mientras se observa. */
+  let vela = null;
+  const mirando = () => document.body.classList.contains("mirar");
+  const velar = () => { if (navigator.wakeLock && !document.hidden) navigator.wakeLock.request("screen").then(w => { if (vela) vela.release(); vela = w; if (!mirando()) { w.release(); vela = null; } }).catch(() => {}); };
+  const asomar = () => { const b = $("#salir"); b.classList.add("on"); clearTimeout(asomar.t); asomar.t = setTimeout(() => b.classList.remove("on"), 3000); };
+  function mirar(si) {
+    if (si === mirando()) return; const raiz = document.documentElement;
+    document.body.classList.toggle("mirar", si); ["header", "#main", "#nav"].forEach(x => { $(x).inert = si; }); $("#salir").hidden = !si;
+    if (si) { asomar(); velar(); $("#salir").focus({ preventScroll: true }); if (raiz.requestFullscreen) raiz.requestFullscreen({ navigationUI: "hide" }).catch(() => {}); }
+    else { if (vela) vela.release(); vela = null; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); const b = $("[data-a=observar]"); if (b) b.focus({ preventScroll: true }); }
+  }
   const actuar = e => { const b = e.target.closest("[data-a]"); if (!b || b.disabled) return; if (!A[b.dataset.a](b.dataset.v)) pintar(); guardar(); };
 
   const enHora = () => { const d = new Date(); R.ajustarReparto(S, d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60); };
@@ -397,6 +410,11 @@ ${S.mis.slice().sort((a, b) => R.pendiente(S, b) - R.pendiente(S, a)).map(x => {
     let m = d && d.modo; if (!m) try { m = localStorage.getItem("ff-planeta-modo"); } catch (e) { /* sin almacenamiento */ }
     cargar(CLAVES[m] ? m : "libre", d);
     document.addEventListener("click", e => { if (e.target.closest("button,select,summary,input,[data-a]")) $("#aviso").classList.remove("on"); }, true);   // los avisos se van al tocar cualquier botón
+    $("#salir").addEventListener("click", e => { e.stopPropagation(); mirar(false); });
+    document.addEventListener("click", () => { if (mirando()) asomar(); });
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && mirando() && !$("#dlg").open) mirar(false); });
+    document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) mirar(false); });
+    document.addEventListener("visibilitychange", () => { if (mirando()) velar(); });
     document.addEventListener("click", actuar);
     document.addEventListener("change", e => { const x = e.target.dataset; if (e.target.id === "sector" && V.L) { V.L.sn = +e.target.value; pintar(); guardar(); return; } if (x.ins !== undefined) { V.L.fl[+x.ins].f = +e.target.value; pintar(); return; } if (x.mt !== undefined) { V.mt[+x.mt] = e.target.value; pintar(); return; } if (x.nom !== undefined) { R.nombrePuesto(S, +x.nom, e.target.value); pintar(); guardar(); return; } if (!x.caza || !e.target.value) return; const [l, s] = e.target.value.split("-").map(Number); R.cambiarPieza(S, +x.caza, +x.t, l, s); const h = S.naves.find(n => n.i === +x.caza); if (h) verCaza(h); pintar(); guardar(); });
     document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches("g[data-a]")) { e.preventDefault(); actuar(e); } });
