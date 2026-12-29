@@ -106,9 +106,8 @@ ${fijo(`<div class="ops">${btn("combatir", m.i, "Combatir ⚔️", { p: 1 })}${b
       return `<div class="escena">${Escena.planeta(S, on && !(bt && bt.ab))}</div>
 ${bt ? `<div class="zona aviso"><h3>⚔️ Batalla en el planeta</h3><p>${uno(bt.ids.length, "caza combate", "cazas combaten")} contra ${uno(bt.en.length, "nave", "naves")} de nivel ${bt.sn} (sector ${R.SECTORES[bt.sn - 1]}).${bt.ab ? " El escudo está abierto y se cerrará al terminar." : ""} ${queda(bt.t2)}</p>${pend(bt.t1, bt.t2)}<p data-ronda>${ronda()}</p></div>` : w ? `<div class="zona aviso"><h3>🚨 Flota enemiga en camino</h3><p>${w.en.length} naves de nivel ${w.sn} (sector ${R.SECTORES[w.sn - 1]}). Llega en <b data-r="${w.t1}"></b>. ${sale ? `Tu flota es superior: el escudo se abrirá para que ${uno(iw.n, "caza la combata", "cazas la combatan")} y volverá a cerrarse.` : on ? "El escudo la frenará." : iw.n ? `${iw.n === 1 ? "Defenderá" : "Defenderán"} ${uno(iw.n, "caza", "cazas")}.` : "No tienes cazas libres en la flota principal para defender."}</p>${w.rv ? `${on && !sale ? "" : riesgo(iw)}<details data-d="ola"><summary>Informe de escaneo</summary><p>${iw.k} de ${uno(iw.N, "nave escaneada", "naves escaneadas")}${w.sc[0] ? ` con tu mejor electrónica (N${w.sc[0]} ${w.sc[1]}★, ${F(w.sc[2])}%)` : ""}.</p>${on && !sale ? `<p>Si el escudo estuviera apagado:</p>${riesgo(iw)}` : ""}${cotejo(iw, w)}</details>` : ""}</div>` : ""}
 <div class="zona"><div class="fila" style="border:0;padding:0"><div><h3>${bt && bt.ab ? "Escudo abierto" : on ? "Escudo activo" : "Escudo apagado"}</h3><span class="${on ? "bien" : "mal"}">${bt ? bt.ab ? "Volverá a cerrarse cuando termine la batalla." : "No puedes encenderlo hasta que termine la batalla." : on ? `Frena los ataques, y se abre si tu flota es superior. Queda plasma para <span data-esc>${T(h * 60)}</span>.${S.ola.fr ? " Flotas frenadas: " + F(S.ola.fr) + "." : ""}` : S.t < S.bloq ? `Atacaste a otro jugador. Podrás encenderlo cuando pase el bloqueo. <b data-q="${S.bloq}"></b>` : ""}${on || w ? "" : ` Riesgo de ataque: <b data-riesgo></b>, y sube un 1% cada 5 minutos. Si pierdes, te robarán el ${R.ROBO * 100}% de escombros y aleaciones.`}</span></div>${btn("escudo", "", on ? "Apagar" : nob || "Encender", { no: bt || !on && nob })}</div></div>
-<div class="ops">${btn("observar", "", "👁️ Modo observador")}</div>
+<div class="ops">${btn("observar", "", "👁️ Modo observador")}${btn("diario", "", "📝 Diario")}</div>
 ${tareas.length ? `<h3>Pendiente</h3><div class="ops">${tareas.map(x => btn("ir", x[0], x[1])).join("")}</div>` : ""}
-<h3 style="margin-top:20px">Diario</h3><ul>${S.diario.slice(0, 8).map(d => `<li>${d.x} <small>Hace ${T(S.t - d.t)}</small></li>`).join("") || "<li>Aún no ha pasado nada. Abre tus contenedores de piezas para montar los primeros cazas.</li>"}</ul>
 ${modo === "libre" ? `<div class="ops">${btn("reiniciar", "", "Empezar de cero")}</div>` : ""}`;
     },
     plan() {
@@ -363,7 +362,7 @@ ${S.mis.slice().sort((a, b) => R.pendiente(S, b) - R.pendiente(S, a)).map(x => {
     borrar() { S = R.nuevo(modo === "online"); V = vista0(); enHora(); $("#dlg").close(); }
   };
   // Botones de la cabecera (menu.js)
-  const menu = Menu({
+  const menu = Menu({ hace: t => T(S.t - t),
     S: () => S, V: () => V, modo: () => modo, btn, F, imgL, dialogo, avisar, guardar, medallas,
     pantalla: () => V.tab === "exp" && V.ver ? "informe" : V.tab === "exp" && V.L ? "preparar" : V.tab,
     reemplazar(s, t) { S = s; V = { ...vista0(), ult: V.ult, lx: V.lx, l0: V.l0 }; R.avanzar(S, Math.max(0, Date.now() - t) / 60000); ultimo = Date.now(); enHora(); pintar(); guardar(); scrollTo(0, 0); }
