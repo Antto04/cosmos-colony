@@ -90,36 +90,54 @@ ${sol}<g data-astro="gigante" ${orbita("gigante", h)}><g transform="rotate(-16)"
     const s = SILUETAS[k], n = momento(h).est, c = mezcla("#46304f", "#120e26", n);
     return s.m.map(([x, y, a]) => `<path d="M${x} ${y - a / 2}L${x - a * 4} ${y}L${x} ${y + a / 2}Z" fill="#ffd9a0" opacity=".55"/><ellipse cx="${x}" cy="${y}" rx="${a * 0.7}" ry="${a / 2}" fill="#fff1c9"/>`).join("") + `<path d="${s.d}" fill="${c}" stroke="#b9b2e0" stroke-width="1.2" stroke-opacity="${(0.75 * n).toFixed(2)}" stroke-linejoin="round" paint-order="stroke"/><path d="${s.l}" fill="none" stroke="#ffdc82" stroke-width="1.8" stroke-dasharray="${k === "acorazado" ? "3 5" : "none"}" opacity="${(0.55 + 0.45 * n).toFixed(2)}"/>`;
   }
-  let vuelo = null, toca = 0, cuadro = 0; const quieto = matchMedia("(prefers-reduced-motion:reduce)");
-  // Prepara un vuelo con naves libres: { tipo: cuántas }. Devuelve null si no hay ninguna
+  let vuelos = [], toca = 0, cuadro = 0, serie = 0; const quieto = matchMedia("(prefers-reduced-motion:reduce)");
+  const VARIOS = 0.25, ESCOLTA = 0.08, GUARDIA = [[128, -36], [128, 36], [-128, -42], [-128, 42], [8, -74], [0, 50]];
+  // Un grupo del tipo k con las naves libres que queden. sitios: [x, y, silueta] respecto al centro del grupo
+  function grupo(k, libres, az) {
+    const [forma, max, sep, y0, y1, v] = VUELOS[k], n = 1 + Math.floor(az() * Math.min(max, libres[k])); libres[k] -= n;
+    return { i: ++serie, k, e: 0.85 + 0.3 * az(), v: v * (0.9 + 0.2 * az()), y: y0 + (y1 - y0) * az(), sube: (az() - 0.5) * 36, s: az() < 0.5 ? 1 : -1,
+      sitios: Array.from({ length: n }, (_, i) => forma === "caza" ? [-Math.ceil(i / 2) * sep[0], (i % 2 ? -1 : 1) * Math.ceil(i / 2) * sep[1], forma] : [-i * sep[0], i % 2 * sep[1], forma]) };
+  }
+  /* Decide qué despega con las naves libres ({ tipo: cuántas }): casi siempre un grupo; 1 de cada 4 veces, dos o tres a la vez,
+     de tipos distintos si se puede y a otras alturas; rara vez, un acorazado escoltado por cazas. Nunca más naves de las libres */
   function despegar(libres, az = Math.random) {
-    const ks = Object.keys(VUELOS).filter(k => libres[k] > 0); if (!ks.length) return null;
-    const k = ks[Math.floor(az() * ks.length)], [forma, max, sep, y0, y1, v] = VUELOS[k], n = 1 + Math.floor(az() * Math.min(max, libres[k])), e = 0.85 + 0.3 * az();
-    return { k, forma, n, e, v: v * (0.9 + 0.2 * az()), y: y0 + (y1 - y0) * az(), sube: (az() - 0.5) * 36, s: az() < 0.5 ? 1 : -1, t0: Date.now(),
-      sitios: Array.from({ length: n }, (_, i) => forma === "caza" ? [-Math.ceil(i / 2) * sep[0], (i % 2 ? -1 : 1) * Math.ceil(i / 2) * sep[1]] : [-i * sep[0], i % 2 * sep[1]]) };
+    const q = { ...libres }, r = [], d = az();
+    if (d < ESCOLTA && q.acorazado > 0 && q.caza > 1) {
+      const f = grupo("acorazado", q, az), n = Math.min(GUARDIA.length, q.caza - q.caza % 2);
+      return [{ ...f, k: "escolta", y: 95 + 70 * az(), sitios: f.sitios.concat(GUARDIA.slice(0, n).map(p => [...p, "caza"])), en: 0 }];
+    }
+    for (let n = d < ESCOLTA + VARIOS ? 2 + Math.floor(az() * 2) : 1; n; n--) {
+      const hay = Object.keys(VUELOS).filter(k => q[k] > 0), otros = hay.filter(k => !r.some(f => f.k === k)), ks = otros.length ? otros : hay; if (!ks.length) break;
+      const f = grupo(ks[Math.floor(az() * ks.length)], q, az), [, , , y0, y1] = VUELOS[f.k];
+      // Altura separada de las demás: la mejor de varias
+      const lejos = y => Math.min(...r.map(o => Math.abs(o.y - y))); if (r.length) for (let j = 0; j < 12; j++) { const y = y0 + (y1 - y0) * az(); if (lejos(y) > lejos(f.y)) f.y = y; }
+      f.en = r.length * (1 + 3 * az()); r.push(f);
+    }
+    return r;
   }
   // Posición del grupo tras t segundos, de un borde visible al otro. null: ya ha pasado
   function trayecto(f, t, izq, der) {
-    const cola = 130 + f.sitios.reduce((a, s) => Math.max(a, -s[0]), 0), largo = der - izq + 130 + cola, p = f.v * t / largo; if (p >= 1) return null;
-    return { x: f.s > 0 ? izq - 130 + p * largo : der + 130 - p * largo, y: f.y + f.sube * (p - 0.5) + 2.5 * Math.sin(t * 0.9) };
+    const xs = f.sitios.map(p => p[0]), morro = 120 + Math.max(...xs), cola = 135 - Math.min(...xs), largo = der - izq + morro + cola, p = f.v * Math.max(0, t) / largo; if (p >= 1) return null;
+    return { x: f.s > 0 ? izq - morro + p * largo : der + morro - p * largo, y: f.y + f.sube * (p - 0.5) + 2.5 * Math.sin(t * 0.9 + f.i) };
   }
+  const TALLA = { acorazado: 0, escolta: 0, carguero: 1, explorador: 2, caza: 2 };
   function mover() {
-    cuadro = 0; const g = vuelo && document.querySelector("[data-vuelos]"); if (!g) return;
+    cuadro = 0; const g = vuelos.length && document.querySelector("[data-vuelos]"); if (!g) return;
     const m = g.ownerSVGElement.getScreenCTM(); if (!m || !m.a) return;
-    const q = trayecto(vuelo, (Date.now() - vuelo.t0) / 1000, -m.e / m.a, (innerWidth - m.e) / m.a);
-    if (!q) { vuelo = null; g.innerHTML = ""; return; }
-    // Al redibujar la escena la capa queda vacía: se rellena y el vuelo sigue por donde iba
-    if (!g.firstChild) g.innerHTML = vuelo.sitios.map(([x, y]) => `<g transform="translate(${x} ${y})">${silueta(vuelo.forma, horaLocal())}</g>`).join("");
-    g.setAttribute("transform", `translate(${q.x.toFixed(2)} ${q.y.toFixed(2)}) scale(${(vuelo.s * vuelo.e).toFixed(3)} ${vuelo.e.toFixed(3)})`);
-    cuadro = requestAnimationFrame(mover);
+    const t = Date.now(), pos = vuelos.map(f => trayecto(f, (t - f.t0) / 1000, -m.e / m.a, (innerWidth - m.e) / m.a));
+    vuelos = vuelos.filter((f, j) => { if (!pos[j]) { const e = g.querySelector(`[data-f="${f.i}"]`); if (e) e.remove(); } return pos[j]; });
+    // Al redibujar la escena la capa queda vacía: se rellena y cada vuelo sigue por donde iba. Las grandes, detrás
+    if (vuelos.length && !g.firstChild) g.innerHTML = vuelos.slice().sort((a, b) => TALLA[a.k] - TALLA[b.k]).map(f => `<g data-f="${f.i}">${f.sitios.map(([x, y, s]) => `<g transform="translate(${x} ${y})">${silueta(s, horaLocal())}</g>`).join("")}</g>`).join("");
+    pos.filter(Boolean).forEach((q, j) => { const f = vuelos[j], e = g.querySelector(`[data-f="${f.i}"]`); if (e) e.setAttribute("transform", `translate(${q.x.toFixed(2)} ${q.y.toFixed(2)}) scale(${(f.s * f.e).toFixed(3)} ${f.e.toFixed(3)})`); });
+    if (vuelos.length) cuadro = requestAnimationFrame(mover);
   }
-  // Se llama cada segundo. Un vuelo cada 1 o 2 minutos; el primero, a los 10 segundos de entrar
+  // Se llama cada segundo. Un despegue cada 1 o 2 minutos; el primero, a los 10 segundos de entrar
   function volar(libres) {
     const t = Date.now(); if (!toca) toca = t + 10000;
     if (quieto.matches || !document.querySelector("[data-vuelos]")) return;
-    if (vuelo && t - vuelo.t0 > 180000) vuelo = null;
-    if (!vuelo && t >= toca) { vuelo = despegar(libres()); toca = t + 60000 + Math.random() * 60000; }
-    if (vuelo && !cuadro) cuadro = requestAnimationFrame(mover);
+    vuelos = vuelos.filter(f => t - f.t0 < 180000);
+    if (!vuelos.length && t >= toca) { vuelos = despegar(libres()); vuelos.forEach(f => { f.t0 = t + f.en * 1000; }); toca = t + 60000 + Math.random() * 60000; }
+    if (vuelos.length && !cuadro) cuadro = requestAnimationFrame(mover);
   }
 
   const horaLocal = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600 + d.getMilliseconds() / 3.6e6; };
