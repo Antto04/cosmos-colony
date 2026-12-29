@@ -366,14 +366,15 @@ ${S.mis.slice().sort((a, b) => R.pendiente(S, b) - R.pendiente(S, a)).map(x => {
   });
   Object.assign(A, menu.acciones);
   /* Modo observador: el paisaje a pantalla completa, sin menús, rótulos ni avisos. Al tocar aparece «Salir» unos segundos. Donde el navegador
-     no permite la pantalla completa (iPhone), el paisaje ocupa igualmente toda la ventana. La pantalla no se apaga mientras se observa. */
+     no permite la pantalla completa (iPhone), el paisaje ocupa igualmente toda la ventana. El resto de la página se retira: si quedara detrás
+     con desplazamiento, al girar el iPhone los toques no coincidirían con lo que se ve. Dos toques seguidos también salen. La pantalla no se apaga mientras se observa. */
   let vela = null;
   const mirando = () => document.body.classList.contains("mirar");
   const velar = () => { if (navigator.wakeLock && !document.hidden) navigator.wakeLock.request("screen").then(w => { if (vela) vela.release(); vela = w; if (!mirando()) { w.release(); vela = null; } }).catch(() => {}); };
   const asomar = () => { const b = $("#salir"); b.classList.add("on"); clearTimeout(asomar.t); asomar.t = setTimeout(() => b.classList.remove("on"), 3000); };
   function mirar(si) {
-    if (si === mirando()) return; const raiz = document.documentElement;
-    document.body.classList.toggle("mirar", si); ["header", "#main", "#nav"].forEach(x => { $(x).inert = si; }); $("#salir").hidden = !si;
+    if (si === mirando()) return; const raiz = document.documentElement; if (si) mirar.y = scrollY;
+    document.body.classList.toggle("mirar", si); ["header", "#main", "#nav"].forEach(x => { $(x).inert = si; }); $("#salir").hidden = !si; scrollTo(0, si ? 0 : mirar.y);
     const tema = $("meta[name=theme-color]"); if (si) { mirar.tema = tema.content; tema.content = "#060512"; } else tema.content = mirar.tema;
     if (si) { asomar(); velar(); $("#salir").focus({ preventScroll: true }); if (raiz.requestFullscreen) raiz.requestFullscreen({ navigationUI: "hide" }).catch(() => {}); }
     else { if (vela) vela.release(); vela = null; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); const b = $("[data-a=observar]"); if (b) b.focus({ preventScroll: true }); }
@@ -409,7 +410,11 @@ ${S.mis.slice().sort((a, b) => R.pendiente(S, b) - R.pendiente(S, a)).map(x => {
     cargar(CLAVES[m] ? m : "libre", d);
     document.addEventListener("click", e => { if (e.target.closest("button,select,summary,input,[data-a]")) $("#aviso").classList.remove("on"); }, true);   // los avisos se van al tocar cualquier botón
     $("#salir").addEventListener("click", e => { e.stopPropagation(); mirar(false); });
-    document.addEventListener("click", () => { if (mirando()) asomar(); });
+    document.addEventListener("click", e => {
+      if (!mirando() || e.target.closest("dialog,[data-a]")) return; const n = Date.now(), visto = $("#salir").classList.contains("on"), esquina = visto && e.clientX > innerWidth * 0.6 && e.clientY < 110;
+      if (esquina || n - (mirar.toque || 0) < 450) { mirar.toque = 0; mirar(false); } else { mirar.toque = n; asomar(); }
+    });
+    addEventListener("resize", () => { if (mirando()) scrollTo(0, 0); });
     document.addEventListener("keydown", e => { if (e.key === "Escape" && mirando() && !$("#dlg").open) mirar(false); });
     document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) mirar(false); });
     document.addEventListener("visibilitychange", () => { if (mirando()) velar(); });
