@@ -8,7 +8,7 @@ Los puntos marcados como **propuesta** aún no están confirmados.
 
 - **Juego nuevo**, aparte de Fusion Fleet. No comparte partidas, guardado ni ranking.
 - **Atacar a otro jugador apaga el escudo e impide encenderlo durante 4 horas**, se gane o se pierda. Cada ataque reinicia el plazo.
-- **Dos modos:** libre, con progreso permanente, y online por temporadas de un mes, que empieza de cero cada vez. Se mantienen ligas y ranking.
+- **Dos modos:** libre, con progreso permanente (sin opción de empezar de cero), y online por temporadas de un mes, que empieza de cero cada vez. Se mantienen ligas y ranking.
 - **Cazas:** nave principal para expediciones, ataque y defensa. Se montan con cinco piezas, como hasta ahora.
 - **Cargueros, exploradores y acorazados:** 15 niveles, naves enteras (sin piezas), creadas con materias.
 - **Astillero:** una bahía por tipo de nave. No tiene niveles: admite cualquier pieza y nave desde el principio.
