@@ -12,6 +12,7 @@ Los puntos marcados como **propuesta** aún no están confirmados.
 - **Cazas:** nave principal para expediciones, ataque y defensa. Se montan con cinco piezas, como hasta ahora.
 - **Cargueros, exploradores y acorazados:** 15 niveles, naves enteras (sin piezas), creadas con materias.
 - **Astillero:** una bahía por tipo de nave. No tiene niveles: admite cualquier pieza y nave desde el principio.
+- **🔝 Piezas punteras:** al abrir contenedores y en los informes de misión, señala las piezas nuevas que entran entre las 100 mejores de su tipo (sueltas y montadas en la flota principal), con la misma cuenta que Fusion Fleet.
 - **🏭 Planta de procesamiento:** sustituye a los contenedores de materia. El jugador elige el tipo de nave; el nivel y las estrellas salen al azar con los pesos de Fusion Fleet. Los contenedores están listos al momento.
 - **Laboratorio:** se conserva y tendrá más bonificaciones.
 - **🏗️ Planificación:** los edificios no tienen niveles ni obras. Los mejoran tus piezas de un tipo, y hacen falta 5 (ver «Edificios y piezas»).

@@ -211,6 +211,23 @@
     }
     return r;
   }
+  // Como en Fusion Fleet: qué piezas recién obtenidas entran entre las 100 mejores de su tipo, contando las sueltas y las
+  // montadas en la flota principal. La electrónica vale por cualquiera de sus dos escaneos. En los empates, antes las que ya había.
+  // lote: piezas [tipo, nivel, estrellas] ya guardadas. Devuelve 1 o 0 por cada una
+  function punteras(S, lote) {
+    const n = S.piezas.slice(), ya = new Array(n.length).fill(0), nuevas = ya.slice(), escaneos = (t, l, s) => ESCANEO[l - 1] * MULT[s - 1];
+    S.naves.forEach(h => { if (h.p && !h.r) h.p.forEach(([l, s], t) => { n[ix(t, l, s)]++; }); });
+    lote.forEach(p => { nuevas[ix(...p)]++; });
+    return lote.map(([t, l, s]) => {
+      const entra = f => {
+        const v = f(t, l, s); let c = 0;
+        for (let a = 1; a <= NIVEL_MAX; a++) for (let b = 1; b <= 5; b++) { const i = ix(t, a, b), w = f(t, a, b); if (n[i] && w >= v - 1e-9) c += w > v + 1e-9 ? n[i] : n[i] - nuevas[i] + ya[i]; }
+        return c < BAHIA;
+      }, r = entra(valor) || t === 4 && entra(escaneos);
+      ya[ix(t, l, s)]++; return r ? 1 : 0;
+    });
+  }
+  const mejorAntes = (a, b) => b[1] - a[1] || b[2] - a[2];
   function comprarCajas(S, n) { n = Math.min(n, Math.floor(S.esc / PRECIO_CAJA)); S.esc -= n * PRECIO_CAJA; S.cajas += n; return n; }
   // Fusiona unas estrellas concretas, p. ej. [3, 3]. Devuelve las estrellas de la pieza nueva
   function fusionarPiezas(S, t, l, est, veces = 1) {
@@ -555,6 +572,7 @@
       }
     }
     if (m.k === "hallazgo" && m.pp) { S.pi += m.pp; x.dev = m.pp; }
+    if (x.pz.length) x.tp = punteras(S, x.pz);
     S.inf.unshift(x); S.inf.length = Math.min(S.inf.length, 30); S.inf.forEach((y, j) => { if (j >= 10) delete y.log; });
     if (!m.au) return;
     const a = m.au, mas = (k, n) => { if (n) a[k] = (a[k] || 0) + n; };
@@ -749,6 +767,6 @@
     }
   }
 
-  raiz.Reglas = { FLOTILLA, MAX_NAVES, HUECOS, RIESGO, unidad, explora, velocidad, libresPara, mejores, flotilla, insigniaDe, batalla, flotaRival, riesgoPrevio, costePartes, pendiente, informe, combatir, retirarse, detener, montarCon, principales, nombrePuesto, enBahia, incorporar, desmontarBahias, fusionMarcada, fusionesPosibles, verFusion, tablaPoder, tieneNave: suelta, SECTORES, MUNDOS, CALIDAD, tanda, fallo, calidad, escanear, transferir, bonusMundo, renombrar, numerar, porValia, NIVEL_MAX, NAVES, MATERIAS, EDIFICIOS, MISIONES, PESOS, nuevo, avanzar, topes, bahia, ocupadas, lista, JUEGO, restablecer, TOPE_MAT, motores, recuento, materiaDe, escombrosDe, rend, piezaDe, escaneoObs, REPARAR, gastoEscudo, escudoActivo, bonusEscudo, colaTaller, efectos, cuantas, estrellas, grupoFusion, fusionar, fusionarTodo, averiadas, repararYa, repararYaTodas, puedeCrear, maxCrear, crear, abrir, TABLA, PIEZAS, DATO, LIGAS, ATAQUES_DIA, PRECIO_CAJA, completar, valor, datos, cuantasHay, totalPiezas, abrirCajas, comprarCajas, fusionarPiezas, fusionAuto, orden, montables, montar, desmontar, mejorFlota, cambiarPieza, precioDesguace, mejorPieza, potenciador, insignia, reparto, ajustarReparto, poder, liga, rivales, previstoAtaque, ataquesHoy, atacar, puedeEscudo, escudo, desguazar, previsto, lanzar, oleada, enemigo, informeOla, salida, BOTIN_OLA, vigilar, riesgoOla, ROBO, fuerza, carga, escaneo, grupo };
+  raiz.Reglas = { FLOTILLA, MAX_NAVES, HUECOS, RIESGO, unidad, explora, velocidad, libresPara, mejores, flotilla, insigniaDe, batalla, flotaRival, riesgoPrevio, costePartes, pendiente, informe, combatir, retirarse, detener, montarCon, principales, nombrePuesto, enBahia, incorporar, desmontarBahias, fusionMarcada, fusionesPosibles, verFusion, tablaPoder, tieneNave: suelta, SECTORES, MUNDOS, CALIDAD, tanda, fallo, calidad, escanear, transferir, bonusMundo, renombrar, numerar, porValia, NIVEL_MAX, NAVES, MATERIAS, EDIFICIOS, MISIONES, PESOS, nuevo, avanzar, topes, bahia, ocupadas, lista, JUEGO, restablecer, TOPE_MAT, motores, recuento, materiaDe, escombrosDe, rend, piezaDe, escaneoObs, REPARAR, gastoEscudo, escudoActivo, bonusEscudo, colaTaller, efectos, cuantas, estrellas, grupoFusion, fusionar, fusionarTodo, averiadas, repararYa, repararYaTodas, puedeCrear, maxCrear, crear, abrir, TABLA, PIEZAS, DATO, LIGAS, ATAQUES_DIA, PRECIO_CAJA, completar, valor, datos, cuantasHay, totalPiezas, abrirCajas, punteras, mejorAntes, comprarCajas, fusionarPiezas, fusionAuto, orden, montables, montar, desmontar, mejorFlota, cambiarPieza, precioDesguace, mejorPieza, potenciador, insignia, reparto, ajustarReparto, poder, liga, rivales, previstoAtaque, ataquesHoy, atacar, puedeEscudo, escudo, desguazar, previsto, lanzar, oleada, enemigo, informeOla, salida, BOTIN_OLA, vigilar, riesgoOla, ROBO, fuerza, carga, escaneo, grupo };
   if (typeof module !== "undefined") module.exports = raiz.Reglas;
 })(typeof window !== "undefined" ? window : globalThis);

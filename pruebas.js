@@ -159,6 +159,17 @@ const inv = (n, l, s, sn) => { const S = R.nuevo(); S.mis = []; S.naves = con(n,
 { const [S1, x] = inv(80, 15, 3, 4); ok(x.pz.length === 80 && x.nv.length === 80 && !x.lost); ok(x.nv.every(y => y[1] <= 4) && x.pz.every(y => y[1] <= 4)); ok.equal(new Set(x.nv.map(y => y[0])).size, 4); ok(R.enBahia(S1, 1).length === 10 && x.dc > 0 && ["carguero", "explorador", "acorazado"].every(k => R.ocupadas(S1, k) <= 100)); ok(S1.naves.filter(h => h.p).every(h => h.p.every(q => q[0] <= 4))); }
 { let a = 0, b = 0; for (let j = 0; j < 100; j++) { const x = inv(100, 5, 3, 5)[1]; a += x.pz.length; b += x.nv.length; } ok(Math.abs(a / 1e4 - 0.6) < 0.03 && Math.abs(b / 1e4 - 0.2) < 0.03, a + " " + b); }
 ok.equal(inv(10, 5, 5, 6), null); ok(inv(10, 6, 1, 6));
+// 🔝: entra entre las 100 mejores de su tipo. Se compara con la cuenta directa de Fusion Fleet
+{ const X = (t, l, s, n) => { S.piezas[t * 75 + (l - 1) * 5 + s - 1] += n; };
+  S = R.nuevo(); S.naves = []; X(0, 5, 3, 99); X(0, 1, 1, 1); ok.deepEqual(R.punteras(S, [[0, 1, 1]]), [1]); X(0, 1, 1, 1); ok.deepEqual(R.punteras(S, [[0, 1, 1]]), [0]); ok.deepEqual(R.punteras(S, [[0, 1, 1], [0, 1, 1]]), [1, 0]);
+  S = flota(100, 5); X(2, 5, 3, 1); ok.deepEqual(R.punteras(S, [[2, 5, 3]]), [0]); X(2, 6, 3, 1); ok.deepEqual(R.punteras(S, [[2, 6, 3]]), [1]); S.naves[0].r = 1; ok.deepEqual(R.punteras(S, [[2, 5, 3]]), [0]); S.naves[1].r = 1; ok.deepEqual(R.punteras(S, [[2, 5, 3]]), [1]);
+  const E = Array.from({ length: 15 }, (_, i) => R.explora({ k: "explorador", l: i + 1, s: 3 })), M = [1, 2, 3, 4, 5].map(s => R.explora({ k: "explorador", l: 1, s }) / E[0]);
+  for (let j = 0; j < 60; j++) {
+    S = flota(j % 3 * 30, 4); S.naves.slice(0, 5).forEach(h => { h.r = 1; }); S.cajas = 1e4; R.abrirCajas(S, [40, 400, 2000][j % 3]); const a = R.abrirCajas(S, 60).sort(R.mejorAntes), tp = R.punteras(S, a), todo = [];
+    S.naves.filter(h => !h.r).forEach(h => h.p.forEach(([l, s], t) => todo.push([t, l, s]))); S.piezas.forEach((n, i) => { for (let q = 0; q < n; q++) todo.push([Math.floor(i / 75), Math.floor(i % 75 / 5) + 1, i % 5 + 1]); });
+    a.forEach((p, i) => { const f = [q => R.valor(...q)].concat(p[0] === 4 ? [q => E[q[1] - 1] * M[q[2] - 1]] : []); ok.equal(tp[i], f.some(g => {
+      const v = g(p), del = todo.filter(q => q[0] === p[0]), c = del.filter(q => g(q) > v + 1e-9).length + del.filter(q => Math.abs(g(q) - v) < 1e-9).length - a.slice(i).filter(q => q[0] === p[0] && Math.abs(g(q) - v) < 1e-9).length; return c < 100; }) ? 1 : 0); });
+  } }
 // Defensa: las automáticas que llegan a tiempo se pausan, defienden y reanudan justo donde estaban; las manuales y las lejanas siguen
 { let pausas = 0, lejos = 0;
   for (let j = 0; j < 400; j++) {
