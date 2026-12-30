@@ -220,6 +220,7 @@ for (const r of [10, 4]) { S = flota(100, 9); S.escudoOn = false; S.naves.slice(
 for (let j = 0; j < 100; j++) { S = flota(100, 8); S.escudoOn = false; const a = R.oleada(S); a.rv.fill(1); const r = R.informeOla(S).r; R.avanzar(S, a.t1 + 5 - S.t + 1e-9); ok.equal(S.ola.u.win, r < 3); ok(r !== 0 || !S.ola.u.av); }
 // Cada misión admite solo su tipo de nave, y no hay límite de misiones a la vez
 S = flota(100, 8); S.naves.push(...con(1, "carguero", 8, 3)); ok.equal(R.lanzar(S, "asedio", 1, [{ s: [2000], f: 0 }]), null);
+for (const k of ["exploracion", "combate", "hallazgo"]) for (const n of [1, 9, 10]) { const Z = flota(n, 9); Z.pi = 1000; Z.mis = []; ok.equal(!!R.lanzar(Z, k, 1, R.mejores(Z, k, 1)), n === 10); }   // misiones de cazas: 10 naves como mínimo
 { const Z = flota(1, 1); for (let l = 1; l <= 15; l++) for (let s = 1; s <= 5; s++) { Z.naves = con(1, "acorazado", l, s); Z.mis = []; for (let sn = 1; sn <= 15; sn++) ok.equal(R.mejores(Z, "asedio", sn).length, sn <= l ? 1 : 0); } }   // el acorazado llega al sector de su nivel
  ok.equal(R.lanzar(S, "combate", 1, [{ s: S.naves.slice(-10).map(h => h.i), f: 0 }]), null);
 for (let j = 0; j < 10; j++) ok(R.lanzar(S, "combate", 1, R.flotilla(S, "combate", 1, []))); ok.equal(S.mis.length, 10);
