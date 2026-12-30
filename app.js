@@ -242,15 +242,21 @@ ${porTipo(x => {
     if (recursos.h !== h) r.innerHTML = recursos.h = h; if (a) { const y = almacen(); if (almacen.h !== y) a.innerHTML = almacen.h = y; }
   }
   // Avisa a la escena de las misiones que salen y vuelven y de los cazas que regresan de una batalla. Tras una ausencia no se repasa lo ocurrido
-  const cieloAnt = { S: null, t: 0, mis: new Map(), d: null };
+  // Las misiones que acudieron a defender el planeta vuelven a salir juntas, como una sola flota: durante 4 segundos se reúnen las que se reanudan y las que se relanzan
+  const cieloAnt = { S: null, t: 0, mis: new Map(), d: null, def: new Set(), junta: null };
+  const vuelan = m => m.ids.length - (m.lost || []).length;
   function vigilarCielo() {
-    const c = cieloAnt, n = Date.now(), al = c.S === S && n - c.t < 5000, mis = new Map(S.mis.map(m => [m.i, m])), d = S.dfs[0];
+    const c = cieloAnt, n = Date.now(), al = c.S === S && n - c.t < 5000, mis = new Map(S.mis.map(m => [m.i, m])), d = S.dfs[0], def = new Set(S.mis.filter(m => m.def).map(m => m.i)); let J = al ? c.junta : null;
     if (al) {
-      c.mis.forEach((m, i) => { if (!mis.has(i)) Escena.trafico(m.k, m.ids.length - (m.lost || []).length, true); });
-      if (d && d !== c.d && !d.on && d.win) Escena.trafico("combate", d.n - d.av, true);
-      mis.forEach((m, i) => { if (!c.mis.has(i)) Escena.trafico(m.k, m.ids.length, false); });
+      const suma = {}, pasan = (k, q, v) => { const x = suma[k + v] = suma[k + v] || { k, v, n: 0 }; x.n += q; };   // las del mismo tipo que coinciden van juntas
+      const gana = d && d !== c.d && !d.on && d.win; if (c.def.size && !def.size) J = { fin: n + 4000, def: c.def, mis: new Set(c.def), gana };
+      if (gana) pasan("combate", d.n - d.av, true);
+      c.mis.forEach((m, i) => { if (mis.has(i)) return; if (!J || !J.def.has(i)) pasan(m.k, vuelan(m), true); else if (!J.gana) pasan("combate", vuelan(m), true); });   // tras una victoria ya han bajado con los demás defensores
+      mis.forEach((m, i) => { if (c.mis.has(i)) return; if (J && m.au && R.MISIONES[m.k].nave === "caza") J.mis.add(i); else pasan(m.k, m.ids.length, false); });
+      if (J && n >= J.fin) { const ms = [...J.mis].map(i => mis.get(i)).filter(Boolean), k = ms.length && ms.every(m => m.k === ms[0].k) ? ms[0].k : "combate"; pasan(k, ms.reduce((a, m) => a + vuelan(m), 0), false); J = null; }
+      Object.values(suma).sort((x, y) => y.v - x.v).forEach(x => Escena.trafico(x.k, x.n, x.v));   // primero, las que aterrizan
     }
-    Object.assign(c, { S, t: n, mis, d });
+    Object.assign(c, { S, t: n, mis, d, def, junta: J });
   }
   // Flota enemiga a punto de llegar, para verla en el cielo. Al empezar la batalla, la escena termina sola
   function cerca() {
