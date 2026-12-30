@@ -14,12 +14,32 @@
   };
   // Vegetación: el suelo reverdece y brotan plantas según el nivel medio de los edificios (0-15)
   const mezcla = (a, b, q) => "#" + [1, 3, 5].map(i => { const x = parseInt(a.slice(i, i + 2), 16), y = parseInt(b.slice(i, i + 2), 16); return Math.round(x + (y - x) * q).toString(16).padStart(2, "0"); }).join("");
+  /* Estaciones según la fecha del dispositivo: invierno desde diciembre, primavera desde marzo, verano desde junio y otoño desde septiembre.
+     u va de 0 a 4 a lo largo del año (0: 1 de diciembre; cada unidad, una estación). Cada rasgo sigue su propia curva de puntos [u, valor], y así
+     los cambios duran unas tres semanas, repartidas a ambos lados del cambio de estación; el otoño avanza más despacio */
+  const lim = x => Math.max(0, Math.min(1, x));
+  const CURVAS = {
+    nieve: [[0, 0.5], [0.12, 1], [0.88, 1], [1.12, 0], [3.88, 0], [4, 0.5]], hielo: [[0, 0.5], [0.1, 1], [0.85, 1], [1.1, 0], [3.9, 0], [4, 0.5]],
+    hojas: [[0, 0], [0.95, 0], [1.25, 1], [3.35, 1], [3.92, 0], [4, 0]], brote: [[0, 0], [0.9, 0], [1.1, 1], [1.6, 0.8], [2.1, 0], [4, 0]],
+    flores: [[0, 0], [1, 0], [1.25, 1], [1.85, 1], [2.15, 0.35], [2.95, 0.3], [3.3, 0], [4, 0]], almendro: [[0, 0], [1.05, 0], [1.2, 1], [1.45, 1], [1.6, 0], [4, 0]],
+    seco: [[0, 0], [1.9, 0], [2.2, 1], [2.9, 1], [3.3, 0.3], [3.9, 0], [4, 0]], otono: [[0, 1], [0.9, 1], [1.15, 0], [2.9, 0], [3.4, 1], [4, 1]]
+  };
+  let est = { id: "" };
+  function estacion(ms = Date.now()) {
+    const d = new Date(ms), a = d.getFullYear(), m = d.getMonth(), id = a + "-" + m + "-" + d.getDate(); if (est.id === id) return est;
+    const k = Math.floor(((m + 1) % 12) / 3), ini = new Date(a, m - (m + 1) % 3, 1), fin = new Date(ini.getFullYear(), ini.getMonth() + 3, 1), u = k + (new Date(a, m, d.getDate()) - ini) / (fin - ini);
+    est = { id, u, nombre: ["invierno", "primavera", "verano", "otoño"][k] };
+    for (const c in CURVAS) { const l = CURVAS[c], i = l.findIndex((p, j) => u < l[j + 1][0]), [u0, v0] = l[i], [u1, v1] = l[i + 1]; est[c] = v0 + (v1 - v0) * (u - u0) / (u1 - u0); }
+    return est;
+  }
+  const nevado = (n, d) => n > 0.02 ? `<path d="${d}" fill="#f3f7fd" opacity="${lim(n * 1.4 - 0.1).toFixed(2)}"/>` : "";
   const PLANTA = {
     mata: c => `<path d="M0 0q-3 -10 -11 -15q3 8 5 15zM0 0q-1 -14 1 -22q5 11 4 22zM4 0q1 -9 9 -14q-1 8 -4 14z" fill="${c}"/>`,
     flor: (c, p) => `<path d="M-6 0q-1 -8 -3 -13M0 0v-18M6 0q1 -7 4 -11" stroke="${c}" stroke-width="2.5" fill="none"/><circle cx="-9" cy="-14" r="4" fill="${p}"/><circle cy="-20" r="5" fill="${p}"/><circle cx="10" cy="-12" r="4" fill="${p}"/><circle cy="-20" r="1.8" fill="#fff1e8"/>`,
-    arbusto: c => `<path d="M-22 0a12 12 0 0 1 4 -17a14 14 0 0 1 26 -4a12 12 0 0 1 14 21z" fill="${c}"/><path d="M4 0q10 -10 5 -21a12 12 0 0 1 13 21z" fill="#173f3a" opacity=".3"/>`,
-    arbol: c => `<path d="M-3 0l1 -30h5l1 30z" fill="#5b2740"/><circle cx="-9" cy="-36" r="14" fill="${c}"/><circle cx="10" cy="-38" r="14" fill="${c}"/><circle cy="-50" r="16" fill="${c}"/><path d="M6 -65a16 16 0 0 1 10 14a14 14 0 0 1 -6 27q-6 1 -8 -3q14 -14 4 -38z" fill="#173f3a" opacity=".3"/>`,
-    pino: c => `<path d="M-3 0v-14h6v14z" fill="#5b2740"/><path d="M0 -78l13 26h-7l12 20h-8l12 20h-44l12 -20h-8l12 -20h-7z" fill="${c}"/><path d="M0 -78l13 26h-7l12 20h-8l12 20h-22z" fill="#173f3a" opacity=".3"/>`
+    arbusto: (c, p, h, n) => `<path d="M-22 0a12 12 0 0 1 4 -17a14 14 0 0 1 26 -4a12 12 0 0 1 14 21z" fill="${c}"/><path d="M4 0q10 -10 5 -21a12 12 0 0 1 13 21z" fill="#173f3a" opacity=".3"/>` + nevado(n, "M-20 -14a14 14 0 0 1 7 -7a14 14 0 0 1 21 0a12 12 0 0 1 14 9q-7 4 -13 0t-14 2t-15 -4z"),
+    // h: hojas que le quedan (0-1). Sin ellas se ven las ramas
+    arbol: (c, p, h, n) => `<path d="M-3 0l1 -30h5l1 30z" fill="#5b2740"/>` + (h < 0.9 ? `<path d="M0 -27l-12 -21M1 -29l11 -20M-7 -39l-10 -3M7 -40l10 -2M0 -29l1 -29M1 -46l-6 -9M1 -47l7 -8" stroke="#5b2740" stroke-width="3" stroke-linecap="round" fill="none"/>` + nevado(n, "M-19 -44l9 1l-3 -6l3 -1l5 8l-3 1zM18 -44l-9 1l4 -7l-3 -1l-6 9l4 1zM-2 -48l2 -12h2l1 12z") : "") + (h > 0.03 ? `<g transform="translate(0 -40) scale(${h.toFixed(2)}) translate(0 40)"><circle cx="-9" cy="-36" r="14" fill="${c}"/><circle cx="10" cy="-38" r="14" fill="${c}"/><circle cy="-50" r="16" fill="${c}"/><path d="M6 -65a16 16 0 0 1 10 14a14 14 0 0 1 -6 27q-6 1 -8 -3q14 -14 4 -38z" fill="#173f3a" opacity=".3"/></g>` : ""),
+    pino: (c, p, h, n) => `<path d="M-3 0v-14h6v14z" fill="#5b2740"/><path d="M0 -78l13 26h-7l12 20h-8l12 20h-44l12 -20h-8l12 -20h-7z" fill="${c}"/><path d="M0 -78l13 26h-7l12 20h-8l12 20h-22z" fill="#173f3a" opacity=".3"/>` + nevado(n, "M0 -79l9 18q-4.5 4 -9 0t-9 0zM-11 -38l7 -13h8l7 13q-5.5 4 -11 0t-11 0zM-16 -18l8 -13h16l8 13q-8 5 -16 0t-16 0z")
   };
   // Zonas de los edificios y sus rótulos, que quedan libres
   const LIBRE = [[24, 160, 420, 436], [228, 412, 395, 416], [452, 628, 420, 446], [14, 222, 500, 572], [262, 392, 500, 582], [452, 608, 500, 572]];
@@ -33,7 +53,52 @@
     }
     return r.sort((a, b) => a.y - b.y);
   })();
-  const jardin = L => JARDIN.filter(p => p.n <= L).map(p => { const e = (p.e * Math.min(1, 0.45 + (L - p.n) * 0.2)).toFixed(2); return `<g transform="translate(${p.x} ${p.y}) scale(${e})">${PLANTA[p.k](p.c, p.p)}</g>`; }).join("");
+  // Estanque: centro y radios. Lo que crecía encima o lo taparía se aparta; el resto del jardín no se mueve
+  const AGUA = { x: 412, y: 453, rx: 58, ry: 16 }, enAgua = (x, y, m = 0) => Math.hypot((x - AGUA.x) / (AGUA.rx + 12 + m), (y - AGUA.y) / (AGUA.ry + 7)) < 1;
+  const HUERTO = JARDIN.filter(p => !enAgua(p.x, p.y, 6) && !((p.k === "arbol" || p.k === "pino" || p.k === "arbusto") && Math.abs(p.x - AGUA.x) < AGUA.rx + 16 && p.y > AGUA.y && p.y < AGUA.y + 62)).map((p, i) => ({ ...p, t: (i * 0.618034) % 1 }));   // t: turno de cada planta, para que no cambien todas a la vez
+  const OCRES = ["#d98a35", "#b8552f", "#cfa53f", "#96542f"];
+  // Color de una planta: brote claro en primavera, seca al fondo en verano y ocre en otoño, cada una a su turno
+  function follaje(p, E) {
+    let c = mezcla(p.c, "#93d164", 0.38 * E.brote); c = mezcla(c, "#cdb45c", E.seco * 0.75 * lim(1 - (p.y - 384) / 150));
+    const o = lim(E.otono * 1.6 - p.t * 0.6); if (o) c = mezcla(c, OCRES[Math.floor(p.t * 97) % 4], o * (p.k === "pino" ? 0.1 : 0.88));
+    if (p.k === "mata") c = mezcla(c, "#a3906f", 0.6 * E.nieve);
+    if (p.k === "arbol" && p.t < 0.4) c = mezcla(c, "#f6bcd3", 0.9 * E.almendro);
+    return c;
+  }
+  function jardin(L, E) {
+    return HUERTO.filter(p => p.n <= L && !(p.k === "flor" && p.t > E.flores * 3) && !(p.k === "mata" && p.t < E.nieve * 0.6)).map(p => {
+      const e = (p.e * Math.min(1, 0.45 + (L - p.n) * 0.2)).toFixed(2), n = lim(E.nieve * 1.5 - p.t * 0.5);
+      return `<g transform="translate(${p.x} ${p.y}) scale(${e})">${PLANTA[p.k](follaje(p, E), p.p, lim(E.hojas * 1.7 - p.t * 0.7), n)}</g>`;
+    }).join("");
+  }
+  // Praderas de flores diminutas en primavera: cientos, en un solo trazo por color
+  const PRADERA = (() => { let z = 21; const az = () => (z = (z * 16807) % 2147483647) / 2147483647, r = []; while (r.length < 1100) { const x = -590 + az() * 1820, y = 372 + az() * 214; if (!enAgua(x, y) && !LIBRE.some(([a, b, c, d]) => x > a && x < b && y > c && y < d)) r.push([Math.round(x), Math.round(y)]); } return r; })();
+  const pradera = (L, E) => { const v = lim((E.flores - 0.35) / 0.65), n = v * lim((L - 3) / 9) * PRADERA.length; return n < 1 ? "" : `<g stroke-linecap="round" fill="none">${PETALOS.concat("#ffffff").map((c, k) => `<path stroke="${c}" stroke-width="${[3.6, 3, 4, 3.4, 3.2][k]}" d="${PRADERA.map(([x, y], i) => i % 5 === k && i < n ? `M${x} ${y}h0` : "").join("")}"/>`).join("")}</g>`; };
+  /* Estanque: el agua llega con los primeros niveles, baja algo en verano, se hiela en invierno y, al deshelarse, quedan placas flotando. En otoño lleva hojas */
+  const charca = (k, dy = 0) => { const { x, y, rx, ry } = AGUA, a = rx * k, b = ry * k, Y = y + dy; return `M${(x - a).toFixed(1)} ${Y.toFixed(1)}c${(a * 0.02).toFixed(1)} ${(-b * 0.95).toFixed(1)} ${(a * 0.45).toFixed(1)} ${(-b * 1.15).toFixed(1)} ${(a * 0.9).toFixed(1)} ${(-b * 0.95).toFixed(1)}s${(a * 1.12).toFixed(1)} ${(b * 0.1).toFixed(1)} ${(a * 1.1).toFixed(1)} ${(b * 1.05).toFixed(1)}s${(-a * 0.5).toFixed(1)} ${(b * 0.95).toFixed(1)} ${(-a * 1.05).toFixed(1)} ${(b * 0.9).toFixed(1)}s${(-a * 0.96).toFixed(1)} ${(-b * 0.25).toFixed(1)} ${(-a * 0.95).toFixed(1)} ${(-b).toFixed(1)}z`; };
+  const PLACAS = [[-36, 0, 13], [-14, -7, 14], [-10, 6, 13], [12, -1, 14], [34, -5, 12], [32, 7, 12]];
+  function estanque(L, E, tierra) {
+    const { x, y } = AGUA, lleno = lim((L - 1.5) / 4) * (1 - 0.13 * E.seco), hielo = E.hielo, orilla = mezcla(mezcla(tierra, "#7a5237", 0.45), "#e9eff8", 0.9 * E.nieve);
+    let r = `<path d="${charca(1.12, 1)}" fill="${orilla}"/>`; if (lleno < 0.15) return r;
+    r += `<path d="${charca(lleno, 1 - lleno)}" fill="#3f8fb8"/><path d="${charca(lleno * 0.8, 2)}" fill="#67b4d3" opacity=".55"/>`;
+    if (hielo < 1) r += `<path d="M${x - 30} ${y - 5}h16M${x + 8} ${y - 8}h20M${x - 8} ${y + 5}h24" stroke="#e4f6ff" stroke-width="1.8" stroke-linecap="round" opacity=".75"/>`;
+    if (hielo > 0 && hielo < 1) r += PLACAS.map(([a, b, w], i) => `<path transform="translate(${x + a * lleno} ${y + b * lleno}) scale(${(lleno * lim(hielo * 1.5 - i * 0.07)).toFixed(2)})" d="M${-w} 0l${w * 0.5} -5h${w}l${w * 0.6} 4l${-w * 0.5} 6h${-w * 1.1}z" fill="#eaf4fb"/>`).join("");
+    if (hielo > 0.6) r += `<g opacity="${lim((hielo - 0.6) / 0.4).toFixed(2)}"><path d="${charca(lleno, 1 - lleno)}" fill="#a8d0e8"/><path d="M${x - 40} ${y + 1}l18 -7M${x - 32} ${y + 4}l24 -9M${x + 16} ${y + 7}l22 -9" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" opacity=".85"/><path d="M${x - 4} ${y - 11}l5 7l-7 6l4 9M${x + 1} ${y - 4}l14 -2l8 4" stroke="#7fb0d0" stroke-width="1.3" fill="none"/></g>`;
+    const caen = lim((E.otono - 0.35) / 0.4) * lim(1 - hielo * 2.5); if (caen) r += `<g opacity="${caen.toFixed(2)}">${[[-34, -2], [-20, 6], [-6, -8], [10, 7], [22, -5], [38, 3], [2, 1]].map(([a, b], i) => `<ellipse cx="${x + a}" cy="${y + b}" rx="3.2" ry="1.7" transform="rotate(${i * 50} ${x + a} ${y + b})" fill="${OCRES[i % 4]}"/>`).join("")}</g>`;
+    // Juncos en la orilla
+    const j = mezcla(mezcla("#4f9a5b", "#c9a24a", Math.max(E.otono, 0.6 * E.seco)), "#8d7a5e", 0.5 * E.nieve); if (L > 4) r += [[-60, 4], [-52, 10], [55, 9], [62, 2]].map(([a, b]) => `<path d="M${x + a} ${y + b}q-1 -12 -4 -19M${x + a + 3} ${y + b}v-24M${x + a + 6} ${y + b}q1 -10 5 -16" stroke="${j}" stroke-width="2" fill="none"/><path d="M${x + a + 3} ${y + b - 25}v7" stroke="#7a4a2c" stroke-width="3.6" stroke-linecap="round"/>`).join("");
+    return r;
+  }
+  // Nieve en los tejados. En la esfera del escudo no cuaja
+  const alero = (x, y, w) => { const p = (w + 4) / 4; return `M${x - 2} ${y + 2}q0 -8 8 -8h${w - 12}q8 0 8 8${`q${-p / 2} 6 ${-p} 0`.repeat(4)}z`; }, casquete = (x, y, r) => `M${x - r * 0.78} ${(y - r * 0.68).toFixed(1)}A${r + 1.5} ${r + 1.5} 0 0 1 ${x + r * 0.78} ${(y - r * 0.68).toFixed(1)}q${-r * 0.39} ${-r * 0.22} ${-r * 0.78} ${-r * 0.06}t${-r * 0.78} ${r * 0.06}z`;
+  const TEJADOS = {
+    mando: l => { const f = fase(l), h = 78 + f * 20; return alero(-26, -h - 24, 52) + alero(-54, -36, 34) + alero(20, -36, 34) + (f ? alero(-78, -24, 24) : "") + (f > 1 ? alero(52, -52, 26) : ""); },
+    astillero: l => Array.from({ length: Math.min(fase(l), 2) + 1 }, (_, i) => casquete(-59 + i * 60, -34, 29)).join(""),
+    planta: () => alero(-66, -44, 100) + casquete(59, -40, 19),
+    taller: l => [-56, -28, 0].map(x => `M${x - 2} -48l30 -21v8l-20 13q-5 4 -10 0z`).join("") + (fase(l) ? alero(30, -38, 32) : ""),
+    observatorio: () => "M-35 -45A39.5 39.5 0 0 1 -5 -69.5q-5 9 -14 10t-16 14.5zM21 -63A39.5 39.5 0 0 1 34 -50q-9 0 -13 -13z"
+  };
+  const tejado = (k, l, E) => { const d = E.nieve > 0.05 && TEJADOS[k] && TEJADOS[k](l); return d ? `<path d="${d}" fill="#f3f7fd" opacity="${lim(E.nieve * 1.5 - 0.15).toFixed(2)}"/>` : ""; };
   const POS = { escudo: [92, 392], mando: [320, 372], planta: [540, 402], astillero: [118, 526], taller: [530, 526], observatorio: [326, 536] };
   const CORTO = { mando: "Mando", astillero: "Astillero", planta: "Planta", taller: "Taller", escudo: "Escudo", observatorio: "Observ." };
 
@@ -342,30 +407,40 @@ ${sol}<g data-astro="gigante" ${orbita("gigante", h)}><g transform="rotate(-16)"
     rayo = t + (30 + Math.random() * 90) * 1000; if (!document.hidden) caeRayo();
   }
 
+  // Relieve, del fondo al primer plano
+  const LADERAS = ["M-600 300q300 -60 600 -10q60 -70 120 -30t110 -10q70 -60 140 0t130 -14t140 30q300 20 600 0v200h-1840z", "M-600 340q400 -40 640 -8q80 -46 160 -6t190 -4t250 4q300 -10 600 10v300h-1840z", "M-600 392q500 -44 900 -26t940 20v300h-1840z", "M-600 470q600 -34 1000 -14t840 10v500h-1840z"];
+  const nieva = (A, k) => lim(A.nieve * 1.6 - 0.2 * k);
+  // Nieve de las cumbres: baja y sube con la estación
+  const cumbres = A => {
+    const n = lim(A.nieve * 1.15); if (!n) return ""; const y = 205 + 165 * n, d = [9, -13, 16, -8, 12, -17, 7, -11];   // borde irregular, con lenguas de nieve
+    return `<clipPath id="sierra"><path d="${LADERAS[0]}"/></clipPath><g clip-path="url(#sierra)"><path d="M-600 100H1240V${y.toFixed(1)}${Array.from({ length: 40 }, (_, k) => `q-${10 + k % 3 * 4} ${d[k % 8] * 2} -46 ${k % 2 ? 6 : -6}`).join("")}z" fill="#f6f9fe"/></g>`;
+  };
+
   const horaLocal = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600 + d.getMilliseconds() / 3.6e6; };
-  function planeta(S, on, h = horaLocal()) {
-    dibujada = { S, on, d: eclipse(h).d, w: clima().cubre };
+  function planeta(S, on, h = horaLocal(), dia = Date.now()) {
+    const A = estacion(dia); dibujada = { S, on, d: eclipse(h).d, w: clima().cubre };
     const b = k => {
       const [x, y] = POS[k], ast = !Reglas.EDIFICIOS[k], nv = ast ? [1, 3, 6, 10][Math.min(3, Math.floor(S.naves.length / 40))] : Reglas.piezaDe(S, k)[0], t = ast ? CORTO[k] : `${CORTO[k]}${nv ? " N" + nv : ""}`, w = t.length * 12.5 + 22;
-      return `<g role="button" tabindex="0" data-a="edificio" data-v="${k}" aria-label="${ast ? { mando: "Puesto de mando", astillero: "Astillero" }[k] : `${Reglas.EDIFICIOS[k].n}, ${Reglas.PIEZAS[Reglas.EDIFICIOS[k].t].toLowerCase()} de nivel ${Reglas.piezaDe(S, k)[0]}`}" transform="translate(${x} ${y})"><rect x="-90" y="-120" width="180" height="160" fill="transparent"/>${tinte(E[k](nv, on), h, true)}<rect class="et" x="${-w / 2}" y="8" width="${w}" height="32" rx="8"/><text y="32">${t}</text></g>`;
+      return `<g role="button" tabindex="0" data-a="edificio" data-v="${k}" aria-label="${ast ? { mando: "Puesto de mando", astillero: "Astillero" }[k] : `${Reglas.EDIFICIOS[k].n}, ${Reglas.PIEZAS[Reglas.EDIFICIOS[k].t].toLowerCase()} de nivel ${Reglas.piezaDe(S, k)[0]}`}" transform="translate(${x} ${y})"><rect x="-90" y="-120" width="180" height="160" fill="transparent"/>${tinte(E[k](nv, on) + tejado(k, nv, A), h, true)}<rect class="et" x="${-w / 2}" y="8" width="${w}" height="32" rx="8"/><text y="32">${t}</text></g>`;
     };
     const eds = Object.keys(Reglas.EDIFICIOS), L = eds.reduce((a, k) => a + Reglas.piezaDe(S, k)[0], 0) / eds.length, q = L / 15, suelo = (a, m, v) => q < 0.5 ? mezcla(a, m, 2 * q) : mezcla(m, v, 2 * q - 1);   // tierra roja, ocre y verde
+    // El verde del suelo cambia con la estación; la nieve cuaja antes, y se va después, cuanto más arriba
+    const suelos = [["#d9705f", "#d9935a", "#b5b064"], ["#b9505a", "#b98549", "#7fa455"], ["#a14054", "#93803f", "#569350"], ["#873450", "#75703c", "#3a7f4d"]].map((c, k) => {
+      let v = mezcla(c[2], "#8fce5f", 0.3 * A.brote); v = mezcla(v, "#d2b25c", A.seco * [0.6, 0.5, 0.2, 0.05][k]); v = mezcla(v, "#a8743c", A.otono * [0.5, 0.5, 0.45, 0.4][k]);
+      return mezcla(suelo(c[0], c[1], v), ["#f6f9fe", "#dde6f3", "#e8eef8", "#f1f5fc"][k], 0.93 * nieva(A, k) * (k ? 1 : 0.25));
+    });
     const [arriba, abajo] = aire(L, h), techo = mezcla(arriba, abajo, 0.5 * (1 - q)), mo = momento(h), brillan = mo.ast * (0.45 + 0.55 * q), tapa = Math.max(0, 1 - 1.3 * clima().g), cima = mezcla(ESPACIO, mezcla(techo, "#141824", 0.35), 0.9 * clima().g);
     document.documentElement.style.setProperty("--cima", cima);   // lo más alto del cielo: el fondo del modo observador y la franja de la hora lo siguen
     return `<svg viewBox="0 0 640 590" aria-label="Tu planeta">
 <defs><linearGradient id="espacio" x2="0" y1="1" y2="0">${[[0, 0], [0.25, 0.22], [0.5, 0.58], [0.75, 0.88], [1, 1]].map(([o, k]) => `<stop offset="${o}" stop-color="${mezcla(techo, cima, k)}"/>`).join("")}</linearGradient><linearGradient id="altas" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="-600"><stop stop-color="#fff1e8" stop-opacity="${brillan.toFixed(2)}"/><stop offset=".35" stop-color="#fff1e8" stop-opacity="${Math.max(0.12 * tapa, brillan).toFixed(2)}"/><stop offset="1" stop-color="#fff1e8" stop-opacity="${(0.95 * tapa).toFixed(2)}"/></linearGradient><linearGradient id="cielo" x2="0" y2="1"><stop stop-color="${aire(L, h)[0]}"/><stop offset="1" stop-color="${aire(L, h)[1]}"/></linearGradient><linearGradient id="gig" x2="1" y2="1"><stop stop-color="#ffe3c4"/><stop offset="1" stop-color="#e8776d"/></linearGradient></defs>
 ${cielo(L, h, cima)}
 <g data-vuelos pointer-events="none"></g><g data-idas pointer-events="none"></g><g data-asalto pointer-events="none"></g>
-${tinte(`<path d="M-600 300q300 -60 600 -10q60 -70 120 -30t110 -10q70 -60 140 0t130 -14t140 30q300 20 600 0v200h-1840z" fill="${suelo("#d9705f", "#d9935a", "#b5b064")}"/>
-<path d="M-600 340q400 -40 640 -8q80 -46 160 -6t190 -4t250 4q300 -10 600 10v300h-1840z" fill="${suelo("#b9505a", "#b98549", "#7fa455")}"/>
-<path d="M-600 392q500 -44 900 -26t940 20v300h-1840z" fill="${suelo("#a14054", "#93803f", "#569350")}"/>
-<path d="M-600 470q600 -34 1000 -14t840 10v500h-1840z" fill="${suelo("#873450", "#75703c", "#3a7f4d")}"/>
-<g opacity="${(1 - q).toFixed(2)}"><ellipse cx="600" cy="462" rx="30" ry="8" fill="#6c2b3e"/><ellipse cx="22" cy="560" rx="40" ry="10" fill="#6c2b3e"/></g>
-<g pointer-events="none">${jardin(L)}</g>`, h)}
+${tinte(LADERAS.map((d, k) => `<path d="${d}" fill="${suelos[k]}"/>${k ? "" : cumbres(A)}`).join("") + `<g opacity="${((1 - q) * (1 - 0.8 * A.nieve)).toFixed(2)}"><ellipse cx="600" cy="462" rx="30" ry="8" fill="#6c2b3e"/><ellipse cx="22" cy="560" rx="40" ry="10" fill="#6c2b3e"/></g>
+<g pointer-events="none">${pradera(L, A)}${estanque(L, A, suelos[2])}${jardin(L, A)}</g>`, h)}
 ${["escudo", "mando", "planta", "observatorio", "astillero", "taller"].map(b).join("")}
 ${on ? `<path d="M-40 480A360 330 0 0 1 680 480" fill="#74e3d0" opacity=".1"/><path d="M-40 480A360 330 0 0 1 680 480" fill="none" stroke="#74e3d0" stroke-width="4" opacity=".8" pointer-events="none"/>` : ""}
 </svg>`.replace('fill="#74e3d0" opacity=".1"/>', 'fill="#74e3d0" opacity=".1" pointer-events="none"/>') + `<div class="lluvia" aria-hidden="true" style="${estiloLluvia(clima())}" ${clima().agua ? "" : "hidden"}><i></i><i></i><i></i></div>`;
   }
 
-  window.Escena = { planeta, fase, girar, eclipse, estrellaFugaz, clima, lluviaDe, caeRayo, posicion, volar, despegar, trayecto, silueta, asediar, encuentro, ASALTO, trafico, sitioIda, IDAS };
+  window.Escena = { planeta, fase, girar, eclipse, estacion, estrellaFugaz, clima, lluviaDe, caeRayo, posicion, volar, despegar, trayecto, silueta, asediar, encuentro, ASALTO, trafico, sitioIda, IDAS };
 })();
