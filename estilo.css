@@ -1,6 +1,7 @@
 :root{color-scheme:dark;--bg:#21131f;--pan:#33202f;--pan2:#452c3e;--ink:#fff1e8;--mu:#d3b3b6;--sol:#ff9b73;--luz:#ffd3ad;--esc:#74e3d0;--mal:#ff8d92;--sobre:#2b1018;--est:#ff9b73;--pista:#5e4055;box-sizing:border-box}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
+html,body{height:100%}html{-webkit-text-size-adjust:100%}
+*{touch-action:pan-x pan-y}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Saira,"Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
 header,main{max-width:1000px;margin:auto;padding-inline:max(16px,env(safe-area-inset-left))}
 header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 14px;padding-top:calc(10px + env(safe-area-inset-top))}
@@ -10,7 +11,7 @@ h3{font-size:18px;line-height:1.25;margin:0}
 p{margin:4px 0 12px;max-width:68ch}
 small,.mu{color:var(--mu);font-size:14px}
 header label{font-size:14px;color:var(--mu)}
-select,button{font:inherit;color:inherit;border-radius:8px;min-height:44px;touch-action:manipulation}
+select,button{font:inherit;color:inherit;border-radius:8px;min-height:44px}
 select{font-size:16px;background:var(--pan2);border:0;padding:0 8px;color:var(--ink)}
 button{border:0;background:var(--pan2);padding:8px 14px;font-weight:600;cursor:pointer}
 button.p{background:var(--sol);color:var(--sobre)}
@@ -134,7 +135,7 @@ textarea{font:13px/1.4 monospace;width:100%;border:0;border-radius:8px;padding:8
 #alerta.calma{background:var(--esc);color:#0d2b28}
 
 #salir{position:fixed;top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));z-index:21;background:#21131fcc;color:#fff1e8;opacity:0;pointer-events:none;transition:opacity .3s}#salir.on,#salir:focus-visible{opacity:1;pointer-events:auto}
-.mirar{overflow:hidden}.mirar,.mirar .escena{background:#060512}.mirar .et,.mirar .escena text{visibility:hidden}.mirar header,.mirar nav,.mirar #aviso,.mirar main>:not(.escena){display:none}.mirar main{padding:0}.mirar,.mirar *{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.mirar{overflow:hidden}.mirar,.mirar .escena{background:#060512}.mirar .et,.mirar .escena text{visibility:hidden}.mirar header,.mirar nav,.mirar #aviso,.mirar main>:not(.escena){display:none}.mirar main{padding:0}.mirar,.mirar *{touch-action:pan-x pan-y;-webkit-user-select:none;user-select:none}
 .mirar .escena{position:fixed;inset:0;z-index:20;margin:0;display:flex;align-items:flex-end}.mirar .escena svg{max-height:100%}
 .diario{text-align:left;padding-left:0}
 .tipo{margin:20px 0 8px}

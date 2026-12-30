@@ -421,6 +421,9 @@ ${porTipo(x => {
     document.addEventListener("keydown", e => { if (e.key === "Escape" && mirando() && !$("#dlg").open) mirar(false); });
     document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) mirar(false); });
     document.addEventListener("visibilitychange", () => { if (mirando()) velar(); });
+    // Sin zoom accidental: ni pellizcando ni con dos toques (touch-action en estilo.css). Safari necesita además estos dos avisos
+    document.addEventListener("gesturestart", e => e.preventDefault());
+    document.addEventListener("touchmove", e => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
     document.addEventListener("click", actuar);
     document.addEventListener("change", e => { const x = e.target.dataset; if (e.target.id === "sector" && V.L) { V.L.sn = +e.target.value; pintar(); guardar(); return; } if (x.ins !== undefined) { V.L.fl[+x.ins].f = +e.target.value; pintar(); return; } if (x.mt !== undefined) { V.mt[+x.mt] = e.target.value; pintar(); return; } if (x.nom !== undefined) { R.nombrePuesto(S, +x.nom, e.target.value); pintar(); guardar(); return; } if (!x.caza || !e.target.value) return; const [l, s] = e.target.value.split("-").map(Number); R.cambiarPieza(S, +x.caza, +x.t, l, s); const h = S.naves.find(n => n.i === +x.caza); if (h) verCaza(h); pintar(); guardar(); });
     document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches("g[data-a]")) { e.preventDefault(); actuar(e); } });
