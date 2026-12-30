@@ -98,14 +98,22 @@ ${fijo(`<div class="ops">${btn("combatir", m.i, "Combatir ⚔️", { p: 1 })}${b
   const PLURAL = ["propulsores", "motores", "chasis", "alas", "electrónicas"], piezasDe = k => PLURAL[R.EDIFICIOS[k].t];
   const mejora = k => { const [l, s] = R.piezaDe(S, k); return l ? `Tus ${R.JUEGO} mejores ${piezasDe(k)} llegan a N${l} ${s}★.` : `Reúne ${R.JUEGO} ${piezasDe(k)} para mejorarlo.`; };
 
+  // Ataques: S.ola, de cazas; S.ola2, de acorazados. Pueden coincidir
+  const OLAS = Object.keys(R.FLOTAS), naveDe = k => R.NAVES[R.FLOTAS[k].nave], olaDe = m => OLAS.find(k => R.FLOTAS[k].nave === R.MISIONES[m.k].nave), nd = (k, n) => uno(n, naveDe(k).n.toLowerCase(), naveDe(k).pl.toLowerCase());
+  function ataque(k, on) {
+    const w = R.enemigo(S, k), bt = R.enBatalla(S, k), ac = k === "ola2" ? " de acorazados" : "", rivales = n => ac ? uno(n, "acorazado", "acorazados") : uno(n, "nave", "naves"); if (!w) return "";
+    if (bt) return `<div class="zona aviso"><h3>⚔️ Batalla${ac} en el planeta</h3><p>${nd(k, bt.ids.length)} ${bt.ids.length === 1 ? "combate" : "combaten"} contra ${rivales(bt.en.length)} de nivel ${bt.sn} (sector ${R.SECTORES[bt.sn - 1]}).${bt.ab ? " El escudo está abierto y se cerrará al terminar." : ""} ${queda(bt.t2)}</p>${pend(bt.t1, bt.t2)}<p data-ronda="${k}">${ronda(k)}</p></div>`;
+    const iw = R.informeOla(S, k), sale = on && R.salida(S, k);
+    return `<div class="zona aviso"><h3>🚨 Flota enemiga${ac} en camino</h3><p>${rivales(w.en.length)} de nivel ${w.sn} (sector ${R.SECTORES[w.sn - 1]}). Llega en <b data-r="${w.t1}"></b>. ${sale ? `Tu flota es superior: el escudo se abrirá para que ${nd(k, iw.n)} ${iw.n === 1 ? "la combata" : "la combatan"} y volverá a cerrarse.` : on ? "El escudo la frenará." : iw.n ? `${iw.n === 1 ? "Defenderá" : "Defenderán"} ${nd(k, iw.n)}.` : ac ? "No tienes acorazados libres para defender." : "No tienes cazas libres en la flota principal para defender."}</p>${w.rv ? `${on && !sale ? "" : riesgo(iw)}<details data-d="${k}"><summary>Informe de escaneo</summary><p>${iw.k} de ${uno(iw.N, "nave escaneada", "naves escaneadas")}${w.sc[0] ? ` con tu mejor electrónica (N${w.sc[0]} ${w.sc[1]}★, ${F(w.sc[2])}%)` : ""}.</p>${on && !sale ? `<p>Si el escudo estuviera apagado:</p>${riesgo(iw)}` : ""}${cotejo(iw, w)}</details>` : ""}</div>`;
+  }
   const P = {
     planeta() {
       const on = R.escudoActivo(S), nob = R.puedeEscudo(S), h = S.plasma / R.gastoEscudo(S), rotas = R.averiadas(S).length, list = S.cont.length;
       const inf = S.mis.filter(m => R.pendiente(S, m)).length, tareas = [[S.dn && "informes", uno(S.dn, "informe de defensa nuevo", "informes de defensa nuevos")], [inf && "exp", inf === 1 ? "Flota rival: decide" : inf + " flotas rivales: decide"], [(R.tanda(S).b || R.tanda(S).cad) && "obs", R.tanda(S).b ? "Planetas por escanear" : "Restablecer escaneo"], [rotas && "taller", rotas + (rotas === 1 ? " nave averiada" : " naves averiadas")], [S.cajas && "piezas", F(S.cajas) + (S.cajas === 1 ? " caja de piezas" : " cajas de piezas")], [list && "planta", list + (list === 1 ? " contenedor listo" : " contenedores listos")], ...Object.keys(R.NAVES).map(k => [k, S.naves.filter(h => h.k === k && R.lista(S, h)).length]).filter(([k, n]) => n >= R.FLOTILLA).map(([k, n]) => ["exp", uno(n, R.NAVES[k].n.toLowerCase() + " libre", R.NAVES[k].pl.toLowerCase() + " libres")])].filter(x => x[0]);
-      const w = R.enemigo(S), bt = R.enBatalla(S), iw = w && !bt && R.informeOla(S), sale = w && !bt && on && R.salida(S);
-      return `<div class="escena">${Escena.planeta(S, on && !(bt && bt.ab))}</div>
-${bt ? `<div class="zona aviso"><h3>⚔️ Batalla en el planeta</h3><p>${uno(bt.ids.length, "caza combate", "cazas combaten")} contra ${uno(bt.en.length, "nave", "naves")} de nivel ${bt.sn} (sector ${R.SECTORES[bt.sn - 1]}).${bt.ab ? " El escudo está abierto y se cerrará al terminar." : ""} ${queda(bt.t2)}</p>${pend(bt.t1, bt.t2)}<p data-ronda>${ronda()}</p></div>` : w ? `<div class="zona aviso"><h3>🚨 Flota enemiga en camino</h3><p>${w.en.length} naves de nivel ${w.sn} (sector ${R.SECTORES[w.sn - 1]}). Llega en <b data-r="${w.t1}"></b>. ${sale ? `Tu flota es superior: el escudo se abrirá para que ${uno(iw.n, "caza la combata", "cazas la combatan")} y volverá a cerrarse.` : on ? "El escudo la frenará." : iw.n ? `${iw.n === 1 ? "Defenderá" : "Defenderán"} ${uno(iw.n, "caza", "cazas")}.` : "No tienes cazas libres en la flota principal para defender."}</p>${w.rv ? `${on && !sale ? "" : riesgo(iw)}<details data-d="ola"><summary>Informe de escaneo</summary><p>${iw.k} de ${uno(iw.N, "nave escaneada", "naves escaneadas")}${w.sc[0] ? ` con tu mejor electrónica (N${w.sc[0]} ${w.sc[1]}★, ${F(w.sc[2])}%)` : ""}.</p>${on && !sale ? `<p>Si el escudo estuviera apagado:</p>${riesgo(iw)}` : ""}${cotejo(iw, w)}</details>` : ""}</div>` : ""}
-<div class="zona"><div class="fila" style="border:0;padding:0"><div><h3>${bt && bt.ab ? "Escudo abierto" : on ? "Escudo activo" : "Escudo apagado"}</h3><span class="${on ? "bien" : "mal"}">${bt ? bt.ab ? "Volverá a cerrarse cuando termine la batalla." : "No puedes encenderlo hasta que termine la batalla." : on ? `Frena los ataques, y se abre si tu flota es superior. Gasta ${F(R.gastoEscudo(S))} de plasma por hora y queda para <span data-esc>${T(h * 60)}</span>.${S.ola.fr ? " Flotas frenadas: " + F(S.ola.fr) + "." : ""}` : S.t < S.bloq ? `Atacaste a otro jugador. Podrás encenderlo cuando pase el bloqueo. <b data-q="${S.bloq}"></b>` : ""}${on || w ? "" : ` Riesgo de ataque: <b data-riesgo></b>, y sube un 1% cada 5 minutos. Si pierdes, te robarán el ${R.ROBO * 100}% de escombros y aleaciones.`}</span></div>${btn("escudo", "", on ? "Apagar" : nob || "Encender", { no: bt || !on && nob })}</div></div>
+      const bs = OLAS.map(k => R.enBatalla(S, k)).filter(Boolean), bt = bs[0], abre = bs.some(b => b.ab), expone = OLAS.filter(k => !R.enemigo(S, k) && R.expuesto(S, k)), fr = OLAS.reduce((a, k) => a + (S[k].fr || 0), 0);
+      return `<div class="escena">${Escena.planeta(S, on && !abre)}</div>
+${OLAS.map(k => ataque(k, on)).join("")}
+<div class="zona"><div class="fila" style="border:0;padding:0"><div><h3>${abre ? "Escudo abierto" : on ? "Escudo activo" : "Escudo apagado"}</h3><span class="${on ? "bien" : "mal"}">${bt ? abre ? "Volverá a cerrarse cuando termine la batalla." : "No puedes encenderlo hasta que termine la batalla." : on ? `Frena los ataques, y se abre si tu flota es superior. Gasta ${F(R.gastoEscudo(S))} de plasma por hora y queda para <span data-esc>${T(h * 60)}</span>.${fr ? " Flotas frenadas: " + F(fr) + "." : ""}` : S.t < S.bloq ? `Atacaste a otro jugador. Podrás encenderlo cuando pase el bloqueo. <b data-q="${S.bloq}"></b>` : ""}${on || bt || !expone.length ? "" : ` Riesgo de ataque: ${expone.map(k => `${k === "ola2" ? "acorazados" : "cazas"}, <b data-riesgo="${k}"></b>`).join("; ")}. Sube cada 5 minutos. Si pierdes, te robarán el ${R.ROBO * 100}% de escombros y aleaciones.`}</span></div>${btn("escudo", "", on ? "Apagar" : nob || "Encender", { no: bt || !on && nob })}</div></div>
 <div class="ops">${btn("observar", "", "👁️ Modo observador")}${btn("diario", "", "📝 Diario")}</div>
 ${tareas.length ? `<h3>Pendiente</h3><div class="ops">${tareas.map(x => btn("ir", x[0], x[1])).join("")}</div>` : ""}`;
     },
@@ -208,7 +216,7 @@ ${q.map(({ h, t }) => `<div class="fila${V.simple ? "" : " ancha"}">${ficha(h)}<
       return `<h2>Misiones</h2><h3>Cazas <small>${uno(lib("caza"), "libre", "libres")} · 10 a 20 min</small></h3>${lanza(false)}<h3>Naves especializadas <small>transporte, de 10 a 20 min; el resto, 1 hora</small></h3>${lanza(true)}<p class="mu">Libres: ${uno(lib("carguero"), "carguero", "cargueros")}, ${uno(lib("explorador"), "explorador", "exploradores")} y ${uno(lib("acorazado"), "acorazado", "acorazados")}. Partes de hallazgo: ${F(S.pi)} 🛸.</p>
 ${S.an.map((x, i) => `<div class="zona aviso"><h3>🔁 ${R.MISIONES[x.k].n}${donde(x)}: automatización terminada</h3><p>Se detuvo porque ${x.why}</p><p class="mu">${cuenta(x.a)}</p>${btn("visto", i, "Entendido")}</div>`).join("")}
 ${porTipo(x => {
-        const M = R.MISIONES[x.k], ya = R.pendiente(S, x), fase = x.def ? R.enBatalla(S) ? `<b class="bien">⚔️ Defendiendo el planeta.</b> ${queda(R.enBatalla(S).t2)}` : "<b class=\"bien\">🛡️ En pausa.</b> Tus cazas vuelven para defender el planeta." : S.t < (x.reg || 0) && !ya ? "<b>Reanudando.</b> La flota regresa a su misión." : ya ? "<b class=\"mal\">Flota rival detectada.</b> Decide si combatir o retirarte." : S.t < x.t1 ? `<b>En camino.</b> ${queda(x.t1)}${pend(x.t0, x.t1)}` : S.t < x.tv ? `<b>${x.enc ? "Combatiendo" : { exploracion: "Explorando", transporte: "Cargando", investigacion: "Investigando" }[x.k] || "Combatiendo"}.</b> ${queda(x.tv)}${pend(x.t1, x.tv)}` : `<b>Regresando.</b> ${queda(x.t2)}${pend(x.tv, x.t2, "e")}`;
+        const M = R.MISIONES[x.k], ya = R.pendiente(S, x), bx = R.enBatalla(S, olaDe(x) || "ola"), fase = x.def ? bx ? `<b class="bien">⚔️ Defendiendo el planeta.</b> ${queda(bx.t2)}` : `<b class="bien">🛡️ En pausa.</b> Tus ${naveDe(olaDe(x)).pl.toLowerCase()} vuelven para defender el planeta.` : S.t < (x.reg || 0) && !ya ? "<b>Reanudando.</b> La flota regresa a su misión." : ya ? "<b class=\"mal\">Flota rival detectada.</b> Decide si combatir o retirarte." : S.t < x.t1 ? `<b>En camino.</b> ${queda(x.t1)}${pend(x.t0, x.t1)}` : S.t < x.tv ? `<b>${x.enc ? "Combatiendo" : { exploracion: "Explorando", transporte: "Cargando", investigacion: "Investigando" }[x.k] || "Combatiendo"}.</b> ${queda(x.tv)}${pend(x.t1, x.tv)}` : `<b>Regresando.</b> ${queda(x.t2)}${pend(x.tv, x.t2, "e")}`;
         return `<div class="zona mis"><h3>${x.au ? "🔁 " : ""}${x.k === "transporte" ? M.n : sector(x.sn)} <small>${uno(x.ids.length, "nave", "naves")}</small></h3><div>${fase}</div>${x.pp ? `<small>🛸 ${F(x.pp)} partes de hallazgo a bordo</small>` : ""}${x.au ? `<small>${cuenta(x.au)}</small>` : ""}${ya || x.au ? `<div class="ops">${ya ? btn("informe", x.i, "Ver informe", { p: 1 }) : ""}${x.au ? btn("detener", x.i, "Detener automatización") : ""}</div>` : ""}</div>`;
       }) || "<p>No hay misiones en curso. Elige una para preparar la flota.</p>"}`;
     },
@@ -218,7 +226,7 @@ ${porTipo(x => {
         const f = [`Rival: ${uno(x.N, "nave", "naves")}, nivel medio ${x.lv.toFixed(1).replace(".", ",")}`, `Escaneadas: ${x.sc} de ${x.N}`];
         if (x.on) f.push("El escudo ha frenado el ataque: sin daños ni robos");
         else { if (x.ab) f.push("El escudo se abrió para que tu flota combatiera, y volvió a cerrarse"); f.push(`Naves enemigas destruidas: ${x.k} de ${x.N}`, `Escombros: +${F(x.gan)}`); if (!x.win) f.push(`Robado: ${F(x.esc)} escombros y ${F(x.ale)} aleaciones`); f.push("Naves averiadas: " + x.av); }
-        return `<div class="zona mis"><h3>🪐 Defensa del planeta: flota del ${sector(x.sn).toLowerCase().replace(/ (.)/, (_, c) => " " + c.toUpperCase())}</h3><div><b>${x.on ? "🛡️ Frenada por el escudo" : x.win ? "🏆 Victoria" : "💥 Derrota"}</b> <small>hace ${T(S.t - x.t)}${x.on ? "" : " · " + uno(x.n, "caza defensor", "cazas defensores")}</small></div><ul class="plano">${f.map(y => `<li>${y}</li>`).join("")}</ul>${rondas(x.log)}</div>`;
+        return `<div class="zona mis"><h3>🪐 Defensa del planeta: flota ${x.ac ? "de acorazados " : ""}del ${sector(x.sn).toLowerCase().replace(/ (.)/, (_, c) => " " + c.toUpperCase())}</h3><div><b>${x.on ? "🛡️ Frenada por el escudo" : x.win ? "🏆 Victoria" : "💥 Derrota"}</b> <small>hace ${T(S.t - x.t)}${x.on ? "" : " · " + (x.ac ? uno(x.n, "acorazado defensor", "acorazados defensores") : uno(x.n, "caza defensor", "cazas defensores"))}</small></div><ul class="plano">${f.map(y => `<li>${y}</li>`).join("")}</ul>${rondas(x.log)}</div>`;
       };
       const rondas = log => log && log.length ? `<details><summary>Combate por rondas</summary><ol>${log.map(([a, b, c, d]) => `<li>Infliges ${F(a)} y recibes ${F(b)}. Quedan ${c} naves tuyas y ${d} rivales.</li>`).join("")}</ol></details>` : "";
       const mision = x => {
@@ -242,44 +250,54 @@ ${porTipo(x => {
     if (recursos.h !== h) r.innerHTML = recursos.h = h; if (a) { const y = almacen(); if (almacen.h !== y) a.innerHTML = almacen.h = y; }
   }
   // Avisa a la escena de las misiones que salen y vuelven y de los cazas que regresan de una batalla. Tras una ausencia no se repasa lo ocurrido
-  // Las misiones que acudieron a defender el planeta vuelven a salir juntas, como una sola flota: durante 4 segundos se reúnen las que se reanudan y las que se relanzan
-  const cieloAnt = { S: null, t: 0, mis: new Map(), d: null, def: new Set(), junta: null };
-  const vuelan = m => m.ids.length - (m.lost || []).length;
+  // Las misiones que acudieron a defender el planeta vuelven a salir juntas, como una sola flota: durante 4 segundos se reúnen las que se reanudan y las que se relanzan.
+  // def, d y junta van por tipo de ataque (OLAS)
+  const cieloAnt = { S: null, t: 0, mis: new Map(), d: {}, def: {}, junta: {} };
+  const vuelan = m => m.ids.length - (m.lost || []).length, ultima = k => S.dfs.find(x => !!x.ac === (k === "ola2"));
   function vigilarCielo() {
-    const c = cieloAnt, n = Date.now(), al = c.S === S && n - c.t < 5000, mis = new Map(S.mis.map(m => [m.i, m])), d = S.dfs[0], def = new Set(S.mis.filter(m => m.def).map(m => m.i)); let J = al ? c.junta : null;
-    if (al) {
-      const suma = {}, pasan = (k, q, v) => { const x = suma[k + v] = suma[k + v] || { k, v, n: 0 }; x.n += q; };   // las del mismo tipo que coinciden van juntas
-      const gana = d && d !== c.d && !d.on && d.win; if (c.def.size && !def.size) J = { fin: n + 4000, def: c.def, mis: new Set(c.def), gana };
-      if (gana) pasan("combate", d.n - d.av, true);
-      c.mis.forEach((m, i) => { if (mis.has(i)) return; if (!J || !J.def.has(i)) pasan(m.k, vuelan(m), true); else if (!J.gana) pasan("combate", vuelan(m), true); });   // tras una victoria ya han bajado con los demás defensores
-      mis.forEach((m, i) => { if (c.mis.has(i)) return; if (J && m.au && R.MISIONES[m.k].nave === "caza") J.mis.add(i); else pasan(m.k, m.ids.length, false); });
-      if (J && n >= J.fin) { const ms = [...J.mis].map(i => mis.get(i)).filter(Boolean), k = ms.length && ms.every(m => m.k === ms[0].k) ? ms[0].k : "combate"; pasan(k, ms.reduce((a, m) => a + vuelan(m), 0), false); J = null; }
+    const c = cieloAnt, n = Date.now(), al = c.S === S && n - c.t < 5000, mis = new Map(S.mis.map(m => [m.i, m])), d = {}, def = {}, J = {};
+    const suma = {}, pasan = (k, q, v) => { const x = suma[k + v] = suma[k + v] || { k, v, n: 0 }; x.n += q; };   // las del mismo tipo que coinciden van juntas
+    OLAS.forEach(o => {
+      d[o] = ultima(o); def[o] = new Set(S.mis.filter(m => m.def && olaDe(m) === o).map(m => m.i)); if (!al) return;
+      const base = R.FLOTAS[o].k, gana = d[o] && d[o] !== c.d[o] && !d[o].on && d[o].win; let j = c.junta[o];
+      if (c.def[o].size && !def[o].size) j = { fin: n + 4000, def: c.def[o], mis: new Set(c.def[o]), gana };
+      if (gana) pasan(base, d[o].n - d[o].av, true);
+      c.mis.forEach((m, i) => { if (mis.has(i) || olaDe(m) !== o) return; if (!j || !j.def.has(i)) pasan(m.k, vuelan(m), true); else if (!j.gana) pasan(base, vuelan(m), true); });   // tras una victoria ya han bajado con los demás defensores
+      mis.forEach((m, i) => { if (c.mis.has(i) || olaDe(m) !== o) return; if (j && m.au) j.mis.add(i); else pasan(m.k, m.ids.length, false); });
+      if (j && n >= j.fin) { const ms = [...j.mis].map(i => mis.get(i)).filter(Boolean), k = ms.length && ms.every(m => m.k === ms[0].k) ? ms[0].k : base; pasan(k, ms.reduce((a, m) => a + vuelan(m), 0), false); j = null; }
+      J[o] = j;
+    });
+    if (al) {   // transporte e investigación no defienden
+      c.mis.forEach((m, i) => { if (!mis.has(i) && !olaDe(m)) pasan(m.k, vuelan(m), true); }); mis.forEach((m, i) => { if (!c.mis.has(i) && !olaDe(m)) pasan(m.k, m.ids.length, false); });
       Object.values(suma).sort((x, y) => y.v - x.v).forEach(x => Escena.trafico(x.k, x.n, x.v));   // primero, las que aterrizan
     }
     Object.assign(c, { S, t: n, mis, d, def, junta: J });
   }
   // Flota enemiga a punto de llegar, para verla en el cielo. Al empezar la batalla, la escena termina sola
   function cerca() {
-    const a = R.enemigo(S); if (!a || a.t2 || V.tab !== "planeta") return null; const faltan = (a.t1 - S.t) * 60; if (faltan > Escena.ASALTO || faltan <= 0) return null;
-    const on = R.escudoActivo(S), sale = on ? R.salida(S) : null, n = on ? sale ? sale.length : 0 : R.informeOla(S).n;
-    return { id: a.t1, faltan, N: a.en.length, n, modo: n ? "lucha" : on ? "frena" : "robo" };
+    if (V.tab !== "planeta") return null; const llegan = OLAS.filter(o => { const a = R.enemigo(S, o), x = a && !a.t2 ? (a.t1 - S.t) * 60 : 0; return x > 0 && x <= Escena.ASALTO; }).sort((x, y) => S[x].a.t1 - S[y].a.t1), o = llegan[0]; if (!o) return null;
+    const a = S[o].a, faltan = (a.t1 - S.t) * 60, on = R.escudoActivo(S), sale = on ? R.salida(S, o) : null, n = on ? sale ? sale.length : 0 : R.informeOla(S, o).n;
+    return { id: o + a.t1, nave: R.FLOTAS[o].nave, faltan, N: a.en.length, n, modo: n ? "lucha" : on ? "frena" : "robo" };
   }
   const libresPorTipo = () => S.naves.reduce((a, h) => { if (R.lista(S, h)) a[h.k] = (a[h.k] || 0) + 1; return a; }, {});
   function relojes() { Escena.girar(); franja(); vigilarCielo(); Escena.asediar(cerca()); Escena.volar(libresPorTipo);
     document.querySelectorAll("[data-t1]").forEach(e => { e.style.width = Math.min(100, 100 * (S.t - e.dataset.t0) / (e.dataset.t1 - e.dataset.t0)) + "%"; });
     document.querySelectorAll("[data-q]").forEach(e => { e.textContent = "Quedan " + Ts(e.dataset.q - S.t); });
     document.querySelectorAll("[data-r]").forEach(e => { e.textContent = Ts(e.dataset.r - S.t); });
-    const ri = $("[data-riesgo]"); if (ri) ri.textContent = Math.round(R.riesgoOla(S) * 100) + "%";
+    document.querySelectorAll("[data-riesgo]").forEach(e => { e.textContent = String(Math.round(R.riesgoOla(S, e.dataset.riesgo) * 1000) / 10).replace(".", ",") + "%"; });
     const e = $("[data-esc]"); if (e) e.textContent = T(S.plasma / R.gastoEscudo(S) * 60);
   }
   // Aviso de ataque, visible en todas las pantallas
   // Marcha de la batalla: las rondas se van conociendo a lo largo de los 5 minutos
-  const defiende = h => { const b = R.enBatalla(S); return b && b.ids.includes(h.i); };
-  function ronda() {
-    const b = R.enBatalla(S); if (!b) return ""; const l = b.r.log, k = Math.min(l.length - 1, Math.floor((S.t - b.t1) / (b.t2 - b.t1) * l.length));
-    return k < 1 ? "Las flotas toman contacto." : `Ronda ${k} de ${l.length}: quedan <b>${uno(l[k - 1][2], "caza tuyo", "cazas tuyos")}</b> y <b>${uno(l[k - 1][3], "nave rival", "naves rivales")}</b>.`;
+  const defiende = h => OLAS.some(k => { const b = R.enBatalla(S, k); return b && b.ids.includes(h.i); });
+  function ronda(o) {
+    const b = R.enBatalla(S, o); if (!b) return ""; const l = b.r.log, k = Math.min(l.length - 1, Math.floor((S.t - b.t1) / (b.t2 - b.t1) * l.length));
+    return k < 1 ? "Las flotas toman contacto." : `Ronda ${k} de ${l.length}: quedan <b>${uno(l[k - 1][2], naveDe(o).n.toLowerCase() + " tuyo", naveDe(o).pl.toLowerCase() + " tuyos")}</b> y <b>${uno(l[k - 1][3], "nave rival", "naves rivales")}</b>.`;
   }
-  function alerta() { const w = R.enemigo(S), e = $("#alerta"), on = R.escudoActivo(S); e.hidden = !w || V.tab === "planeta"; e.className = on ? "calma" : ""; if (w) e.innerHTML = w.t2 ? `⚔️ Batalla contra una flota de nivel ${w.sn}: <span data-r="${w.t2}"></span>` : `${on ? "🛡️" : "🚨"} Ataque de nivel ${w.sn} en <span data-r="${w.t1}"></span>`; }
+  function alerta() {
+    const e = $("#alerta"), on = R.escudoActivo(S), ws = OLAS.filter(o => R.enemigo(S, o)); e.hidden = !ws.length || V.tab === "planeta"; e.className = on ? "calma" : "";
+    e.innerHTML = ws.map(o => { const w = R.enemigo(S, o), ac = o === "ola2" ? " de acorazados" : ""; return w.t2 ? `⚔️ Batalla contra una flota${ac} de nivel ${w.sn}: <span data-r="${w.t2}"></span>` : `${on ? "🛡️" : "🚨"} Ataque${ac} de nivel ${w.sn} en <span data-r="${w.t1}"></span>`; }).join("<br>");
+  }
   let espera = 0, pintado = 0, visto = 0; const raton = matchMedia("(hover:hover) and (pointer:fine)");
   function pintar() {
     R.numerar(S);
@@ -413,10 +431,13 @@ ${porTipo(x => {
   function latido() {
     const n = Date.now(), dt = (n - ultimo) / 1000; ultimo = n;
     if (dt < 5) S.vis = S.t;
-    const d0 = S.dfs[0], b0 = R.enBatalla(S), c = R.avanzar(S, dt / 60), d = S.dfs[0], bt = R.enBatalla(S);
-    if (dt < 5 && bt && !b0) avisar(`⚔️ ${uno(bt.ids.length, "caza sale", "cazas salen")} a combatir contra una flota de nivel ${bt.sn}.`);
-    const ro = $("[data-ronda]"); if (ro && bt) { const x = ronda(); if (ro.innerHTML !== x) ro.innerHTML = x; }
-    if (dt < 5 && d !== d0) avisar(`${d.on ? "🛡️ El escudo ha frenado" : d.win ? "🏆 Has derrotado a" : "💥 Te ha vencido"} una flota de nivel ${d.sn}. Tienes el informe en Misiones.`);
+    const antes = OLAS.map(o => [ultima(o), R.enBatalla(S, o)]), c = R.avanzar(S, dt / 60);
+    if (dt < 5) OLAS.forEach((o, j) => {
+      const [d0, b0] = antes[j], d = ultima(o), bt = R.enBatalla(S, o), ac = o === "ola2" ? " de acorazados" : "";
+      if (bt && !b0) avisar(`⚔️ ${nd(o, bt.ids.length)} ${bt.ids.length === 1 ? "sale" : "salen"} a combatir contra una flota${ac} de nivel ${bt.sn}.`);
+      if (d && d !== d0) avisar(`${d.on ? "🛡️ El escudo ha frenado" : d.win ? "🏆 Has derrotado a" : "💥 Te ha vencido"} una flota${ac} de nivel ${d.sn}. Tienes el informe en Misiones.`);
+    });
+    document.querySelectorAll("[data-ronda]").forEach(e => { const x = ronda(e.dataset.ronda); if (x && e.innerHTML !== x) e.innerHTML = x; });
     // Un contador que llega a cero cambia de fase aunque no haya otro suceso
     const vence = v => v > visto && v <= S.t, fase = [...document.querySelectorAll("[data-r],[data-q]")].some(e => vence(+(e.dataset.r || e.dataset.q))) || S.mis.some(m => vence(m.reg));
     enHora();

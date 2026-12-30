@@ -324,6 +324,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     if (!asalto || asalto.id !== info.id) asalto = { id: info.id, t1: t + info.faltan * 1000, ult: t, alza: info.modo === "lucha" ? Math.max(0, Math.min(1, (45 - info.faltan) / 25)) : 0 };
     if (Math.abs(asalto.t1 - t - info.faltan * 1000) > 1500) asalto.t1 = t + info.faltan * 1000;
     Object.assign(asalto, { modo: info.modo, N: Math.min(10, Math.max(3, 2 + Math.round(info.N / 8))) }); if (info.n) asalto.n = Math.min(10, info.n);
+    asalto.nave = info.nave || "caza"; if (asalto.nave === "acorazado") { asalto.N = Math.min(5, asalto.N); asalto.n = Math.min(5, asalto.n || 0); }   // cinco por bando: son enormes
   }
   // Al observar a pantalla completa puede haber cielo de más por encima (hueco): las naves que suben lo recorren entero antes de perderse
   const hueco = m => document.body.classList.contains("mirar") ? Math.max(0, m.f / m.a) : 0;
@@ -344,10 +345,10 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     const m = g && g.ownerSVGElement.getScreenCTM(); if (!m || !m.a) return;
     if (!g.firstChild || g.dataset.n !== f.N + "-" + (f.n || 0)) {
       g.dataset.n = f.N + "-" + (f.n || 0);
-      g.innerHTML = [["rival", f.N], ["mia", f.n || 0]].map(([k, n]) => `<g data-b="${k}">${formacion(n).map(([x, y]) => `<g transform="translate(${x} ${y})">${silueta("caza", horaLocal(), k === "rival")}</g>`).join("")}</g>`).join("");
+      g.innerHTML = [["rival", f.N], ["mia", f.n || 0]].map(([k, n]) => `<g data-b="${k}">${formacion(n || 1, f.nave).slice(0, n).map(([x, y]) => `<g transform="translate(${x} ${y})">${silueta(f.nave, horaLocal(), k === "rival")}</g>`).join("")}</g>`).join("");
     }
-    const p = encuentro(u, f.modo, f.alza, -m.e / m.a, (innerWidth - m.e) / m.a);
-    g.querySelectorAll("[data-b]").forEach(e => { const q = p[e.dataset.b]; e.setAttribute("transform", `translate(${q.x.toFixed(2)} ${alto(q.y, hueco(m)).toFixed(2)}) scale(${(q.s * q.e).toFixed(3)} ${q.e.toFixed(3)}) rotate(${(-q.g).toFixed(2)})`); e.setAttribute("opacity", q.o.toFixed(2)); });
+    const p = encuentro(u, f.modo, f.alza, -m.e / m.a, (innerWidth - m.e) / m.a), z = f.nave === "acorazado" ? 0.42 : 1;
+    g.querySelectorAll("[data-b]").forEach(e => { const q = p[e.dataset.b]; e.setAttribute("transform", `translate(${q.x.toFixed(2)} ${alto(q.y, hueco(m)).toFixed(2)}) scale(${(q.s * q.e * z).toFixed(3)} ${(q.e * z).toFixed(3)}) rotate(${(-q.g).toFixed(2)})`); e.setAttribute("opacity", q.o.toFixed(2)); });
   }
   /* Despegues y regresos de las misiones. Salen todas las naves, en oleadas de hasta 10 en formación. Cada misión tiene su silueta, su tamaño, los segundos que se ve
      cada oleada, el retraso entre una y la siguiente y su recorrido: de detrás de las montañas (p = 0) hasta perderse por arriba (p = 1). El regreso es el mismo camino al revés.
@@ -397,12 +398,12 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     if (cola.length && (!u || !u.vuelve === !cola[0].vuelve) && !asalto && idas.length < 2 && (!u || t - u.t0 > 4000 + IDAS[u.k][2] * retraso(u) * 1000)) idas.push({ ...cola.shift(), t0: t });
   }
   /* Viajeros: cada 50 a 100 minutos, una nave o una formación que no es tuya cruza a lo lejos lo alto del cielo, por detrás de las nubes. El tipo, cuántas son
-     y los colores de sus luces (estela, motores y ventanas) salen al azar, de todo el espectro. Tamaños elegidos por el autor. Pasan a su hora: si nadie mira el planeta, se pierden */
+     y el color de sus luces (el mismo para cabina, ventanas y estela) salen al azar, de todo el espectro. Tamaños elegidos por el autor. Pasan a su hora: si nadie mira el planeta, se pierden */
   const demora = () => (50 + Math.random() * 50) * 60000; let viajero = Date.now() + Math.random() * demora(), lejos = [];
   const color = () => { const h = Math.random() * 360, s = 0.55 + 0.45 * Math.random(), l = 0.35 + 0.35 * Math.random(), a = s * Math.min(l, 1 - l); return "#" + [0, 8, 4].map(n => { const k = (n + h / 30) % 12; return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, "0"); }).join(""); };
   function pasaViajero(az = Math.random) {
     const ks = Object.keys(VUELOS), k = ks[Math.floor(az() * ks.length)], n = 1 + Math.floor(az() * 10), sitios = formacion(n, k);
-    lejos.push({ i: ++serie, t0: Date.now(), k, sitios, luz: color(), mot: color(), ven: color(), e: 1 / { caza: 3, explorador: 3, carguero: 4, acorazado: 5 }[k], v: 50 + 30 * az(), alto: az(), s: az() < 0.5 ? 1 : -1 });
+    lejos.push({ i: ++serie, t0: Date.now(), k, sitios, ...(c => ({ luz: c, mot: mezcla(c, "#ffffff", 0.5), ven: c }))(color()), e: 1 / { caza: 3, explorador: 3, carguero: 4, acorazado: 5 }[k], v: 50 + 30 * az(), alto: az(), s: az() < 0.5 ? 1 : -1 });
   }
   function moverLejos() {
     const g = lejos.length && document.querySelector("[data-lejos]"), m = g && g.ownerSVGElement.getScreenCTM(); if (!m || !m.a) return;

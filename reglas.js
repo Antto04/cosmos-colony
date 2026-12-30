@@ -35,7 +35,7 @@
     planta: { n: "Planta de procesamiento", t: 1, tope: 15, d: "Convierte materias en contenedores de naves" },
     taller: { n: "Taller", t: 2, tope: 18, d: "Repara las naves de una en una" },
     observatorio: { n: "Observatorio", t: 4, tope: 120, d: "Estima la calidad de los planetas y encuentra otros mejores" },
-    escudo: { n: "Escudo planetario", t: 3, tope: 18, d: "Con plasma, frena los ataques. Sus alas refuerzan a los cazas que defienden" }
+    escudo: { n: "Escudo planetario", t: 3, tope: 18, d: "Con plasma, frena los ataques. Sus alas refuerzan a las naves que defienden" }
   };
   // Las misiones vuelan en flotillas de 10, con 100 naves como máximo, igual que en Fusion Fleet
   const FLOTILLA = 10, MAX_NAVES = 100, HUECOS = 10;
@@ -45,7 +45,7 @@
     hallazgo: { n: "Hallazgo", v: "Hallazgo", ic: "🛸", nave: "caza", d: "Flota de élite. Si ganas, consigues una nave del nivel del sector." },
     transporte: { n: "Transporte", v: "Transportar", ic: "📦", nave: "carguero", d: "Recogen plasma para el escudo o aleaciones para reparar." },
     investigacion: { n: "Investigación", v: "Investigar", ic: "🛰️", nave: "explorador", larga: 1, d: "Rastrean zonas de guerra recientes. Cada explorador puede hallar una pieza (su % en 🔎) y también una nave abandonada (su % en ⚔️)." },
-    asedio: { n: "Asedio", v: "Asediar", ic: "🏰", nave: "acorazado", larga: 1, d: "Los mismos rivales que en un combate, pero si ganas los escombros se multiplican por 10." }
+    asedio: { n: "Asedio", v: "Asediar", ic: "🏰", nave: "acorazado", larga: 1, d: "Contra flotas de acorazados: tantas naves como en un combate, con diez veces más vida y ataque. Si ganas, los escombros se multiplican por 10." }
   };
 
   const sortear = pesos => {
@@ -112,6 +112,7 @@
     // Misiones lanzadas con las reglas anteriores: regresan a su hora con el resultado ya decidido
     S.mis.forEach(m => { if (!m.fl) { m.fl = [{ s: m.ids, f: 0 }]; m.enc = 0; m.dec = "c"; m.win = Math.random() < m.p; m.lost = []; m.t2 = m.t1; m.tv = m.t1; m.gan.hallazgo = m.gan.hallazgo || 0; } });
     if (!S.ola) { S.plasma = TOPES.plasma; if (S.t >= S.bloq) S.escudoOn = true; S.ola = {}; S.pl6 = S.pl7 = 1; vigilar(S); }   // almacén lleno al estrenar los ataques
+    if (!S.ola2) S.ola2 = {};   // ataques de acorazados
     if (!S.al2) { if (S.t || S.ale !== 60) { S.ale = Math.min(TOPES.ale, Math.round(S.ale / 10)); if (S.riv) S.riv.l.forEach(r => { r.ale = Math.round(r.ale / 10); }); } S.al2 = 1; }   // almacén y reparación, diez veces menores
     if (!S.pl6) { S.plasma /= 10; S.mis.forEach(m => { if (m.gan && m.gan.plasma) m.gan.plasma = Math.round(m.gan.plasma / 2); }); if (!S.ola.a) vigilar(S); S.pl6 = 1; }   // almacén y gasto, diez veces menores
     if (!S.pl7) { S.plasma = Math.min(TOPES.plasma, S.plasma * 10); S.pl7 = 1; }   // almacén diez veces mayor y gasto por nivel: igual de lleno que estaba
@@ -470,12 +471,12 @@
   const RIESGO = [["🟢", "Sin averías previstas"], ["🟡", "Averías leves"], ["🟠", "Averías importantes"], ["🔴", "Derrota probable"], ["⚫", "Derrota segura"]];
   const azar = n => Math.floor(Math.random() * n);
   // Flota rival: [vida, ataque, esquive, nivel]
-  // Los rivales de Fusion Fleet. El asedio se enfrenta a los mismos que el combate
+  // Los rivales de Fusion Fleet. En el asedio son los mismos que en el combate, pero acorazados: diez veces la vida y el ataque
   function flotaRival(k, sn) {
-    const ex = sn <= 5 ? azar(11) : sn <= 10 ? azar(31) - 10 : azar(46) - 15, N = 5 * sn + ex, el = k === "hallazgo";
+    const ex = sn <= 5 ? azar(11) : sn <= 10 ? azar(31) - 10 : azar(46) - 15, N = 5 * sn + ex, el = k === "hallazgo", q = k === "asedio" ? 10 : 1;
     return Array.from({ length: N }, () => {
       const lv = el ? Math.min(15, sn + azar(2)) : sn === 1 || sn === 15 ? sn : sn - 1 + azar(3), m = () => MULT[el ? 4 : k === "exploracion" ? 2 + azar(3) : azar(5)];
-      return [TABLA[2][lv - 1] * m(), TABLA[1][lv - 1] * m(), TABLA[3][lv - 1] * m(), lv];
+      return [q * TABLA[2][lv - 1] * m(), q * TABLA[1][lv - 1] * m(), TABLA[3][lv - 1] * m(), lv];
     }).sort((a, b) => (b[0] + b[1] * 10) - (a[0] + a[1] * 10));
   }
   const rivalUnidad = e => ({ hp: e[0], atk: e[1], dg: e[2], lv: e[3] });
@@ -484,7 +485,7 @@
   function riesgoPrevio(S, k, sn, ids) {
     if (!ids.length || !probRival(k, sn)) return null;
     const N = rivalesMedios(sn), m = k === "hallazgo" ? 1.2 : k === "exploracion" ? 1.1 : 0.91, l = Math.min(14, sn - 1 + (k === "hallazgo" ? 0.5 : 0));
-    const v = t => { const a = TABLA[t][Math.floor(l)], b = TABLA[t][Math.ceil(l)]; return (a + b) / 2 * m; }, en = Array.from({ length: N }, () => ({ hp: v(2), atk: v(1), dg: v(3) })), hs = busca(S, ids);
+    const v = t => { const a = TABLA[t][Math.floor(l)], b = TABLA[t][Math.ceil(l)]; return (a + b) / 2 * m; }, q = k === "asedio" ? 10 : 1, en = Array.from({ length: N }, () => ({ hp: q * v(2), atk: q * v(1), dg: v(3) })), hs = busca(S, ids);
     return riesgoDe(batalla(hs.map(aUnidad(potenciador(S))), en), hs.length, N);
   }
   const probRival = (k, sn) => k === "exploracion" ? Math.min(0.99, 0.066 * sn) : k === "transporte" || k === "investigacion" ? 0 : 1;
@@ -646,76 +647,87 @@
   const bonusMundo = S => S.mun && S.mun.cur && S.t < S.mun.cur.t1 ? 0.05 * S.mun.cur.s : 0;
 
   // Flotas enemigas: cada 5 minutos sin ataques se sortea si viene una, y la probabilidad sube un 1% cada vez: una por hora de media. Se calcula de antemano cuándo.
-  // S.ola: desde (inicio de la cuenta), n (cuándo se detecta), a (flota en camino), fr (frenadas por el escudo)
-  const ROBO = 0.1, RIESGO_OLA = 0.01, PASO_OLA = 5;
+  // Las de acorazados siguen las mismas reglas por separado: una cada 4 horas de media (la probabilidad sube un 0,08%), tardan de 70 a 90 minutos y no llegan hasta tener 10 acorazados
+  const FLOTAS = {
+    ola: { nave: "caza", k: "combate", riesgo: 0.01, llega: [20, 30], min: 0 },
+    ola2: { nave: "acorazado", k: "asedio", riesgo: 0.0008, llega: [70, 90], min: FLOTILLA }
+  };
+  // S.ola (cazas) y S.ola2 (acorazados): desde (inicio de la cuenta), n (cuándo se detecta), a (flota en camino), fr (frenadas por el escudo)
+  const ROBO = 0.1, PASO_OLA = 5;
   // desde: cuando se detectó la flota anterior, para que su viaje no retrase la siguiente
-  function vigilar(S, desde = S.t) {
-    let n = Math.floor((S.t - desde) / PASO_OLA + 1e-9) + 1; while (n * RIESGO_OLA < 1 && Math.random() >= n * RIESGO_OLA) n++;
-    S.ola.desde = desde; S.ola.n = desde + n * PASO_OLA; S.ola.a = null;
+  function vigilar(S, desde = S.t, w = "ola") {
+    const p = FLOTAS[w].riesgo; let n = Math.floor((S.t - desde) / PASO_OLA + 1e-9) + 1; while (n * p < 1 && Math.random() >= n * p) n++;
+    S[w].desde = desde; S[w].n = desde + n * PASO_OLA; S[w].a = null;
   }
-  const riesgoOla = S => S.ola.a ? 1 : Math.min(1, Math.floor((S.t - S.ola.desde) / PASO_OLA + 1e-9) * RIESGO_OLA);
-  const enemigo = S => S.ola.a;
-  const defiende = h => h.k === "caza" && !h.r;                      // solo los cazas de la flota principal, no los de rescate y hallazgos
+  // Con menos naves del mínimo no se cuenta el riesgo; al reunirlas, empieza de cero
+  const expuesto = (S, w) => S.naves.filter(h => h.k === FLOTAS[w].nave).length >= FLOTAS[w].min;
+  const contar = S => { if (!S.ola2.a && !S.ola2.n && expuesto(S, "ola2")) vigilar(S, S.t, "ola2"); };
+  const riesgoOla = (S, w = "ola") => S[w].a ? 1 : !S[w].n ? 0 : Math.min(1, Math.floor((S.t - S[w].desde) / PASO_OLA + 1e-9) * FLOTAS[w].riesgo);
+  const enemigo = (S, w = "ola") => S[w].a;
+  const defiende = (h, w) => h.k === FLOTAS[w].nave && !h.r;           // de los cazas, solo los de la flota principal, no los de rescate y hallazgos
+  const enPausa = (S, w) => S.mis.filter(m => m.def && MISIONES[m.k].nave === FLOTAS[w].nave);
   // La flota se forma como en un combate del sector que salga, con los pesos de nivel de las piezas. Tarda de 20 a 30 minutos.
-  // Cinco minutos antes, lo que dura el viaje más largo, vuelven las misiones automáticas de cazas: llamar()
-  // La batalla dura 5 minutos: a.t2 (final), a.r (resultado) y a.ids (cazas que combaten). Los libres quedan ocupados con mis = -1
-  const LLEGADA = [20, 30], BOTIN_OLA = 4, BATALLA = 5;
-  function oleada(S) {
-    if (S.ola.a) return S.ola.a;
-    const sn = sortear(PESOS_NIVEL) + 1, a = { sn, v: 1, en: flotaRival("combate", sn), t0: S.t, t1: S.t + LLEGADA[0] + (LLEGADA[1] - LLEGADA[0]) * Math.random() };
+  // Cinco minutos antes, lo que dura el viaje más largo, vuelven las misiones automáticas de ese tipo de nave: llamar()
+  // La batalla dura 5 minutos: a.t2 (final), a.r (resultado) y a.ids (naves que combaten). Los libres quedan ocupados con mis = -1
+  const BOTIN_OLA = 4, BATALLA = 5;
+  function oleada(S, w = "ola") {
+    if (S[w].a) return S[w].a;
+    const { k, llega: [t0, t1] } = FLOTAS[w], sn = sortear(PESOS_NIVEL) + 1, a = { sn, v: 1, en: flotaRival(k, sn), t0: S.t, t1: S.t + t0 + (t1 - t0) * Math.random() };
     // La escanea la mejor electrónica del jugador, montada o suelta
     const [l, s, v] = mejorPieza(S, 4, true), pc = Math.min(100, v * (1 + potenciador(S)[4])); a.sc = [l, s, pc]; a.rv = a.en.map(() => Math.random() * 100 < pc ? 1 : 0);
-    S.ola.a = a; S.ola.n = 0; return a;
+    S[w].a = a; S[w].n = 0; return a;
   }
   // Misiones automáticas que pueden volver en ese tiempo, con lo que tarda cada una
   const vuelta = (S, m) => S.t < m.t1 ? S.t - m.t0 : m.t2 && S.t >= m.tv ? m.t2 - S.t : llegada(m);
-  const acuden = (S, falta) => S.mis.filter(m => !m.def && m.au && S.naves.some(h => h.mis === m.i && defiende(h)) && vuelta(S, m) <= falta + 1e-6);
+  const acuden = (S, falta, w) => S.mis.filter(m => !m.def && m.au && S.naves.some(h => h.mis === m.i && defiende(h, w)) && vuelta(S, m) <= falta + 1e-6);
   // Mueve el horario de las misiones en pausa; de las que ya volvían, solo la llegada
-  const aplazar = (S, d) => S.mis.filter(m => m.def).forEach(m => { (m.reg > S.t ? ["t0", "t1", "tv", "t2", "reg"] : ["t2"]).forEach(k => { if (m[k] !== undefined) m[k] += d; }); });
-  function llamar(S) {
-    const a = S.ola.a, falta = a.t1 - S.t; a.ll = 1;
-    acuden(S, falta).forEach(m => {
+  const aplazar = (S, d, w = "ola") => enPausa(S, w).forEach(m => { (m.reg > S.t ? ["t0", "t1", "tv", "t2", "reg"] : ["t2"]).forEach(k => { if (m[k] !== undefined) m[k] += d; }); });
+  function llamar(S, w) {
+    const a = S[w].a, falta = a.t1 - S.t; a.ll = 1;
+    acuden(S, falta, w).forEach(m => {
       const r = vuelta(S, m); m.def = 1;
       if (m.t2 && S.t >= m.tv) { m.t2 = a.t1 + BATALLA; delete m.reg; return; }            // ya volvía: termina al acabar la batalla
       const d = falta + BATALLA + r; m.reg = a.t1 + BATALLA + r; ["t0", "t1", "tv", "t2"].forEach(k => { if (m[k] !== undefined) m[k] += d; });
     });
   }
-  // Cazas que defienden, con el potenciador y el refuerzo de las alas. Las que ya han perdido en su misión no cuentan. todas: también las automáticas que acudirían
-  function defensores(S, todas) {
-    const pausa = S.mis.filter(m => m.def).concat(todas ? acuden(S, IDA) : []), fuera = new Set(pausa.flatMap(m => m.lost || [])), ids = new Set(pausa.flatMap(m => m.ids)), B = 1 + bonusEscudo(S), u = aUnidad(potenciador(S));
-    return S.naves.filter(h => defiende(h) && !h.rota && !fuera.has(h.i) && (!h.mis || ids.has(h.i))).map(h => { const x = u(h); x.atk *= B; x.hp *= B; return x; });
+  // Naves que defienden, con el potenciador y el refuerzo de las alas. Las que ya han perdido en su misión no cuentan. todas: también las automáticas que acudirían
+  function defensores(S, todas, w) {
+    const pausa = enPausa(S, w).concat(todas ? acuden(S, IDA, w) : []), fuera = new Set(pausa.flatMap(m => m.lost || [])), ids = new Set(pausa.flatMap(m => m.ids)), B = 1 + bonusEscudo(S), u = aUnidad(potenciador(S));
+    return S.naves.filter(h => defiende(h, w) && !h.rota && !fuera.has(h.i) && (!h.mis || ids.has(h.i))).map(h => { const x = u(h); x.atk *= B; x.hp *= B; return x; });
   }
   // Tu flota es superior si gana con menos del 10% de averías. Entonces el escudo se abre para que la combata
-  const superior = (S, def) => riesgoDe(batalla(def, S.ola.a.en.map(rivalUnidad)), def.length, S.ola.a.en.length) <= 1;
-  // Quiénes combatirían: los cazas libres y los de las misiones automáticas que acudan
-  const previstos = S => defensores(S, !S.ola.a.ll && S.t < S.ola.a.t1 - IDA);
+  const superior = (S, def, w) => riesgoDe(batalla(def, S[w].a.en.map(rivalUnidad)), def.length, S[w].a.en.length) <= 1;
+  // Quiénes combatirían: las naves libres y las de las misiones automáticas que acudan
+  const previstos = (S, w) => defensores(S, !S[w].a.ll && S.t < S[w].a.t1 - IDA, w);
   // Con el escudo encendido solo salen si son superiores. null: nadie, la frena el escudo
-  const salida = S => { const d = previstos(S); return superior(S, d) ? d : null; };
-  const informeOla = S => comparar(previstos(S), S.ola.a);
-  const enBatalla = S => S.ola.a && S.ola.a.t2 ? S.ola.a : null;
-  function moverOla(S) {
-    const a = S.ola.a; if (!a) { if (S.t < S.ola.n) return 0; return oleada(S) ? 1 : 0; }
+  const salida = (S, w = "ola") => { const d = previstos(S, w); return superior(S, d, w) ? d : null; };
+  const informeOla = (S, w = "ola") => comparar(previstos(S, w), S[w].a);
+  const enBatalla = (S, w = "ola") => S[w].a && S[w].a.t2 ? S[w].a : null;
+  function moverOla(S, w) {
+    const O = S[w], a = O.a, F = FLOTAS[w], N = NAVES[F.nave];
+    if (!a) { if (!O.n || S.t < O.n) return 0; if (!expuesto(S, w)) { O.n = 0; return 0; } return oleada(S, w) ? 1 : 0; }
     if (S.t < a.t1) {
       if (a.ll || S.t < a.t1 - IDA - 1e-9) return 0;
-      if (escudoActivo(S)) { if (a.visto) return 0; a.visto = 1; if (!superior(S, defensores(S, true))) return 0; }   // no bastarían: la frenará el escudo
-      llamar(S); return 1;
+      if (escudoActivo(S)) { if (a.visto) return 0; a.visto = 1; if (!superior(S, defensores(S, true, w), w)) return 0; }   // no bastarían: la frenará el escudo
+      llamar(S, w); return 1;
     }
     if (a.t2 && S.t < a.t2 - 1e-9) return 0;
-    const def = a.t2 ? null : defensores(S), frena = def && escudoActivo(S) && !superior(S, def);
+    const def = a.t2 ? null : defensores(S, false, w), frena = def && escudoActivo(S) && !superior(S, def, w);
     if (def && def.length && !frena) {                                 // empieza la batalla; con escudo, se abre hasta el final
       const ids = new Set(def.map(h => h.i)); a.t2 = a.t1 + BATALLA; a.ids = [...ids]; a.ab = escudoActivo(S) ? 1 : 0; a.r = batalla(def, a.en.map(rivalUnidad));
       S.naves.forEach(h => { if (ids.has(h.i) && !h.mis) h.mis = -1; });
       if (S.t < a.t2 - 1e-9) return 1;
     }
-    const x = { t: S.t, sn: a.sn, N: a.en.length, lv: a.en.reduce((n, e) => n + e[3], 0) / a.en.length, sc: a.rv ? a.rv.filter(v => v).length : 0 }, pausa = S.mis.filter(m => m.def), de = "flota enemiga del sector " + SECTORES[a.sn - 1];
+    const x = { t: S.t, sn: a.sn, N: a.en.length, lv: a.en.reduce((n, e) => n + e[3], 0) / a.en.length, sc: a.rv ? a.rv.filter(v => v).length : 0 }, pausa = enPausa(S, w), de = "flota enemiga " + (w === "ola2" ? "de acorazados " : "") + "del sector " + SECTORES[a.sn - 1];
+    if (w === "ola2") x.ac = 1;
     // Sin batalla, las misiones en pausa no tienen que esperarla
-    if (!a.t2) aplazar(S, -BATALLA);
-    if (frena) { S.ola.fr = (S.ola.fr || 0) + 1; x.on = 1; }
+    if (!a.t2) aplazar(S, -BATALLA, w);
+    if (frena) { O.fr = (O.fr || 0) + 1; x.on = 1; }
     else {
       if (a.ab) x.ab = 1;                                              // el escudo se abrió y vuelve a cerrarse
-      const r = a.r || batalla([], a.en.map(rivalUnidad)), nd = a.t2 ? a.ids.length : 0; S.naves.forEach(h => { if (h.mis === -1) delete h.mis; });
+      const r = a.r || batalla([], a.en.map(rivalUnidad)), nd = a.t2 ? a.ids.length : 0; S.naves.forEach(h => { if (h.mis === -1 && h.k === F.nave) delete h.mis; });
       const mal = new Set(r.lost), e0 = S.esc;
-      sumar(S, "esc", Math.round(BOTIN_OLA * escombrosDe("combate", a.sn, r.ev) * (1 + bonusMundo(S)))); const gan = S.esc - e0;
+      sumar(S, "esc", Math.round(BOTIN_OLA * escombrosDe(F.k, a.sn, r.ev, r.win) * (1 + bonusMundo(S)))); const gan = S.esc - e0;
       const esc = r.win ? 0 : Math.round(S.esc * ROBO), ale = r.win ? 0 : Math.round(S.ale * ROBO); S.esc -= esc; S.ale -= ale;
       S.naves.forEach(h => { if (mal.has(h.i)) { h.rota = 1; delete h.mis; } });
       // Las averiadas dejan su misión y van al taller; el resto la reanuda
@@ -724,12 +736,12 @@
         if (m.ids.length) return;
         S.mis = S.mis.filter(x => x !== m); if (m.pp) S.pi += m.pp; if (m.au) resumen(S, m, "toda su flota quedó averiada al defender el planeta.");
       });
-      anotar(S, (r.win ? "Victoria" : "Derrota") + " contra una " + de + ": " + nd + (nd === 1 ? " caza defendió" : " cazas defendieron") + " y destruyeron " + r.kills + " de " + a.en.length + ". +" + gan.toLocaleString("es-ES") + " escombros. " + (r.win ? "" : "Robaron " + esc.toLocaleString("es-ES") + " escombros y " + ale.toLocaleString("es-ES") + " aleaciones. ") + "Averiadas: " + mal.size + ".");
-      S.ola.u = Object.assign(x, { win: r.win, n: nd, k: r.kills, gan, esc, ale, av: mal.size, log: r.log });
+      anotar(S, (r.win ? "Victoria" : "Derrota") + " contra una " + de + ": " + nd + (nd === 1 ? " " + N.n.toLowerCase() + " defendió" : " " + N.pl.toLowerCase() + " defendieron") + " y destruyeron " + r.kills + " de " + a.en.length + ". +" + gan.toLocaleString("es-ES") + " escombros. " + (r.win ? "" : "Robaron " + esc.toLocaleString("es-ES") + " escombros y " + ale.toLocaleString("es-ES") + " aleaciones. ") + "Averiadas: " + mal.size + ".");
+      O.u = Object.assign(x, { win: r.win, n: nd, k: r.kills, gan, esc, ale, av: mal.size, log: r.log });
     }
     // Informe de defensa, también si la frena el escudo
     S.dfs.unshift(x); S.dfs.length = Math.min(S.dfs.length, 30); S.dfs.forEach((y, j) => { if (j >= 10) delete y.log; }); S.dn = Math.min(30, (S.dn || 0) + 1);
-    pausa.forEach(m => { delete m.def; }); vigilar(S, a.t0); return 1;
+    pausa.forEach(m => { delete m.def; }); vigilar(S, a.t0, w); return 1;
   }
 
   // Rivales simulados: ocupan el sitio de otros jugadores hasta que haya servidor
@@ -766,12 +778,12 @@
 
   // Avanza el reloj resolviendo cada suceso en su orden
   function avanzar(S, min) {
-    taller(S);
+    taller(S); contar(S);
     const fin = S.online ? Math.min(S.fin, S.t + min) : S.t + min; let cambios = 0;
     for (;;) {
       let sig = fin;
       const ver = t => { if (t > S.t && t < sig) sig = t; };
-      S.mis.forEach(m => { ver(m.t1); if (m.t2) ver(m.t2); }); S.naves.forEach(h => h.rep && ver(h.rep.t1)); ver(S.ola.n); if (S.ola.a) { ver(S.ola.a.t1); if (S.ola.a.t2) ver(S.ola.a.t2); ver(S.ola.a.t1 - IDA); }
+      S.mis.forEach(m => { ver(m.t1); if (m.t2) ver(m.t2); }); S.naves.forEach(h => h.rep && ver(h.rep.t1)); [S.ola, S.ola2].forEach(({ n, a }) => { if (n) ver(n); if (a) { ver(a.t1); if (a.t2) ver(a.t2); ver(a.t1 - IDA); } });
       ver(S.prox); ver(S.bloq); if (S.escudoOn) ver(S.t + S.plasma / gastoEscudo(S) * 60); if (S.mun && S.mun.cur) ver(S.mun.cur.t1);
       if (S.escudoOn) {
         const antes = S.plasma; S.plasma = Math.max(0, S.plasma - gastoEscudo(S) * (sig - S.t) / 60);
@@ -783,11 +795,11 @@
       if (ant < S.bloq && S.t >= S.bloq) { anotar(S, "Ya puedes volver a encender el escudo."); cambios++; }
       if (S.mun && S.mun.cur && ant < S.mun.cur.t1 && S.t >= S.mun.cur.t1) { anotar(S, "El observatorio ha encontrado una nueva tanda de planetas."); cambios++; }
       S.naves.forEach(h => { if (h.rep && h.rep.t1 <= S.t) { delete h.rep; delete h.rota; cambios++; } });
-      cambios += moverOla(S) + moverMisiones(S); taller(S);
+      cambios += moverOla(S, "ola") + moverOla(S, "ola2") + moverMisiones(S); taller(S); contar(S);
       if (S.t >= fin) { if (cambios) registrar(S); return cambios; }
     }
   }
 
-  raiz.Reglas = { FLOTILLA, MAX_NAVES, HUECOS, RIESGO, unidad, explora, velocidad, libresPara, mejores, flotilla, insigniaDe, batalla, flotaRival, riesgoPrevio, costePartes, pendiente, informe, combatir, retirarse, detener, montarCon, principales, nombrePuesto, enBahia, rescatar, incorporar, desmontarBahias, fusionMarcada, fusionesPosibles, verFusion, tablaPoder, tieneNave: suelta, SECTORES, MUNDOS, CALIDAD, tanda, fallo, calidad, escanear, transferir, bonusMundo, renombrar, numerar, porValia, NIVEL_MAX, NAVES, MATERIAS, EDIFICIOS, MISIONES, PESOS, nuevo, avanzar, topes, bahia, ocupadas, lista, JUEGO, restablecer, TOPE_MAT, motores, recuento, materiaDe, escombrosDe, rend, piezaDe, escaneoObs, costeReparar, pagables, gastoEscudo, escudoActivo, bonusEscudo, colaTaller, efectos, cuantas, estrellas, grupoFusion, fusionar, fusionarTodo, averiadas, repararYa, repararYaTodas, puedeCrear, maxCrear, crear, abrir, TABLA, PIEZAS, DATO, LIGAS, ATAQUES_DIA, PRECIO_CAJA, completar, valor, datos, cuantasHay, totalPiezas, abrirCajas, punteras, mejorAntes, comprarCajas, fusionarPiezas, fusionAuto, orden, montables, montar, desmontar, mejorFlota, cambiarPieza, precioDesguace, mejorPieza, potenciador, insignia, reparto, ajustarReparto, poder, liga, rivales, previstoAtaque, ataquesHoy, atacar, puedeEscudo, escudo, desguazar, previsto, lanzar, oleada, enemigo, informeOla, salida, enBatalla, BOTIN_OLA, vigilar, riesgoOla, ROBO, fuerza, carga, escaneo, grupo };
+  raiz.Reglas = { FLOTAS, expuesto, FLOTILLA, MAX_NAVES, HUECOS, RIESGO, unidad, explora, velocidad, libresPara, mejores, flotilla, insigniaDe, batalla, flotaRival, riesgoPrevio, costePartes, pendiente, informe, combatir, retirarse, detener, montarCon, principales, nombrePuesto, enBahia, rescatar, incorporar, desmontarBahias, fusionMarcada, fusionesPosibles, verFusion, tablaPoder, tieneNave: suelta, SECTORES, MUNDOS, CALIDAD, tanda, fallo, calidad, escanear, transferir, bonusMundo, renombrar, numerar, porValia, NIVEL_MAX, NAVES, MATERIAS, EDIFICIOS, MISIONES, PESOS, nuevo, avanzar, topes, bahia, ocupadas, lista, JUEGO, restablecer, TOPE_MAT, motores, recuento, materiaDe, escombrosDe, rend, piezaDe, escaneoObs, costeReparar, pagables, gastoEscudo, escudoActivo, bonusEscudo, colaTaller, efectos, cuantas, estrellas, grupoFusion, fusionar, fusionarTodo, averiadas, repararYa, repararYaTodas, puedeCrear, maxCrear, crear, abrir, TABLA, PIEZAS, DATO, LIGAS, ATAQUES_DIA, PRECIO_CAJA, completar, valor, datos, cuantasHay, totalPiezas, abrirCajas, punteras, mejorAntes, comprarCajas, fusionarPiezas, fusionAuto, orden, montables, montar, desmontar, mejorFlota, cambiarPieza, precioDesguace, mejorPieza, potenciador, insignia, reparto, ajustarReparto, poder, liga, rivales, previstoAtaque, ataquesHoy, atacar, puedeEscudo, escudo, desguazar, previsto, lanzar, oleada, enemigo, informeOla, salida, enBatalla, BOTIN_OLA, vigilar, riesgoOla, ROBO, fuerza, carga, escaneo, grupo };
   if (typeof module !== "undefined") module.exports = raiz.Reglas;
 })(typeof window !== "undefined" ? window : globalThis);
