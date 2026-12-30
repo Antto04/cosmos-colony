@@ -232,9 +232,13 @@ ${porTipo(x => {
     }
   };
 
+  // Recursos con su límite: [nombre, cantidad, límite]
+  const existencias = () => { const t = R.topes(S); return [["Escombros", S.esc, t.esc], ["Aleaciones", S.ale, t.ale], ["Plasma", S.plasma, t.plasma], ...R.MATERIAS.map((m, i) => [m.n, S.mat[i], t.mat[i]])]; };
+  const almacen = () => existencias().map(([n, v, x]) => { const p = Math.min(100, v / x * 100), mal = v >= x && n !== "Plasma"; return `<div class="alm"><b>${n}</b><span><b ${mal ? 'class="mal"' : ""}>${F(v)}</b> / ${F(x)}${v >= x ? " (lleno)" : ""}</span><div class="nivel"><i ${mal ? 'class="lleno"' : ""} style="width:${p.toFixed(1)}%"></i></div></div>`; }).join("")
+    + `<h3>Sin límite</h3>${[["Piezas", S.piezas.reduce((a, b) => a + b, 0)], ["Cajas de piezas", S.cajas], ["Partes de hallazgo 🛸", S.pi]].map(([n, v]) => `<div class="alm"><b>${n}</b><span><b>${F(v)}</b></span></div>`).join("")}`;
   function recursos() {
-    const t = R.topes(S), g = [["Escombros", S.esc, t.esc], ["Aleaciones", S.ale, t.ale], ["Plasma", S.plasma, t.plasma], ...R.MATERIAS.map((m, i) => [m.n, S.mat[i], t.mat])];
-    $("#rec").innerHTML = g.map(([n, v, x]) => `<div><b ${v >= x && n !== "Plasma" ? 'class="mal"' : ""}>${F(v)}</b>${n}${v >= x ? " (lleno)" : ""}</div>`).join("");
+    const g = existencias(), h = g.map(([n, v, x]) => `<div><b ${v >= x && n !== "Plasma" ? 'class="mal"' : ""}>${F(v)}</b>${n}${v >= x ? " (lleno)" : ""}</div>`).join(""), r = $("#rec"), a = $("#almacen");
+    if (recursos.h !== h) r.innerHTML = recursos.h = h; if (a) { const y = almacen(); if (almacen.h !== y) a.innerHTML = almacen.h = y; }
   }
   // Avisa a la escena de las misiones que salen y vuelven y de los cazas que regresan de una batalla. Tras una ausencia no se repasa lo ocurrido
   const cieloAnt = { S: null, t: 0, mis: new Map(), d: null };
@@ -298,6 +302,7 @@ ${porTipo(x => {
       if (v === V.tab) { const m = document.documentElement.scrollHeight - innerHeight; scrollTo({ top: scrollY < m - 20 ? m : 0, behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); return 1; }
       A.vaciar(); V.tab = v; pintar(); scrollTo(0, 0); return 1;
     },
+    almacen() { almacen.h = almacen(); dialogo(`<h2>Recursos</h2><p class="mu">Si un almacén se llena, lo que no cabe se pierde.</p><div id="almacen">${almacen.h}</div><div class="ops pegado">${btn("cerrar", "", "Cerrar", { p: 1 })}</div>`); $("#dlg").className = "menu"; return 1; },
     observar() { mirar(true); return 1; },
     edificio(k) { A.ir({ mando: "exp", escudo: "plan", planta: "planta", astillero: "flota", taller: "taller", observatorio: "obs" }[k]); return 1; },
     veralerta() { return A.ir("planeta"); },
@@ -426,7 +431,7 @@ ${porTipo(x => {
     document.addEventListener("touchmove", e => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
     document.addEventListener("click", actuar);
     document.addEventListener("change", e => { const x = e.target.dataset; if (e.target.id === "sector" && V.L) { V.L.sn = +e.target.value; pintar(); guardar(); return; } if (x.ins !== undefined) { V.L.fl[+x.ins].f = +e.target.value; pintar(); return; } if (x.mt !== undefined) { V.mt[+x.mt] = e.target.value; pintar(); return; } if (x.nom !== undefined) { R.nombrePuesto(S, +x.nom, e.target.value); pintar(); guardar(); return; } if (!x.caza || !e.target.value) return; const [l, s] = e.target.value.split("-").map(Number); R.cambiarPieza(S, +x.caza, +x.t, l, s); const h = S.naves.find(n => n.i === +x.caza); if (h) verCaza(h); pintar(); guardar(); });
-    document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches("g[data-a]")) { e.preventDefault(); actuar(e); } });
+    document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches("g[data-a],#rec")) { e.preventDefault(); actuar(e); } });
     $("#dlg").addEventListener("click", e => { const d = e.currentTarget, r = d.getBoundingClientRect(); if (e.target === d && d.className === "menu" && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) d.close(); });
     $("#dlg").addEventListener("cancel", e => { if (S.online && S.t >= S.fin) e.preventDefault(); });
     setInterval(latido, 1000); setInterval(guardar, 10000);

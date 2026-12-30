@@ -96,7 +96,7 @@ Cada edificio usa tus mejores piezas de un tipo, sueltas o montadas, sin gastarl
 | Planta | Motores | 5 motores de nivel 1-5, 6-10 u 11-15 (o superior) permiten crear naves de ese grupo. No cuentan las estrellas |
 | Puesto de mando | Ninguna | Misiones sin límite |
 
-Almacenes fijos: 100.000.000 de escombros y 2.000, 10.000 y 50.000 de cada materia (los de Fusion Fleet), 10.000 aleaciones y 10.000 de plasma.
+Almacenes fijos: 100.000.000 de escombros (el de Fusion Fleet), 20.000, 100.000 y 500.000 de materia base, avanzada y divina, 10.000 aleaciones y 10.000 de plasma. Al tocar los recursos de la cabecera se abre una ventana con lo que hay y sus límites.
 
 ## Contenedores de naves
 
