@@ -78,7 +78,10 @@
      que el fondo de .mirar en estilo.css), y las estrellas se encienden al subir, también de día */
   const ESPACIO = "#060512";
   const ALTAS = [1.6, 2.4, 3.6].map((g, k) => { let z = 77 + k; const az = () => (z = (z * 16807) % 2147483647) / 2147483647; az(); return `<path stroke-width="${g}" d="${Array.from({ length: [110, 70, 24][k] }, () => `M${Math.round(-600 + az() * 1840)} ${Math.round(-1200 + az() * 1200)}h0`).join("")}"/>`; }).join("");
-  const nube = (x, y, e) => `<path transform="translate(${x} ${y}) scale(${e})" d="M-60 0a16 16 0 0 1 6 -30a26 26 0 0 1 46 -14a20 20 0 0 1 34 8a18 18 0 0 1 24 36z" fill="#ffffff"/>`;
+  /* Nubes arrastradas por el viento, cada una a su ritmo: [x, y, escala, unidades por segundo]. Recorren 2.100 unidades y vuelven a entrar.
+     Las mueve estilo.css (@keyframes viento) a saltos imperceptibles, 10 por segundo, para gastar poco. El retraso sale del reloj: al redibujar siguen donde iban */
+  const VIENTO = 2100, NUBES = [[110, 96, 0.9, 4.6], [236, 218, 0.6, 2.7], [-260, 130, 1.2, 6.1], [900, 110, 1.3, 5.2], [1120, 210, 0.8, 3.3], [-480, 220, 0.8, 3.9], [470, -90, 1, 4.2], [130, -210, 1.3, 6.6], [540, -300, 0.7, 2.9], [-330, -150, 0.8, 3.5], [1010, -250, 1.1, 5.6]];
+  const nube = ([x, y, e, v]) => { const T = VIENTO / v; return `<g transform="translate(0 ${y})"><g data-nube transform="translate(${x} 0)" style="animation:viento ${T.toFixed(1)}s steps(${Math.round(T * 10)}) -${((Date.now() / 1000 + (x + 730) / v) % +T.toFixed(1)).toFixed(2)}s infinite"><path transform="scale(${e})" d="M-60 0a16 16 0 0 1 6 -30a26 26 0 0 1 46 -14a20 20 0 0 1 34 8a18 18 0 0 1 24 36z" fill="#ffffff"/></g></g>`; };
   /* Órbitas: elipses que se recorren con la hora del dispositivo. La mitad del ciclo pasa sobre el horizonte y la otra media, tras las montañas.
      ciclo y sale en horas (sale: primera salida del día); centro, radios y sentido (1: de izquierda a derecha). El ciclo divide 24 para no saltar a medianoche. */
   const ORBITAS = { gigante: { ciclo: 4, sale: 0, x: 320, y: 372, rx: 330, ry: 252, s: 1 }, luna: { ciclo: 2, sale: 0.5, x: 320, y: 322, rx: 370, ry: 245, s: -1 } };
@@ -92,7 +95,7 @@
   let dibujada = null;
   function igualar(a, b) {
     if (a.matches("[data-fugaz],[data-vuelos],[data-idas],[data-asalto]")) return;
-    for (const { name, value } of b.attributes) if (a.getAttribute(name) !== value) a.setAttribute(name, value);
+    for (const { name, value } of b.attributes) if (a.getAttribute(name) !== value && !(name === "style" && a.matches("[data-nube]"))) a.setAttribute(name, value);
     if (a.children.length === b.children.length) for (let i = 0; i < a.children.length; i++) igualar(a.children[i], b.children[i]);
   }
   function girar(h = horaLocal()) {
@@ -111,7 +114,7 @@ ${sol}<g data-astro="gigante" ${orbita("gigante", h)}><g transform="rotate(-16)"
 <g data-astro="luna" ${orbita("luna", h)} opacity="${Math.min(1, 0.82 + 0.18 * m.est + ec.luna).toFixed(2)}"><g transform="scale(${LUNA / 20})"><circle r="34" fill="#f4ecff" opacity="${(0.12 * m.est).toFixed(2)}"/><circle r="20" fill="#ece6f2"/><g fill="#b9aecb" opacity=".75"><circle cx="-7" cy="-6" r="4.5"/><circle cx="5" cy="4" r="3.2"/><circle cx="-5" cy="9" r="2.4"/><circle cx="4" cy="-11" r="2"/></g><path d="M9 -17.9a20 20 0 0 1 -9 37.9q19 -14 9 -37.9z" fill="#5d4f7c" opacity=".5"/>${contraluz("luna", 20, 0.9)}</g></g>
 <path fill="${abajo}" opacity="${(0.5 * polvo).toFixed(2)}" d="M-600 0h1840v400h-1840z"/>
 <g fill="${mezcla(abajo, "#fff1e8", 0.25)}" opacity="${(0.3 * polvo).toFixed(2)}"><path d="M-600 150q460 -40 920 0t920 0v34q-460 40 -920 0t-920 0z"/><path d="M-600 236q460 36 920 0t920 0v30q-460 -36 -920 0t-920 0z"/></g>
-<g opacity="${(Math.max(0, q - 0.4) * 1.3 * (0.25 + 0.75 * claro)).toFixed(2)}">${tinte(nube(110, 96, 0.9) + nube(236, 218, 0.6) + nube(-260, 130, 1.2) + nube(900, 110, 1.3) + nube(1120, 210, 0.8) + nube(-480, 220, 0.8) + nube(470, -90, 1) + nube(130, -210, 1.3) + nube(540, -300, 0.7), h)}</g>`;
+<g opacity="${(Math.max(0, q - 0.4) * 1.3 * (0.25 + 0.75 * claro)).toFixed(2)}">${tinte(NUBES.map(nube).join(""), h)}</g>`;
   }
 
   /* Naves libres que sobrevuelan el planeta, entre el cielo y las montañas. Tres siluetas de perfil, con el morro a la derecha:
