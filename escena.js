@@ -248,7 +248,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     acorazado: { d: "M104 5L74 -7H-72L-78 -15H-94V17H-80L-68 21H44ZM-100 -12H-93V-3H-100ZM-100 4H-93V13H-100ZM-58 -6V-18H-50V-29H-44V-37H-39V-52H-37V-37H-32V-44H-30.5V-30H-24V-18H-12V-6ZM-4 -6V-13L0 -17H11L14 -14.5H34V-12H14V-6ZM40 -6V-11L43 -14H51L54 -12H70V-10H54V-6ZM-20 20V25L-16 28H-6L-4 26H12V24H-3V20Z", l: "M-52 -13h30M-42 -26h12M-60 2h112M-60 9h84", m: [[-100, -7.5, 7], [-100, 8.5, 7]] }
   };
   // Silueta, naves por grupo, separación, altura mínima y máxima, y segundos que tarda en cruzar el cielo, sea cual sea el ancho visible
-  const VUELOS = { caza: ["caza", 5, [36, 17], 40, 262, 22], explorador: ["explorador", 2, [44, 20], 40, 262, 26], carguero: ["carguero", 3, [128, 7], 50, 235, 40], acorazado: ["acorazado", 1, [0, 0], 72, 205, 58] };
+  const VUELOS = { caza: ["caza", 10, [39, 21], 40, 262, 22], explorador: ["explorador", 2, [44, 20], 40, 262, 26], carguero: ["carguero", 3, [128, 7], 50, 235, 40], acorazado: ["acorazado", 1, [0, 0], 72, 205, 58] };
   // Las luces de tus naves (estela, motor y ventanas) usan variables CSS: las cambia Personalización (menu.js), también en pleno vuelo
   function silueta(k, h, rival) {
     const s = SILUETAS[k], n = momento(h).est, c = rival ? mezcla("#6b2238", "#2c0b1a", n) : mezcla("#46304f", "#120e26", n), [luz, brillo, borde, vent] = rival ? ["#ff7a6b", "#ffd2c4", "#ff9aa6", "#ff6a5e"] : ["var(--nluz,#ffd9a0)", "var(--nmot,#fff1c9)", "#b9b2e0", "var(--nven,#ffdc82)"];
@@ -257,11 +257,18 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   }
   let vuelos = [], toca = 0, cuadro = 0, serie = 0; const quieto = matchMedia("(prefers-reduced-motion:reduce)");
   const VARIOS = 0.25, ESCOLTA = 0.08, GUARDIA = [[128, -36], [128, 36], [-128, -42], [-128, 42], [8, -74], [0, 50]];
+  /* Formación de 1 a 10 cazas, [x, y] desde la punta: dos, en paralelo; impares, en punta de flecha; pares, la flecha y uno más por dentro
+     (con cuatro, un rombo). Vale para los que cruzan el cielo, las misiones, las flotas enemigas y los que defienden */
+  const formacion = n => {
+    if (n === 2) return [[0, -21], [0, 21]]; const m = n % 2 ? n : n - 1, r = Array.from({ length: m }, (_, i) => [-Math.ceil(i / 2) * 39, (i % 2 ? -1 : 1) * Math.ceil(i / 2) * 21]);
+    if (m < n) r.push([-39 * Math.max(2, (m - 1) / 2), 0]); return r;
+  };
   // Un grupo del tipo k con las naves libres que queden. sitios: [x, y, silueta] respecto al centro del grupo
   function grupo(k, libres, az) {
-    const [forma, max, sep, y0, y1, v] = VUELOS[k], n = 1 + Math.floor(az() * Math.min(max, libres[k])); libres[k] -= n;
-    return { i: ++serie, k, e: 0.85 + 0.3 * az(), v: v * (0.9 + 0.2 * az()), y: y0 + (y1 - y0) * az(), sube: (az() - 0.5) * 36, s: az() < 0.5 ? 1 : -1,
-      sitios: Array.from({ length: n }, (_, i) => forma === "caza" || forma === "explorador" ? [-Math.ceil(i / 2) * sep[0], (i % 2 ? -1 : 1) * Math.ceil(i / 2) * sep[1], forma] : [-i * sep[0], i % 2 * sep[1], forma]) };
+    const [forma, max, sep, a, b, v] = VUELOS[k], n = 1 + Math.floor(az() * Math.min(max, libres[k])); libres[k] -= n;
+    const alas = k === "caza" ? 21 * Math.max(0, Math.floor((n - 1) / 2) - 1) : 0, y0 = a + alas, y1 = b - alas;   // las formaciones anchas no se salen por arriba ni se esconden tras las montañas
+    return { i: ++serie, k, y0, y1, e: 0.85 + 0.3 * az(), v: v * (0.9 + 0.2 * az()), y: y0 + (y1 - y0) * az(), sube: (az() - 0.5) * 36, s: az() < 0.5 ? 1 : -1,
+      sitios: k === "caza" ? formacion(n).map(p => [...p, forma]) : Array.from({ length: n }, (_, i) => forma === "explorador" ? [-Math.ceil(i / 2) * sep[0], (i % 2 ? -1 : 1) * Math.ceil(i / 2) * sep[1], forma] : [-i * sep[0], i % 2 * sep[1], forma]) };
   }
   /* Decide qué despega con las naves libres ({ tipo: cuántas }): casi siempre un grupo; 1 de cada 4 veces, dos o tres a la vez,
      de tipos distintos si se puede y a otras alturas; rara vez, un acorazado escoltado por cazas. Nunca más naves de las libres */
@@ -273,7 +280,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     }
     for (let n = d < ESCOLTA + VARIOS ? 2 + Math.floor(az() * 2) : 1; n; n--) {
       const hay = Object.keys(VUELOS).filter(k => q[k] > 0), otros = hay.filter(k => !r.some(f => f.k === k)), ks = otros.length ? otros : hay; if (!ks.length) break;
-      const f = grupo(ks[Math.floor(az() * ks.length)], q, az), [, , , y0, y1] = VUELOS[f.k];
+      const f = grupo(ks[Math.floor(az() * ks.length)], q, az), { y0, y1 } = f;
       // Altura separada de las demás: la mejor de varias
       const lejos = y => Math.min(...r.map(o => Math.abs(o.y - y))); if (r.length) for (let j = 0; j < 12; j++) { const y = y0 + (y1 - y0) * az(); if (lejos(y) > lejos(f.y)) f.y = y; }
       f.en = r.length * (1 + 3 * az()); r.push(f);
@@ -301,14 +308,13 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
      cogen altura y se pierden de vista. Si la frena el escudo, da media vuelta; si nadie defiende, pasa por encima. */
   const ASALTO = 75; let asalto = null;
   const suave = p => { p = Math.max(0, Math.min(1, p)); return p * p * (3 - 2 * p); };
-  const flecha = n => Array.from({ length: n }, (_, i) => [-Math.ceil(i / 2) * 34, (i % 2 ? -1 : 1) * Math.ceil(i / 2) * 17]);
   // info: { id, faltan (segundos), N (rivales), n (tus cazas), modo: "lucha", "frena" o "robo" }, o null si no hay ninguna cerca
   function asediar(info) {
     const t = Date.now(); if (quieto.matches) { asalto = null; return; }
     if (!info) { if (asalto && t < asalto.t1 - 2000) asalto = null; return; }
     if (!asalto || asalto.id !== info.id) asalto = { id: info.id, t1: t + info.faltan * 1000, ult: t, alza: info.modo === "lucha" ? Math.max(0, Math.min(1, (45 - info.faltan) / 25)) : 0 };
     if (Math.abs(asalto.t1 - t - info.faltan * 1000) > 1500) asalto.t1 = t + info.faltan * 1000;
-    Object.assign(asalto, { modo: info.modo, N: Math.min(7, Math.max(3, 2 + Math.round(info.N / 8))) }); if (info.n) asalto.n = Math.min(7, info.n);
+    Object.assign(asalto, { modo: info.modo, N: Math.min(10, Math.max(3, 2 + Math.round(info.N / 8))) }); if (info.n) asalto.n = Math.min(10, info.n);
   }
   // Al observar a pantalla completa puede haber cielo de más por encima (hueco): las naves que suben lo recorren entero antes de perderse
   const hueco = m => document.body.classList.contains("mirar") ? Math.max(0, m.f / m.a) : 0;
@@ -329,55 +335,57 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     const m = g && g.ownerSVGElement.getScreenCTM(); if (!m || !m.a) return;
     if (!g.firstChild || g.dataset.n !== f.N + "-" + (f.n || 0)) {
       g.dataset.n = f.N + "-" + (f.n || 0);
-      g.innerHTML = [["rival", f.N], ["mia", f.n || 0]].map(([k, n]) => `<g data-b="${k}">${flecha(n).map(([x, y]) => `<g transform="translate(${x} ${y})">${silueta("caza", horaLocal(), k === "rival")}</g>`).join("")}</g>`).join("");
+      g.innerHTML = [["rival", f.N], ["mia", f.n || 0]].map(([k, n]) => `<g data-b="${k}">${formacion(n).map(([x, y]) => `<g transform="translate(${x} ${y})">${silueta("caza", horaLocal(), k === "rival")}</g>`).join("")}</g>`).join("");
     }
     const p = encuentro(u, f.modo, f.alza, -m.e / m.a, (innerWidth - m.e) / m.a);
     g.querySelectorAll("[data-b]").forEach(e => { const q = p[e.dataset.b]; e.setAttribute("transform", `translate(${q.x.toFixed(2)} ${alto(q.y, hueco(m)).toFixed(2)}) scale(${(q.s * q.e).toFixed(3)} ${q.e.toFixed(3)}) rotate(${(-q.g).toFixed(2)})`); e.setAttribute("opacity", q.o.toFixed(2)); });
   }
   /* Despegues y regresos de las misiones. Cada tipo tiene su silueta, cuántas naves se ven como mucho, los segundos que dura, el retraso
-     entre naves y su recorrido: de detrás de las montañas (p = 0) hasta perderse por arriba (p = 1). El regreso es el mismo camino al revés.
+     entre naves (en los cazas, entre oleadas de hasta 10, y los segundos son los de cada oleada) y su recorrido: de detrás de las montañas (p = 0) hasta perderse por arriba (p = 1). El regreso es el mismo camino al revés.
      Todos salen por arriba, así que se ven igual en vertical y en horizontal. */
   const curva = (a, b, c) => p => [0, 1].map(k => (1 - p) * (1 - p) * a[k] + 2 * p * (1 - p) * b[k] + p * p * c[k]);
   const flota = curva([90, 420], [250, 150], [590, -170]), convoy = curva([10, 400], [300, 150], [690, -140]), asedio = curva([-10, 420], [310, 170], [720, -210]);
   const IDAS = {
-    combate: ["caza", 7, 14, 0, flota, 1],                                                                                  // en flecha
-    exploracion: ["caza", 7, 15, 0.05, (p, i, n) => { const d = i - (n - 1) / 2; return curva([320 + d * 12, 410], [320 + d * 30, 170], [320 + d * 150, -130])(p); }],   // en abanico
-    hallazgo: ["caza", 7, 18, 0.07, p => [320 + 135 * Math.sin(3 * Math.PI * p), 410 - 540 * p]],                   // en fila, serpenteando
+    combate: ["caza", 100, 14, 0.23, flota],                                                                                 // todas las oleadas, una tras otra
+    exploracion: ["caza", 100, 15, 0.25, (p, i) => { const d = i ? (i * 0.618 + 0.5) % 1 - 0.5 : 0.12; return curva([320 + d * 60, 420], [320 + d * 160, 170], [320 + d * 900, -170])(p); }],   // cada oleada, hacia un lado
+    hallazgo: ["caza", 100, 18, 0.25, p => [320 + 100 * Math.sin(2 * Math.PI * p), 420 - 590 * p]],                  // serpenteando
     investigacion: ["explorador", 4, 22, 0.13, (p, i) => [150 + 340 * p + (i % 2 ? -1 : 1) * 42 * Math.sin(3 * Math.PI * p), 410 - 540 * p]],   // por parejas que se cruzan
     transporte: ["carguero", 3, 34, 0.2, convoy],                                                                           // en convoy
     asedio: ["acorazado", 3, 50, 0.34, asedio]                                                                              // de uno en uno, despacio
   };
   let cola = [], idas = [];
   // Apunta un despegue o un regreso. Espera hasta 90 segundos a que se mire el planeta
-  function trafico(k, n, vuelve) { if (n > 0 && IDAS[k] && !quieto.matches) { cola.push({ i: ++serie, k, n: Math.min(n, IDAS[k][1]), vuelve, s: Math.random() < 0.5 ? 1 : -1, hasta: Date.now() + 90000 }); cola = cola.slice(-8); } }
-  // Cada nave en el instante p (0-1) de la escena: { x, y, g: grados, s: sentido, e: escala }, o null si aún no ha salido o ya se ha ido
+  function trafico(k, n, vuelve) { if (n > 0 && IDAS[k] && !quieto.matches) { n = Math.min(n, IDAS[k][1]); cola.push({ i: ++serie, k, n, olas: enOlas(k, n), vuelve, s: Math.random() < 0.5 ? 1 : -1, hasta: Date.now() + 90000 }); cola = cola.slice(-8); } }
+  const enOlas = (k, n) => IDAS[k][0] === "caza" ? Array.from({ length: Math.ceil(n / 10) }, (_, i) => Math.min(10, n - 10 * i)) : Array(n).fill(1);
+  const retraso = f => (f.k === "investigacion" ? Math.floor((f.n - 1) / 2) : f.olas.length - 1) * IDAS[f.k][3];
+  const dura = f => IDAS[f.k][2] * (IDAS[f.k][0] === "caza" ? 1 + retraso(f) : 1);   // segundos de la escena entera
+  // Cada oleada (en los demás tipos, cada nave) en el instante p (0-1) de la escena: { x, y, g: grados, s: sentido, e: escala }, o null si aún no ha salido o ya se ha ido
   function sitioIda(f, p, h0 = 0) {
-    const [, , , ret, ruta, juntas] = IDAS[f.k], via = (...a) => { const [x, y] = ruta(...a); return [x, alto(y, h0)]; }, tras = juntas ? 0 : (f.k === "investigacion" ? Math.floor((f.n - 1) / 2) : f.n - 1) * ret, form = flecha(f.n);
-    return form.map(([fx, fy], i) => {
-      const paso = juntas ? 0 : (f.k === "investigacion" ? Math.floor(i / 2) : i) * ret, q0 = p * (1 + tras) - paso, q = f.vuelve ? 1 - q0 : q0; if (q0 < 0 || q0 > 1) return null;
-      const h = 0.004, A = via(q - h, i, f.n), B = via(q + h, i, f.n), u = f.vuelve ? -1 : 1, dx = u * (B[0] - A[0]), dy = u * (B[1] - A[1]), e = 1 - 0.45 * q; let [x, y] = via(q, i, f.n);
+    const [, , , ret, ruta] = IDAS[f.k], via = (...a) => { const [x, y] = ruta(...a); return [x, alto(y, h0)]; }, tras = retraso(f);
+    return f.olas.map((_, i) => {
+      const paso = (f.k === "investigacion" ? Math.floor(i / 2) : i) * ret, q0 = p * (1 + tras) - paso, q = f.vuelve ? 1 - q0 : q0; if (q0 < 0 || q0 > 1) return null;
+      const h = 0.004, A = via(q - h, i), B = via(q + h, i), u = f.vuelve ? -1 : 1, dx = u * (B[0] - A[0]), dy = u * (B[1] - A[1]), e = 1 - 0.45 * q; const [x, y] = via(q, i);
       const m = dx < 0 ? -1 : 1, g = Math.atan2(dy, dx * m);
-      if (juntas) { x += m * (fx * Math.cos(g) - fy * Math.sin(g)) * e; y += (fx * Math.sin(g) + fy * Math.cos(g)) * e; }
       return { x: f.s > 0 ? x : 640 - x, y, g: g * 180 / Math.PI, s: m * f.s, e };
     });
   }
   function moverIdas() {
     const g = document.querySelector("[data-idas]"), t = Date.now(), m = g && g.ownerSVGElement.getScreenCTM(); if (!m || !m.a) return;
-    idas = idas.filter(f => { if (t - f.t0 < IDAS[f.k][2] * 1000) return true; const e = g.querySelector(`[data-f="${f.i}"]`); if (e) e.remove(); return false; });
+    idas = idas.filter(f => { if (t - f.t0 < dura(f) * 1000) return true; const e = g.querySelector(`[data-f="${f.i}"]`); if (e) e.remove(); return false; });
     idas.forEach(f => {
       let c = g.querySelector(`[data-f="${f.i}"]`);
-      if (!c) { g.insertAdjacentHTML("beforeend", `<g data-f="${f.i}" data-k="${f.k}">${`<g>${silueta(IDAS[f.k][0], horaLocal())}</g>`.repeat(f.n)}</g>`); c = g.lastElementChild; }
-      sitioIda(f, (t - f.t0) / 1000 / IDAS[f.k][2], hueco(m)).forEach((q, i) => {
+      if (!c) { g.insertAdjacentHTML("beforeend", `<g data-f="${f.i}" data-k="${f.k}">${f.olas.map(n => `<g>${formacion(n).map(([x, y]) => `<g transform="translate(${x} ${y})">${silueta(IDAS[f.k][0], horaLocal())}</g>`).join("")}</g>`).join("")}</g>`); c = g.lastElementChild; }
+      sitioIda(f, (t - f.t0) / 1000 / dura(f), hueco(m)).forEach((q, i) => {
         const e = c.children[i]; e.setAttribute("visibility", q ? "visible" : "hidden");
         if (q) e.setAttribute("transform", `translate(${q.x.toFixed(2)} ${q.y.toFixed(2)}) scale(${(q.s * q.e).toFixed(3)} ${q.e.toFixed(3)}) rotate(${q.g.toFixed(2)})`);
       });
     });
   }
-  // Empieza la siguiente escena pendiente: dos a la vez como mucho, separadas 4 segundos, y ninguna mientras llega una flota enemiga.
+  // Empieza la siguiente escena pendiente: dos a la vez como mucho, separadas 4 segundos (tras salir la última oleada de cazas), y ninguna mientras llega una flota enemiga.
   // Por orden de llegada y sin mezclar sentidos: hasta que no desaparecen las naves que aterrizan no despega nadie, y al revés. Al mirar el planeta, las que esperan turno aguantan más
   function darPaso(t) {
     cola = cola.filter(f => t < f.hasta); cola.forEach(f => { if (!f.vista) { f.vista = 1; f.hasta += 120000; } }); const u = idas[idas.length - 1];
-    if (cola.length && (!u || !u.vuelve === !cola[0].vuelve) && !asalto && idas.length < 2 && (!u || t - u.t0 > 4000)) idas.push({ ...cola.shift(), t0: t });
+    if (cola.length && (!u || !u.vuelve === !cola[0].vuelve) && !asalto && idas.length < 2 && (!u || t - u.t0 > 4000 + (IDAS[u.k][0] === "caza" ? IDAS[u.k][2] * retraso(u) * 1000 : 0))) idas.push({ ...cola.shift(), t0: t });
   }
   function mover() { cuadro = 0; if (!document.querySelector("[data-vuelos]")) return; moverVuelos(); moverIdas(); moverAsalto(); if (vuelos.length || idas.length || asalto) cuadro = requestAnimationFrame(mover); }
   // Se llama cada segundo. Un despegue cada 1 o 2 minutos; el primero, a los 10 segundos de entrar
