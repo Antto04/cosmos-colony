@@ -328,8 +328,8 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   }
 
   /* Llegada de una flota enemiga, según los segundos u que faltan (negativos) para el combate:
-     -75 a -20, se acerca desde un lado; -45 a -20, tus cazas suben tras las montañas; hasta -10, frente a frente; de -10 a 0, ambas
-     cogen altura y se pierden de vista. Si la frena el escudo, da media vuelta; si nadie defiende, pasa por encima. */
+     -75 a -20, se acerca desde un lado; -45 a -20, tus cazas suben tras las montañas; hasta -11, frente a frente; de -11 a 5, ambas
+     cogen altura y se pierden de vista, ya empezada la batalla. Si la frena el escudo, da media vuelta; si nadie defiende, pasa por encima. */
   const ASALTO = 75; let asalto = null;
   const suave = p => { p = Math.max(0, Math.min(1, p)); return p * p * (3 - 2 * p); };
   // Cuántas naves representan a cada bando: un caza por flotilla completa, hasta 10; un acorazado por cada 20, hasta 5; siempre uno al menos
@@ -345,26 +345,39 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   // Al observar a pantalla completa puede haber cielo de más por encima (hueco): las naves que suben lo recorren entero antes de perderse
   const hueco = m => document.body.classList.contains("mirar") ? Math.max(0, m.f / m.a) : 0;
   const alto = (y, h) => y - h * (Math.max(0, 100 - y) / 230) ** 2;
-  // Dónde está cada bando: { x, y, e: escala, g: giro, s: sentido, o: opacidad }. alza: cuánto han subido los tuyos (0-1). mas: recorrido extra para que las formaciones largas se pierdan de vista enteras
+  // Dónde está cada bando: { x, y, e: escala, g: giro, s: sentido, o: opacidad }. alza: cuánto han subido los tuyos (0-1). sube: cuánto llevan de la subida final (0-1), que cada nave hace por su cuenta (viraje). mas: recorrido extra para que las formaciones largas se pierdan de vista enteras
   function encuentro(u, modo, alza, izq, der, mas = 0) {
-    const lucha = modo === "lucha", sube = lucha ? Math.max(0, Math.min(1, (u + 10) / 10)) : 0, c = sube * sube, giro = 58 * suave(sube * 1.6), q = suave((u + ASALTO) / 55), b = Math.sin(u * 0.9) * 3 * (1 - sube);
-    const r = { x: der + 190 + mas * 0.4 + (455 - der - 190 - mas * 0.4) * q - 90 * c, y: 62 + 73 * q - (430 + mas) * c + b, e: 0.4 + 0.6 * q, g: giro, s: -1, o: 0.55 + 0.45 * q };
+    const lucha = modo === "lucha", sube = lucha ? lim((u + 11) / 16) : 0, c = (sube < 0.3 ? sube * sube / 0.6 : sube - 0.15) / 0.85, q = suave((u + ASALTO) / 55), b = Math.sin(u * 0.9) * 3 * (1 - sube);
+    const r = { x: der + 190 + mas * 0.4 + (455 - der - 190 - mas * 0.4) * q, y: 62 + 73 * q + b, e: 0.4 + 0.6 * q, g: 0, s: -1, o: 0.55 + 0.45 * q };
     if (!lucha && u > 0) {
       const z = Math.min(1, u / 10); if (modo === "frena") { r.s = Math.max(-1, Math.min(1, -1 + u * 1.4)); r.x += (der + 260 + mas - 455) * z * z; r.e = 1 - 0.5 * z; } else { r.x += (izq - 260 - mas - 455) * z * z; r.y += 40 * Math.sin(z * Math.PI); }
     }
-    const a = suave(alza); return { rival: r, mia: { x: 50 + 135 * a + 90 * c, y: 390 + mas * 0.35 * (1 - a) - 255 * a - (430 + mas) * c - b, e: 1, g: giro + 16 * Math.sin(Math.PI * a) * (1 - sube), s: 1, o: 1 } };
+    const a = suave(alza); return { sube: c, rival: r, mia: { x: 50 + 135 * a, y: 390 + mas * 0.35 * (1 - a) - 255 * a - b, e: 1, g: 16 * Math.sin(Math.PI * a) * (1 - sube), s: 1, o: 1 } };
+  }
+  /* Subida final: cada nave avanza recta hasta donde viró su puntera, levanta el morro poco a poco y sube en vertical, cerrando un poco las filas para no cruzarse con el rival.
+     L: lo que dura el viraje. Devuelve [x, y, grados] de cada puesto respecto a donde estaba la puntera; y negativa, hacia arriba */
+  const VIRAJE = {};
+  function viraje(nave, sitios, c) {
+    const L = nave === "acorazado" ? 150 : 110, T = VIRAJE[L] = VIRAJE[L] || (() => { const l = [[0, 0]]; for (let i = 0; i < 100; i++) { const a = Math.PI / 2 * suave((i + 0.5) / 100), [x, y] = l[i]; l.push([x + Math.cos(a) * L / 100, y - Math.sin(a) * L / 100]); } return l; })();
+    const avance = c * (L + 190 - Math.min(...sitios.map(p => p[0])) + (nave === "acorazado" ? 80 : 25));
+    return sitios.map(([px, py]) => {
+      const s = avance + px, k = lim(s / L), n = k * 100, i = Math.min(99, Math.floor(n)), g = Math.PI / 2 * suave(k), w = py * (1 - 0.25 * suave(k));
+      const x = s <= 0 ? s : T[i][0] + (T[i + 1][0] - T[i][0]) * (n - i), y = s <= 0 ? 0 : T[i][1] + (T[i + 1][1] - T[i][1]) * (n - i) - Math.max(0, s - L);
+      return [x + Math.sin(g) * w, y + Math.cos(g) * w, -g * 180 / Math.PI];
+    });
   }
   function moverAsalto() {
-    if (!asalto) return; const t = Date.now(), f = asalto, u = (t - f.t1) / 1000, g = document.querySelector("[data-asalto]"), fin = u > (f.modo === "lucha" ? 0.5 : 10);
+    if (!asalto) return; const t = Date.now(), f = asalto, u = (t - f.t1) / 1000, g = document.querySelector("[data-asalto]"), fin = u > (f.modo === "lucha" ? 5 : 10);
     const meta = f.modo === "lucha" && u > -45 ? 1 : 0, paso = (t - f.ult) / 25000; f.ult = t; f.alza = meta ? Math.min(1, f.alza + paso) : Math.max(0, f.alza - paso);
     if (fin) { asalto = null; if (g) g.innerHTML = ""; return; }
     const m = g && g.ownerSVGElement.getScreenCTM(); if (!m || !m.a) return;
     if (!g.firstChild || g.dataset.n !== f.N + "-" + (f.n || 0)) {
       g.dataset.n = f.N + "-" + (f.n || 0);
-      g.innerHTML = [["rival", f.N], ["mia", f.n || 0]].map(([k, n]) => `<g data-b="${k}">${formacion(n || 1, f.nave).slice(0, n).map(([x, y]) => `<g transform="translate(${x} ${y})">${silueta(f.nave, horaLocal(), k === "rival")}</g>`).join("")}</g>`).join("");
+      g.innerHTML = [["rival", f.N], ["mia", f.n || 0]].map(([k, n]) => `<g data-b="${k}">${`<g>${silueta(f.nave, horaLocal(), k === "rival")}</g>`.repeat(n)}</g>`).join("");
     }
     const p = encuentro(u, f.modo, f.alza, -m.e / m.a, (innerWidth - m.e) / m.a, f.nave === "acorazado" ? 260 : 0);
-    g.querySelectorAll("[data-b]").forEach(e => { const q = p[e.dataset.b]; e.setAttribute("transform", `translate(${q.x.toFixed(2)} ${alto(q.y, hueco(m)).toFixed(2)}) scale(${(q.s * q.e).toFixed(3)} ${q.e.toFixed(3)}) rotate(${(-q.g).toFixed(2)})`); e.setAttribute("opacity", q.o.toFixed(2)); });
+    g.querySelectorAll("[data-b]").forEach(e => { const q = p[e.dataset.b]; e.setAttribute("transform", `translate(${q.x.toFixed(2)} ${alto(q.y, hueco(m)).toFixed(2)}) scale(${(q.s * q.e).toFixed(3)} ${q.e.toFixed(3)}) rotate(${(-q.g).toFixed(2)})`); e.setAttribute("opacity", q.o.toFixed(2));
+      const n = e.children.length; if (n && (p.sube || e.dataset.c !== "0")) { e.dataset.c = p.sube; viraje(f.nave, formacion(n, f.nave), p.sube).forEach(([x, y, g], i) => e.children[i].setAttribute("transform", `translate(${x.toFixed(2)} ${(p.sube ? alto(q.y + y, hueco(m)) - alto(q.y, hueco(m)) : y).toFixed(2)}) rotate(${g.toFixed(2)})`)); } });
   }
   /* Despegues y regresos de las misiones. Salen todas las naves, en oleadas de hasta 10 en formación, con los cazas de las bahías detrás. Cada misión tiene su silueta,
      los segundos que se ve cada oleada, los que tarda en salir la siguiente y su recorrido: de detrás de las montañas (p = 0) hasta perderse por arriba (p = 1); i: oleada.
@@ -547,5 +560,5 @@ ${on ? `<path d="M-40 480A360 330 0 0 1 680 480" fill="#74e3d0" opacity=".1"/><p
 </svg>`.replace('fill="#74e3d0" opacity=".1"/>', 'fill="#74e3d0" opacity=".1" pointer-events="none"/>') + `<div class="hojas" aria-hidden="true" data-n="${clima().viento && clima().agua ? clima().tipo : ""}" style="opacity:${Math.min(1, clima().agua * 6).toFixed(2)}">${hojarasca(clima(), h)}</div><div class="lluvia${clima().nieve ? " copos" : clima().sol ? " brilla" : ""}" aria-hidden="true" style="${estiloLluvia(clima())}" ${clima().agua ? "" : "hidden"}><i></i><i></i><i></i></div>`;
   }
 
-  window.Escena = { BAHIAS, puestos, escuadras, seVen, planeta, fase, girar, eclipse, estacion, estrellaFugaz, clima, lluviaDe, caeRayo, posicion, volar, despegar, trayecto, silueta, asediar, encuentro, ASALTO, trafico, sitioIda, IDAS, formacion, pasaViajero };
+  window.Escena = { viraje, BAHIAS, puestos, escuadras, seVen, planeta, fase, girar, eclipse, estacion, estrellaFugaz, clima, lluviaDe, caeRayo, posicion, volar, despegar, trayecto, silueta, asediar, encuentro, ASALTO, trafico, sitioIda, IDAS, formacion, pasaViajero };
 })();
