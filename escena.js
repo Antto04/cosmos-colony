@@ -396,25 +396,42 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     }
     return l;
   }
-  // Una oleada (f.j) en el instante p (0-1) de su recorrido: { x, y, g: grados, s: sentido, e: escala }
-  function sitioIda(f, p, h0 = 0) {
-    const ruta = IDAS[f.k][3], via = q => { const [x, y] = ruta(q, f.j || 0); return [x, alto(y, h0)]; }, q = f.vuelve ? 1 - p : p, h = 0.004;
-    const A = via(q - h), B = via(q + h), u = f.vuelve ? -1 : 1, dx = u * (B[0] - A[0]), dy = u * (B[1] - A[1]), [x, y] = via(q), m = dx < 0 ? -1 : 1;
-    return { x: f.s > 0 ? x : 640 - x, y, g: Math.atan2(dy, dx * m) * 180 / Math.PI, s: m * f.s, e: 1 - 0.45 * q };
+  /* Cada nave sigue el recorrido por su cuenta, como un coche detrás de otro: pasa por donde pasó la puntera y gira al llegar a la curva, no cuando gira la puntera.
+     carril: el recorrido de una oleada (f.j) en 500 puntos, con lo andado hasta cada uno en unidades de la formación, que encoge al alejarse. Antes de 0 y después de 1 sigue recto.
+     fin: cuándo se ha perdido de vista la última nave */
+  const PASOS = 500, tam = q => 1 - 0.45 * lim(q);
+  function carril(f, h0 = 0) {
+    if (f.carril && f.carril.h0 === h0) return f.carril;
+    const ruta = IDAS[f.k][3], P = q => { const [x, y] = ruta(q, f.j || 0); return [x, alto(y, h0)]; }, D = 0.002, A = P(0), A1 = P(D), B = P(1), B1 = P(1 - D);
+    const via = q => q < 0 ? [0, 1].map(k => A[k] + (A1[k] - A[k]) / D * q) : q > 1 ? [0, 1].map(k => B[k] + (B[k] - B1[k]) / D * (q - 1)) : P(q);
+    const U = [0]; let a = via(-2); for (let i = 1; i <= PASOS; i++) { const q = -2 + 5 * i / PASOS, b = via(q); U.push(U[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1]) / tam(q)); a = b; }
+    const c = f.carril = { h0, via, U, lado: B[0] < A[0] ? -1 : 1, fin: 9 };
+    for (let p = 0.3; p < 3; p += 0.01) if (f.sitios.every(s => { const y = sitioIda(f, p, s, h0).y; return f.vuelve ? y > 330 : y < -h0 - 70; })) { c.fin = p; break; }
+    return c;
+  }
+  // Dónde está la nave que ocupa el puesto [x, y] cuando la puntera va por p: { x, y, g: grados, e: escala, l: hacia qué lado mira }
+  function sitioIda(f, p, [px, py] = [0, 0], h0 = 0) {
+    const { via, U, lado } = carril(f, h0), v = f.vuelve ? -1 : 1, n = Math.max(0, Math.min(PASOS - 0.001, ((f.vuelve ? 1 - p : p) + 2) / 5 * PASOS)), i = Math.floor(n), u = U[i] + (U[i + 1] - U[i]) * (n - i) + v * px;
+    let a = 0, b = PASOS; while (b - a > 1) { const m = (a + b) >> 1; if (U[m] <= u) a = m; else b = m; }
+    const q = -2 + 5 * (a + (u - U[a]) / (U[b] - U[a])) / PASOS, A = via(q - 0.01), B = via(q + 0.01), g = Math.atan2(v * (B[1] - A[1]), v * (B[0] - A[0])), e = tam(q), l = lado * v, [x, y] = via(q);
+    const X = x - Math.sin(g) * l * py * e; return { x: f.s > 0 ? X : 640 - X, y: y + Math.cos(g) * l * py * e, g: g * 180 / Math.PI, e, l };
   }
   function moverIdas() {
     const g = document.querySelector("[data-idas]"), t = Date.now(), m = g && g.ownerSVGElement.getScreenCTM(); if (!m || !m.a) return;
-    idas = idas.filter(f => { if (t - f.t0 < IDAS[f.k][1] * 1000) return true; const e = g.querySelector(`[data-f="${f.i}"]`); if (e) e.remove(); return false; });
+    const h = hueco(m), paso = f => (t - f.t0) / 1000 / IDAS[f.k][1];
+    idas = idas.filter(f => { if (t < f.t0 || paso(f) < carril(f, h).fin) return true; const e = g.querySelector(`[data-f="${f.i}"]`); if (e) e.remove(); return false; });
     idas.forEach(f => {
       if (t < f.t0) return;   // oleada que aún no ha salido
-      const [nave, dura] = IDAS[f.k], h = hueco(m); let e = g.querySelector(`[data-f="${f.i}"]`);
+      const [nave, dura] = IDAS[f.k]; let e = g.querySelector(`[data-f="${f.i}"]`);
       if (!e) {
-        g.insertAdjacentHTML("beforeend", `<g data-f="${f.i}" data-k="${f.k}">${f.sitios.map(([x, y, , b]) => `<g transform="translate(${x} ${y})">${silueta(nave, horaLocal(), BAHIAS[b])}</g>`).join("")}</g>`); e = g.lastElementChild;
+        g.insertAdjacentHTML("beforeend", `<g data-f="${f.i}" data-k="${f.k}">${f.sitios.map(([, , , b]) => `<g>${silueta(nave, horaLocal(), BAHIAS[b])}</g>`).join("")}</g>`); e = g.lastElementChild;
         // Las que vuelven empiezan justo antes de asomar por arriba, sin esperar con el cielo vacío
-        if (f.vuelve && !f.lista) { let p = 0; while (p < 0.5 && sitioIda(f, p, h).y < -h - 60) p += 0.002; f.t0 -= p * dura * 1000; f.lista = 1; }
+        if (f.vuelve && !f.lista) { let p = 0; while (p < 0.5 && sitioIda(f, p, [0, 0], h).y < -h - 60) p += 0.002; f.t0 -= p * dura * 1000; f.lista = 1; }
       }
-      const q = sitioIda(f, Math.max(0, Math.min(1, (t - f.t0) / 1000 / dura)), h);
-      e.setAttribute("transform", `translate(${q.x.toFixed(2)} ${q.y.toFixed(2)}) scale(${(q.s * q.e).toFixed(3)} ${q.e.toFixed(3)}) rotate(${q.g.toFixed(2)})`);
+      f.sitios.forEach((s, i) => {
+        const q = sitioIda(f, paso(f), s, h), se = q.y > -h - 90 && q.y < 440, c = e.children[i]; if (c.hasAttribute("display") === se) { if (se) c.removeAttribute("display"); else c.setAttribute("display", "none"); }
+        if (se) c.setAttribute("transform", `translate(${q.x.toFixed(2)} ${q.y.toFixed(2)}) scale(${f.s} 1) rotate(${q.g.toFixed(2)}) scale(${q.e.toFixed(3)} ${(q.l * q.e).toFixed(3)})`);
+      });
     });
   }
   // Empieza la siguiente escena pendiente: dos a la vez como mucho, separadas 4 segundos (tras salir la última oleada), y ninguna mientras llega una flota enemiga.
