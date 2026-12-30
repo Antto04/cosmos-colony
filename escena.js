@@ -454,9 +454,9 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     if (!f || asalto || u && (!u.vuelve !== !f.vuelve || new Set(idas.map(x => x.flota)).size > 1 || t - u.ini < 4000)) return;
     cola.shift(); f.olas.forEach((sitios, j) => { const t0 = t + j * IDAS[f.k][2] * 1000; idas.push({ i: j ? ++serie : f.i, flota: f.i, j, k: f.k, sitios, vuelve: f.vuelve, s: f.s, t0, ini: t0 }); });
   }
-  /* Viajeros: cada 50 a 100 minutos, una nave o una formación que no es tuya cruza a lo lejos lo alto del cielo, por detrás de las nubes. El tipo, cuántas son
+  /* Viajeros: cada 30 a 60 minutos, una nave o una formación que no es tuya cruza a lo lejos lo alto del cielo, por detrás de las nubes. El tipo, cuántas son
      y el color de sus luces (el mismo para cabina, ventanas y estela) salen al azar, de todo el espectro. Tamaños elegidos por el autor. Pasan a su hora: si nadie mira el planeta, se pierden */
-  const demora = () => (50 + Math.random() * 50) * 60000; let viajero = Date.now() + Math.random() * demora(), lejos = [];
+  const demora = () => (30 + Math.random() * 30) * 60000; let viajero = Date.now() + Math.random() * demora(), lejos = [];
   const color = () => { const h = Math.random() * 360, s = 0.55 + 0.45 * Math.random(), l = 0.35 + 0.35 * Math.random(), a = s * Math.min(l, 1 - l); return "#" + [0, 8, 4].map(n => { const k = (n + h / 30) % 12; return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, "0"); }).join(""); };
   function pasaViajero(az = Math.random) {
     const ks = Object.keys(VUELOS), k = ks[Math.floor(az() * ks.length)], n = 1 + Math.floor(az() * 10), sitios = formacion(n, k);
