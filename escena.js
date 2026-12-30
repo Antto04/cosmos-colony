@@ -392,8 +392,8 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   }
 
   /* Estrellas fugaces: una cada 10 o 20 minutos con el cielo oscuro, de noche o en un eclipse, por detrás de los astros y las montañas.
-     Si le toca de día o sin nadie mirando el planeta, espera, y aparece unos segundos después de que se pueda ver */
-  let fugaz = Date.now() + Math.random() * 600000, lista = 0;
+     Cada una pasa a su hora: si es de día, o nadie mira el planeta, se pierde. Coincidir con un eclipse de luna es rarísimo */
+  const espera = () => (10 + Math.random() * 10) * 60000; let fugaz = Date.now() + Math.random() * espera();
   const oscuro = h => momento(h).ast > 0.8;
   function estrellaFugaz() {
     const g = document.querySelector("[data-fugaz]"), m = g && g.ownerSVGElement.getScreenCTM(); if (!m || !m.a) return;
@@ -404,10 +404,8 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     e.animate([{ transform: "translate(0,0)", opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 1, offset: 0.6 }, { transform: `translate(${via}px,0)`, opacity: 0 }], { duration: 1100 + Math.random() * 500, easing: "ease-out" }).onfinish = () => { g.innerHTML = ""; };
   }
   function vigilarFugaz(t, h = horaLocal()) {
-    if (t < fugaz || document.hidden || document.querySelector("dialog[open]") || !oscuro(h)) { lista = 0; return; }
-    if (!lista) lista = t + 2000 + Math.random() * 6000;
-    if (t < lista) return;
-    lista = 0; fugaz = t + (10 + Math.random() * 10) * 60000; estrellaFugaz();
+    let pasa = false; while (t >= fugaz) { pasa = t - fugaz < 3000; fugaz += espera(); }
+    if (pasa && !document.hidden && !document.querySelector("dialog[open]") && oscuro(h)) estrellaFugaz();
   }
 
   /* Rayos: con tormenta, uno cada 30 a 120 segundos. Caen tras las montañas e iluminan la escena una vez, sin parpadeos bruscos */
