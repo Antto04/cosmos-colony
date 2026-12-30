@@ -64,7 +64,7 @@ Como en Fusion Fleet (`menu.js`): ayuda de la pantalla actual, consejos, guardad
 
 ## Misiones
 
-Cada una admite solo un tipo de nave, en flotillas de 10 y con 100 naves como máximo. Todas deben alcanzar la velocidad del sector; los exploradores, su nivel.
+Cada una admite solo un tipo de nave, en flotillas de 10 y con 100 naves como máximo. Todas deben alcanzar la velocidad del sector; los exploradores y los acorazados, su nivel, sin importar las estrellas.
 
 | Misión | Nave | Rival | Recompensa |
 |---|---|---|---|

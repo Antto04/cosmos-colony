@@ -65,12 +65,12 @@
   }
   // Velocidad, ataque, vida, esquive y escaneo de cualquier nave en combate
   const PERFIL = { acorazado: [10, 10, 1], carguero: [0.1, 0.4, 1] };
-  // El explorador es un escáner: no lucha. Su nivel marca hasta qué sector llega
+  // El explorador es un escáner: no lucha. Su nivel, y también el del acorazado, marca hasta qué sector llega, tenga las estrellas que tenga
   function unidad(h, b = SIN) {
     if (h.p) return datos(h, b);
     if (h.k === "explorador") return [TABLA[0][h.l - 1], 0, 0, 0, escaneo(h)];
     const [a, v, e] = PERFIL[h.k], T = t => TABLA[t][h.l - 1], m = mult(h);
-    return [T(0) * (h.k === "acorazado" ? m : Math.max(1, m)) * (1 + b[0]), T(1) * m * a * (1 + b[1]), T(2) * m * v * (1 + b[2]), Math.min(95, T(3) * m * (1 + b[3])), Math.min(100, T(4) * m * e * (1 + b[4]))];
+    return [h.k === "acorazado" ? T(0) : T(0) * Math.max(1, m) * (1 + b[0]), T(1) * m * a * (1 + b[1]), T(2) * m * v * (1 + b[2]), Math.min(95, T(3) * m * (1 + b[3])), Math.min(100, T(4) * m * e * (1 + b[4]))];
   }
   // Los dos escaneos de Fusion Fleet, por nivel y estrellas: en exploración (pieza) y en combate (nave abandonada)
   const explora = h => h.p ? ESCANEO[h.p[4][0] - 1] * MULT[h.p[4][1] - 1] : h.k === "explorador" ? ESCANEO[h.l - 1] * mult(h) : 0;
