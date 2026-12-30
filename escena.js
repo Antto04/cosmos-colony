@@ -82,6 +82,8 @@
     let r = `<path d="${charca(1.12, 1)}" fill="${orilla}"/>`; if (lleno < 0.15) return r;
     r += `<path d="${charca(lleno, 1 - lleno)}" fill="#3f8fb8"/><path d="${charca(lleno * 0.8, 2)}" fill="#67b4d3" opacity=".55"/>`;
     if (hielo < 1) r += `<path d="M${x - 30} ${y - 5}h16M${x + 8} ${y - 8}h20M${x - 8} ${y + 5}h24" stroke="#e4f6ff" stroke-width="1.8" stroke-linecap="round" opacity=".75"/>`;
+    // Ondas de las gotas al llover
+    if (hielo < 0.5) r += `<g data-ondas display="${clima().agua && !clima().nieve ? "inline" : "none"}" fill="none" stroke="#e4f6ff" stroke-width="1.4">${[[-34, 1], [-14, -8], [4, 6], [22, -6], [38, 4], [-20, 8]].map(([a, b], i) => `<g transform="translate(${x + a * lleno} ${y + b * lleno})"><ellipse class="onda" rx="9" ry="3" style="animation-delay:-${(i * 0.37).toFixed(2)}s"/></g>`).join("")}</g>`;
     if (hielo > 0 && hielo < 1) r += PLACAS.map(([a, b, w], i) => `<path transform="translate(${x + a * lleno} ${y + b * lleno}) scale(${(lleno * lim(hielo * 1.5 - i * 0.07)).toFixed(2)})" d="M${-w} 0l${w * 0.5} -5h${w}l${w * 0.6} 4l${-w * 0.5} 6h${-w * 1.1}z" fill="#eaf4fb"/>`).join("");
     if (hielo > 0.6) r += `<g opacity="${lim((hielo - 0.6) / 0.4).toFixed(2)}"><path d="${charca(lleno, 1 - lleno)}" fill="#a8d0e8"/><path d="M${x - 40} ${y + 1}l18 -7M${x - 32} ${y + 4}l24 -9M${x + 16} ${y + 7}l22 -9" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" opacity=".85"/><path d="M${x - 4} ${y - 11}l5 7l-7 6l4 9M${x + 1} ${y - 4}l14 -2l8 4" stroke="#7fb0d0" stroke-width="1.3" fill="none"/></g>`;
     const caen = lim((E.otono - 0.35) / 0.4) * lim(1 - hielo * 2.5); if (caen) r += `<g opacity="${caen.toFixed(2)}">${[[-34, -2], [-20, 6], [-6, -8], [10, 7], [22, -5], [38, 3], [2, 1]].map(([a, b], i) => `<ellipse cx="${x + a}" cy="${y + b}" rx="3.2" ry="1.7" transform="rotate(${i * 50} ${x + a} ${y + b})" fill="${OCRES[i % 4]}"/>`).join("")}</g>`;
@@ -134,21 +136,23 @@
     const az = () => { z = (z + 0x6d2b79f5) | 0; let t = Math.imul(z ^ (z >>> 15), 1 | z); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
     tramo = { id, k }; if (az() >= 0.25) return tramo;
     const r = az(), tipo = r < 0.5 ? "suave" : r < 0.75 ? "fuerte" : "tormenta", dura = 40 + 60 * az(), a = CUBRE + 5 + (360 - CUBRE - DESPEJA - 10 - dura) * az();   // de 40 a 100 minutos
-    return tramo = { id, k, tipo, a, b: a + dura, x: 0.85 + 0.3 * az() };
+    const x = 0.85 + 0.3 * az(), cara = az() < 0.5, e = estacion(d.getTime()).nombre;
+    return tramo = { id, k, tipo, a, b: a + dura, x, nieve: cara && e === "invierno", viento: cara && e === "otoño" };   // en invierno, la mitad son nevadas; en otoño, la mitad traen viento con hojas
   }
   // cubre: 0 a 1, cuánto se ha tapado; g: gris; agua: lluvia que cae ahora; f: fuerza del tipo
   function clima(ms = Date.now()) {
-    const d = new Date(ms), L = lluviaDe(d), nada = { cubre: 0, g: 0, agua: 0, f: 0, tipo: "" }; if (!L.tipo) return nada;
+    const d = new Date(ms), L = lluviaDe(d), nada = { cubre: 0, g: 0, agua: 0, f: 0, tipo: "", nieve: false, viento: false }; if (!L.tipo) return nada;
     const m = (d.getHours() % 6) * 60 + d.getMinutes() + d.getSeconds() / 60, lim = x => Math.max(0, Math.min(1, x)), c = lim(Math.min((m - L.a + CUBRE) / CUBRE, (L.b + DESPEJA - m) / DESPEJA)); if (!c) return nada;
     const [f, w] = LLUVIAS[L.tipo], cubre = c * c * (3 - 2 * c);
-    return { cubre, g: cubre * f, agua: w * L.x * lim(Math.min((m - L.a) / 3, (L.b - m) / 3)), f, tipo: L.tipo };
+    return { cubre, g: cubre * f, agua: w * L.x * lim(Math.min((m - L.a) / 3, (L.b - m) / 3)), f, tipo: L.tipo, nieve: L.nieve, viento: L.viento };
   }
-  const gris = (c, o) => { const [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), l = 0.3 * r + 0.59 * g + 0.11 * b; return "#" + [0.82, 0.85, 0.9].map(k => Math.round(l * k * (1 - 0.5 * o)).toString(16).padStart(2, "0")).join(""); };
+  const gris = (c, o) => { const [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), l = 0.3 * r + 0.59 * g + 0.11 * b; return "#" + [0.82, 0.85, 0.9].map(k => Math.round(14 * k + l * k * (1 - 0.5 * o) * 0.95).toString(16).padStart(2, "0")).join(""); };
   // Luz del momento con el eclipse y las nubes de lluvia. ast: estrellas visibles; ven: ventanas encendidas
   function momento(h) {
-    const m = momentoEclipse(h), { g } = clima(); if (!g) return { ...m, ast: m.est, ven: m.est };
-    const f = 1 - (1 - m.f) * (1 - 0.5 * g);
-    return { cielos: m.cielos.map(x => x.map(y => mezcla(y, gris(y, g), Math.min(0.95, 1.2 * g)))), luz: mezcla(m.luz, "#2f3544", Math.min(1, 0.5 * g / f)), f, est: m.est, ast: m.est * Math.max(0, 1 - 1.3 * g), ven: Math.max(m.est, 0.8 * g) };
+    const m = momentoEclipse(h), { g, nieve } = clima(), o = nieve ? 0.35 : 1;   // al nevar, el cielo es gris claro
+     if (!g) return { ...m, ast: m.est, ven: m.est };
+    const f = 1 - (1 - m.f) * (1 - 0.5 * g * (nieve ? 0.6 : 1));
+    return { cielos: m.cielos.map(x => x.map(y => mezcla(y, gris(y, g * o), Math.min(0.95, 1.2 * g)))), luz: mezcla(m.luz, "#2f3544", Math.min(1, 0.5 * g * (nieve ? 0.6 : 1) / f)), f, est: m.est, ast: m.est * Math.max(0, 1 - 1.3 * g), ven: Math.max(m.est, 0.8 * g) };
   }
   function momentoEclipse(h) {
     const m = momentoSolar(h), { d } = eclipse(h); if (!d) return m;
@@ -176,7 +180,7 @@
   const BLANCA = "M-60 0a16 16 0 0 1 6 -30a26 26 0 0 1 46 -14a20 20 0 0 1 34 8a18 18 0 0 1 24 36z", NEGRA = "M-62 -8a17 17 0 0 1 8 -28a26 26 0 0 1 46 -12a20 20 0 0 1 34 8a19 19 0 0 1 24 34a17 13 0 0 1 -26 9a22 13 0 0 1 -38 2a21 12 0 0 1 -34 -4a11 9 0 0 1 -14 -9z";
   // Nubarrones que van tapando el cielo antes de llover, también el de más arriba
   const NUBARRONES = [[-643,35,2.02,6.6], [-393,38,1.71,4.9], [-131,33,2.06,3.6], [36,25,1.92,5.3], [205,24,1.81,6.5], [544,23,2.02,3.7], [756,23,1.7,6.3], [933,24,2.09,6.3], [1177,39,1.92,5.6], [-701,75,1.58,6.7], [-372,59,1.44,3.8], [-243,54,1.42,5.4], [-30,68,1.44,4.3], [318,64,1.43,4.9], [535,53,1.69,3.3], [775,72,1.31,6.0], [955,66,1.3,3.4], [1162,75,1.38,5.9], [-535,116,1.0,4.5], [-270,112,0.93,5.9], [137,114,0.91,6.6], [339,101,1.08,6.5], [741,116,1.06,4.3], [1087,97,0.92,3.7], [-556,-10,1.81,3.4], [-61,-57,1.98,4.1], [260,-27,2.02,4.7], [544,-18,1.72,5.0], [1161,-97,2.21,6.6], [-571,-161,1.77,4.8], [-272,-156,1.91,4.8], [362,-155,2.38,4.8], [653,-167,2.04,4.2], [1052,-225,1.96,6.8], [-488,-317,2.05,4.4], [-288,-353,2.25,6.3], [201,-301,2.24,5.7], [697,-304,1.95,5.7], [1021,-331,2.24,5.7], [-656,-435,2.15,5.3], [-307,-475,1.88,5.6], [227,-448,2.15,6.1], [618,-466,2.22,6.2], [1038,-446,2.31,5.7], [-484,-584,2.06,5.1], [-268,-596,2.36,4.9], [284,-608,2.21,3.8], [727,-622,2.17,4.7], [1107,-603,2.15,5.8]];
-  const nubarrones = (h, w) => w.cubre ? tinte(NUBARRONES.map((n, i) => `<g opacity="${(Math.max(0, Math.min(1, w.cubre * 2 - (i * 11 % NUBARRONES.length) / NUBARRONES.length)) * (0.5 + 0.45 * w.f)).toFixed(3)}">${nube(n, mezcla(mezcla("#c9ced8", "#5d6473", w.f), "#3f4552", (i % 4) / 6), NEGRA)}</g>`).join(""), h) : "";
+  const nubarrones = (h, w) => w.cubre ? tinte(NUBARRONES.map((n, i) => `<g opacity="${(Math.max(0, Math.min(1, w.cubre * 2 - (i * 11 % NUBARRONES.length) / NUBARRONES.length)) * (0.5 + 0.45 * w.f)).toFixed(3)}">${nube(n, mezcla(mezcla("#c9ced8", w.nieve ? "#959daa" : "#5d6473", w.f), w.nieve ? "#7d8593" : "#3f4552", (i % 4) / 6), NEGRA)}</g>`).join(""), h) : "";
   const nube = ([x, y, e, v], color = "#ffffff", forma = BLANCA) => { const T = VIENTO / v; return `<g transform="translate(0 ${y})"><g data-nube transform="translate(${x} 0)" style="animation:viento ${T.toFixed(1)}s steps(${Math.round(T * 10)}) -${((Date.now() / 1000 + (x + 730) / v) % +T.toFixed(1)).toFixed(2)}s infinite"><path transform="scale(${e})" d="${forma}" fill="${color}"/></g></g>`; };
   /* Órbitas: elipses que se recorren con la hora del dispositivo. La mitad del ciclo pasa sobre el horizonte y la otra media, tras las montañas.
      ciclo y sale en horas (sale: primera salida del día); centro, radios y sentido (1: de izquierda a derecha). El ciclo divide 24 para no saltar a medianoche. */
@@ -188,7 +192,16 @@
   }
   const orbita = (k, h) => { const p = posicion(k, h); return `transform="translate(${p.x.toFixed(2)} ${p.y.toFixed(2)})" visibility="${p.on ? "visible" : "hidden"}"`; };
   // Lluvia: tres cortinas de gotas por delante de todo (estilo.css). La suave solo usa la primera; cuanta más agua, más cortinas, inclinación y opacidad
-  const estiloLluvia = ({ agua: a }) => `--l1:${Math.min(1, 0.35 + a).toFixed(2)};--l2:${Math.max(0, Math.min(1, (a - 0.35) * 2.2)).toFixed(2)};--l3:${Math.max(0, Math.min(1, (a - 0.6) * 2)).toFixed(2)};--giro:${(-4 - 10 * a).toFixed(1)}deg;opacity:${Math.min(1, a * 5).toFixed(2)}`;
+  // Las nevadas usan las mismas cortinas con copos: más lentos y, cuanto más fuerte, más rápidos e inclinados
+  const estiloLluvia = ({ agua: a, nieve, f }) => `--v:${(1.6 - f).toFixed(2)};--l1:${Math.min(1, 0.35 + a).toFixed(2)};--l2:${Math.max(0, Math.min(1, (a - 0.35) * 2.2)).toFixed(2)};--l3:${Math.max(0, Math.min(1, (a - 0.6) * 2)).toFixed(2)};--giro:${(nieve ? -2 - 22 * a * f : -4 - 10 * a).toFixed(1)}deg;opacity:${Math.min(1, a * 5).toFixed(2)}`;
+  /* Hojas que arrastra el viento en otoño: siete de cada diez, a ras de suelo; el resto, más arriba. Cuanto más fuerte la lluvia, más hojas y más rápidas.
+     Las mueve estilo.css (@keyframes vuela), y el retraso sale del reloj para que sigan por donde iban al redibujar */
+  const HOJAS = Array.from({ length: 44 }, (_, i) => { const a = (i * 0.618034) % 1, b = (i * 0.754878 + 0.3) % 1, c = (i * 0.569840 + 0.7) % 1, alta = i % 10 > 6; return { y: alta ? 6 + 52 * a : 63 + 33 * a, e: alta ? 0.6 + 0.3 * b : 0.55 + 0.6 * a + 0.2 * b, c, d: b, alta }; });
+  const RAFAGA = { suave: [15, 13], fuerte: [28, 8], tormenta: [44, 4.8] };   // hojas y segundos que tardan en cruzar
+  function hojarasca(w, h) {
+    if (!w.viento || !w.agua) return ""; const [n, seg] = RAFAGA[w.tipo], t = Date.now() / 1000;
+    return HOJAS.slice(0, n).map((o, i) => { const T = seg * (0.75 + 0.6 * o.d); return `<b style="top:${o.y.toFixed(1)}%;--e:${o.e.toFixed(2)};--a:${(o.alta ? 34 : 13) + 14 * o.c | 0}px;background:${mezcla(tinte(OCRES[i % 4], h), "#e8a04a", 0.3)};animation-duration:${T.toFixed(2)}s;animation-delay:-${((t + o.c * T) % T).toFixed(2)}s"></b>`; }).join("");
+  }
   // Mueve los astros sin redibujar la escena. Durante un eclipse retoca además los colores, sin sustituir nada: así no se pierde un toque
   let dibujada = null;
   function igualar(a, b) {
@@ -198,7 +211,9 @@
   }
   function girar(h = horaLocal()) {
     const e = eclipse(h), w = clima(), agua = document.querySelector(".lluvia"), svg = dibujada && document.querySelector(".escena svg");
-    if (agua) { const x = estiloLluvia(w); if (agua.getAttribute("style") !== x) agua.setAttribute("style", x); agua.hidden = !w.agua; }
+    if (agua) { const x = estiloLluvia(w); if (agua.getAttribute("style") !== x) agua.setAttribute("style", x); agua.hidden = !w.agua; agua.classList.toggle("copos", w.nieve);
+      const v = document.querySelector(".hojas"), n = w.viento && w.agua ? w.tipo : ""; if (v) { if (v.dataset.n !== n) { v.dataset.n = n; v.innerHTML = hojarasca(w, h); } v.style.opacity = Math.min(1, w.agua * 6).toFixed(2); }
+      const o = document.querySelector("[data-ondas]"); if (o) o.setAttribute("display", w.agua && !w.nieve ? "inline" : "none"); }
     if (svg && e.d !== dibujada.d && (Math.abs(e.d - dibujada.d) > 0.004 || !e.d || e.d === 1) || svg && w.cubre !== dibujada.w && (Math.abs(w.cubre - dibujada.w) > 0.008 || !w.cubre || w.cubre === 1)) { const t = document.createElement("template"); t.innerHTML = planeta(dibujada.S, dibujada.on, h); igualar(svg, t.content.firstElementChild); }
     document.querySelectorAll("[data-astro]").forEach(e => { const p = posicion(e.dataset.astro, h); e.setAttribute("transform", `translate(${p.x.toFixed(2)} ${p.y.toFixed(2)})`); e.setAttribute("visibility", p.on ? "visible" : "hidden"); });
   }
@@ -439,7 +454,7 @@ ${tinte(LADERAS.map((d, k) => `<path d="${d}" fill="${suelos[k]}"/>${k ? "" : cu
 <g pointer-events="none">${pradera(L, A)}${estanque(L, A, suelos[2])}${jardin(L, A)}</g>`, h)}
 ${["escudo", "mando", "planta", "observatorio", "astillero", "taller"].map(b).join("")}
 ${on ? `<path d="M-40 480A360 330 0 0 1 680 480" fill="#74e3d0" opacity=".1"/><path d="M-40 480A360 330 0 0 1 680 480" fill="none" stroke="#74e3d0" stroke-width="4" opacity=".8" pointer-events="none"/>` : ""}
-</svg>`.replace('fill="#74e3d0" opacity=".1"/>', 'fill="#74e3d0" opacity=".1" pointer-events="none"/>') + `<div class="lluvia" aria-hidden="true" style="${estiloLluvia(clima())}" ${clima().agua ? "" : "hidden"}><i></i><i></i><i></i></div>`;
+</svg>`.replace('fill="#74e3d0" opacity=".1"/>', 'fill="#74e3d0" opacity=".1" pointer-events="none"/>') + `<div class="hojas" aria-hidden="true" data-n="${clima().viento && clima().agua ? clima().tipo : ""}" style="opacity:${Math.min(1, clima().agua * 6).toFixed(2)}">${hojarasca(clima(), h)}</div><div class="lluvia${clima().nieve ? " copos" : ""}" aria-hidden="true" style="${estiloLluvia(clima())}" ${clima().agua ? "" : "hidden"}><i></i><i></i><i></i></div>`;
   }
 
   window.Escena = { planeta, fase, girar, eclipse, estacion, estrellaFugaz, clima, lluviaDe, caeRayo, posicion, volar, despegar, trayecto, silueta, asediar, encuentro, ASALTO, trafico, sitioIda, IDAS };
