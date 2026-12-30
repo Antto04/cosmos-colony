@@ -583,11 +583,43 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
       e.setAttribute("transform", `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${(f.s * f.e).toFixed(3)} ${f.e.toFixed(3)})`); return true;
     });
   }
+  /* Pista de visitantes, en primer plano y a todo lo ancho, con 10 plazas en dos filas. Los que llegan mientras se mira el planeta bajan de uno en uno: entran en diagonal, frenan con
+     el morro alto y se posan rectos sobre los chorros. e: tamaño en la pista; b: de la nave al suelo; seg: lo que tarda desde que frena */
+  const FONDO = 650, PLAZA = j => j < 5 ? [58 + 117 * j, 611] : [115 + 117 * (j - 5), 639], POSADA = { caza: { e: 1, b: 14, seg: 6 }, explorador: { e: 1, b: 13, seg: 6 }, carguero: { e: 0.78, b: 13.5, seg: 8 }, acorazado: { e: 0.74, b: 18.5, seg: 10 } }, bajan = new Map();
+  const tono = c => { const f = n => { const k = (n + c * 12) % 12; return Math.round(255 * (0.55 - 0.4 * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, "0"); }; return "#" + f(0) + f(8) + f(4); };
+  const PATAS = { caza: [[-9, 4], [9, 5]], explorador: [[-8, 4], [8, 5]], carguero: [[-42, 13], [36, 11]], acorazado: [[-45, 15], [28, 15]] };
+  function pista(S, h, A) {
+    const l = S.hue ? S.hue.l : [], n = Date.now(), nuevos = l.filter(x => !bajan.has(x.i) && (S.t - x.lle) * 60 < 4); nuevos.forEach((x, j) => bajan.set(x.i, n + 600 + j * 1700)); bajan.forEach((_, i) => { if (!l.some(x => x.i === i)) bajan.delete(i); });
+    const asfalto = mezcla("#b3a6b4", "#e6ecf6", 0.6 * nieva(A, 3)), raya = "#fff6ea", orden = l.slice().sort((a, b) => a.pl - b.pl);
+    const suelo = `<path d="M-600 592H1240V${FONDO + 1}H-600Z" fill="${asfalto}"/><path d="M-600 592H1240" stroke="${raya}" stroke-width="2" opacity=".6"/>` + Array.from({ length: PLAZAS }, (_, j) => { const [x, y] = PLAZA(j); return `<ellipse cx="${x}" cy="${y}" rx="50" ry="7" fill="#7d7088" opacity=".45"/><ellipse cx="${x}" cy="${y}" rx="50" ry="7" fill="none" stroke="${raya}" stroke-width="1.6" opacity=".7"/>`; }).join("")
+      + `<path d="${Array.from({ length: 47 }, (_, j) => j * 39 - 594).filter(x => x < -10 || x > 645).map(x => `M${x} 622h20`).join("")}" stroke="${raya}" stroke-width="2.6" opacity=".7"/>` + Array.from({ length: 47 }, (_, j) => `<rect x="${j * 39 - 596}" y="589" width="4" height="4" rx="1.5" fill="#5b2740"/>`).join("");
+    const naves = orden.map(x => { const [a, b] = PLAZA(x.pl), T = POSADA[x.k], c = tono(x.c || 0), baja = bajan.has(x.i) && !quieto.matches, e = SILUETAS[x.k].e || 1;
+      return `<g data-h="${x.i}"><ellipse cx="${a}" cy="${b}" rx="${{ caza: 20, explorador: 18, carguero: 42, acorazado: 52 }[x.k]}" ry="4" fill="#1d1730" opacity=".5"/><g transform="translate(${a} ${b - T.b}) scale(${T.e})">${chorros(x.k)}<path d="${PATAS[x.k].map(([p, q]) => `M${p} ${q - 2}V${T.b / T.e}m-3 0h6`).join("")}" stroke="#2a2340" stroke-width="2" fill="none"/>${silueta(x.k, h, { luz: c, mot: mezcla(c, "#ffffff", 0.5), ven: c, osc: 0.4 })}</g></g>`.replace('data-h=', baja ? 'display="none" data-h=' : 'class="posada" data-h='); }).join("");
+    return `<g role="button" tabindex="0" data-a="edificio" data-v="pista" aria-label="Pista de visitantes: ${l.length} de ${PLAZAS} plazas ocupadas">${tinte(suelo, h, true)}<rect class="et" x="-600" y="592" width="1840" height="58" style="fill:transparent"/>${l.length ? "" : `<rect class="et" x="272" y="605" width="96" height="32" rx="8"/><text x="320" y="629">Pista</text>`}</g><g data-pista pointer-events="none">${naves}</g>`;
+  }
+  const PLAZAS = 10;
+  function moverPista() {
+    const g = bajan.size && document.querySelector("[data-pista]"), m = g && g.ownerSVGElement.getScreenCTM(); if (!m || !m.a) return; const t = Date.now(), H = hueco(m), S = dibujada.S;
+    bajan.forEach((t0, i) => {
+      const c = g.querySelector(`[data-h="${i}"]`), x = S.hue.l.find(y => y.i === i); if (!c || !x) return; if (quieto.matches) { bajan.delete(i); return; }
+      const [X, Y] = PLAZA(x.pl), T = POSADA[x.k], y1 = Y - T.b, s = (t - t0) / 1000, y0 = -H - 110, Q = y1 - 260, V = 150, ida = (Q - y0) / V, nave = c.lastElementChild, sombra = c.firstElementChild; if (s < 0) return;
+      c.removeAttribute("display"); let px, py, ang, ch;
+      if (s < ida) { px = X - 95 - (ida - s) * V * 0.45; py = y0 + s * V; ang = 66; ch = 0; }                              // baja en diagonal
+      else {                                                                                                               // frena y se posa: [posición, velocidad] de un extremo al otro
+        const k = Math.min(1, (s - ida) / T.seg), D = T.seg, h1 = 2 * k ** 3 - 3 * k * k + 1, h2 = k ** 3 - 2 * k * k + k, sua = q => q * q * (3 - 2 * q), kx = Math.min(1, k / 0.6), Dx = D * 0.6, vy = Math.min(V, 2.9 * 260 / D);
+        px = (2 * kx ** 3 - 3 * kx * kx + 1) * (X - 95) + (kx ** 3 - 2 * kx * kx + kx) * V * 0.45 * Dx + (3 * kx * kx - 2 * kx ** 3) * X; py = h1 * Q + h2 * vy * D + (1 - h1) * y1; ang = 66 * (1 - sua(Math.min(1, k / 0.38))) - 9 * Math.sin(Math.PI * Math.min(1, k / 0.75)); ch = lim((k - 0.12) / 0.2) * lim((1 - k) / 0.04);
+        if (k >= 1) { bajan.delete(i); c.setAttribute("class", "posada"); ang = 0; }
+      }
+      nave.setAttribute("transform", `translate(${px.toFixed(2)} ${py.toFixed(2)}) rotate(${ang.toFixed(2)}) scale(${T.e})`); sombra.setAttribute("opacity", (0.5 * lim(1 - (y1 - py) / 160)).toFixed(2));
+      const a = nave.firstElementChild; if (ch) { a.removeAttribute("display"); a.setAttribute("opacity", ch.toFixed(2)); [...a.children].forEach((z, j) => z.lastElementChild.setAttribute("transform", `scale(1 ${(ch * (0.88 + 0.12 * Math.sin(t / 45 + i * 2 + j))).toFixed(3)})`)); } else a.setAttribute("display", "none");
+      nave.querySelectorAll("[data-llama]").forEach(z => z.setAttribute("opacity", (0.95 * (1 - ch)).toFixed(2)));
+    });
+  }
   function vigilarViajero(t) {
     let pasa = false; while (t >= viajero) { pasa = t - viajero < 3000; viajero += demora(); }
     if (pasa && !document.hidden && !document.querySelector("dialog[open]")) pasaViajero();
   }
-  function mover() { cuadro = 0; if (!document.querySelector("[data-vuelos]")) return; moverVuelos(); moverIdas(); moverAsalto(); moverLejos(); if (vuelos.length || idas.length || asalto || lejos.length) cuadro = requestAnimationFrame(mover); }
+  function mover() { cuadro = 0; if (!document.querySelector("[data-vuelos]")) return; moverVuelos(); moverIdas(); moverAsalto(); moverLejos(); moverPista(); if (vuelos.length || idas.length || asalto || lejos.length || bajan.size) cuadro = requestAnimationFrame(mover); }
   // Se llama cada segundo. Un despegue cada 1 o 2 minutos; el primero, a los 10 segundos de entrar
   function volar(libres) {
     const t = Date.now(); if (!toca) toca = t + 10000;
@@ -596,7 +628,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     vuelos = vuelos.filter(f => t - f.t0 < 180000);
     darPaso(t);
     if (!vuelos.length && !asalto && !idas.length && t >= toca) { vuelos = despegar(libres()); vuelos.forEach(f => { f.t0 = t + f.en * 1000; }); toca = t + 60000 + Math.random() * 60000; }
-    if ((vuelos.length || idas.length || asalto || lejos.length) && !cuadro) cuadro = requestAnimationFrame(mover);
+    if ((vuelos.length || idas.length || asalto || lejos.length || bajan.size) && !cuadro) cuadro = requestAnimationFrame(mover);
   }
 
   /* Estrellas fugaces: una cada 10 o 20 minutos con el cielo oscuro, de noche o en un eclipse, por detrás de los astros y las montañas.
@@ -660,13 +692,14 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     });
     const [arriba, abajo] = aire(L, h), techo = mezcla(arriba, abajo, 0.5 * (1 - q)), mo = momento(h), brillan = mo.ast * (0.45 + 0.55 * q), tapa = Math.max(0, 1 - 1.3 * clima().g), cima = mezcla(ESPACIO, mezcla(techo, "#141824", 0.35), 0.9 * clima().g);
     document.documentElement.style.setProperty("--cima", cima);   // lo más alto del cielo: lo siguen el fondo del modo observador y la franja de la hora
-    return `<svg viewBox="0 0 640 590" aria-label="Tu planeta">
+    return `<svg viewBox="0 0 640 ${FONDO}" aria-label="Tu planeta">
 <defs><linearGradient id="espacio" x2="0" y1="1" y2="0">${[[0, 0], [0.25, 0.22], [0.5, 0.58], [0.75, 0.88], [1, 1]].map(([o, k]) => `<stop offset="${o}" stop-color="${mezcla(techo, cima, k)}"/>`).join("")}</linearGradient>${COLORES.map((c, i) => `<linearGradient id="altas${i}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="-600"><stop stop-color="${c}" stop-opacity="${brillan.toFixed(2)}"/><stop offset=".35" stop-color="${c}" stop-opacity="${Math.max(0.12 * tapa, brillan).toFixed(2)}"/><stop offset="1" stop-color="${c}" stop-opacity="${(0.95 * tapa).toFixed(2)}"/></linearGradient>`).join("")}<linearGradient id="cielo" x2="0" y2="1"><stop stop-color="${aire(L, h)[0]}"/><stop offset="1" stop-color="${aire(L, h)[1]}"/></linearGradient>${Object.entries(PLANETAS).map(([k, { c }]) => `<linearGradient id="cuerpo-${k}" x2="1" y2="1"><stop stop-color="${c[7]}"/><stop offset="1" stop-color="${c[8]}"/></linearGradient>`).join("")}</defs>
 ${cielo(L, h, cima)}
 <g data-vuelos pointer-events="none"></g><g data-idas pointer-events="none"></g><g data-asalto pointer-events="none"></g>
 ${tinte(LADERAS.map((d, k) => `<path d="${d}" fill="${suelos[k]}"/>${k ? "" : cumbres(A)}`).join("") + `<g opacity="${((1 - q) * (1 - 0.8 * A.nieve)).toFixed(2)}"><ellipse cx="600" cy="462" rx="30" ry="8" fill="#6c2b3e"/><ellipse cx="22" cy="560" rx="40" ry="10" fill="#6c2b3e"/></g>
 <g pointer-events="none">${pradera(L, A)}${estanque(L, A, suelos[2])}${jardin(L, A)}</g>`, h)}
 ${["escudo", "mando", "planta", "observatorio", "astillero", "taller"].map(b).join("")}
+${pista(S, h, A)}
 ${on ? `<path d="M-40 480A360 330 0 0 1 680 480" fill="#74e3d0" opacity=".1"/><path d="M-40 480A360 330 0 0 1 680 480" fill="none" stroke="#74e3d0" stroke-width="4" opacity=".8" pointer-events="none"/>` : ""}
 </svg>`.replace('fill="#74e3d0" opacity=".1"/>', 'fill="#74e3d0" opacity=".1" pointer-events="none"/>') + `<div class="hojas" aria-hidden="true" data-n="${clima().viento && clima().agua ? clima().tipo : ""}" style="opacity:${Math.min(1, clima().agua * 6).toFixed(2)}">${hojarasca(clima(), h)}</div><div class="lluvia${clima().nieve ? " copos" : clima().sol ? " brilla" : ""}" aria-hidden="true" style="${estiloLluvia(clima())}" ${clima().agua ? "" : "hidden"}><i></i><i></i><i></i></div>`;
   }

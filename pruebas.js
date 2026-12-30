@@ -42,6 +42,14 @@ for (let sn = 1; sn <= 15; sn++) for (const w of ["ola", "ola2"]) for (const sob
 }
 // Encenderlo justo antes de que lleguen también vale
 { S = R.nuevo(); S.naves = []; S.escudoOn = false; S.ola.n = 1e9; const a = R.oleada(S), p = S.plasma; R.avanzar(S, a.t1 - S.t - 0.5); ok(R.escudo(S, true)); R.avanzar(S, 0.6); ok(S.dfs[0].on && Math.abs(p - S.plasma - 500 * a.sn) < 5); }
+// Visitantes: cada 12-24 h, de 1 a 10, en 10 plazas; niveles como en los contenedores. No cuentan en la flota hasta incorporarlos
+{ const cuantos = {}, tipos = new Set(); let niv = [0, 0, 0], tot = 0;
+  for (let j = 0; j < 4000; j++) { const X = R.nuevo(); X.hue.n = 0; R.visita(X); const l = X.hue.l; ok(X.hue.n >= 720 && X.hue.n <= 1440); cuantos[l.length] = (cuantos[l.length] || 0) + 1; tipos.add([...new Set(l.map(h => h.k))].sort().join()); ok.equal(new Set(l.map(h => h.pl)).size, l.length); ok.equal(X.naves.length, 4); ok.equal(new Set([...l, ...X.naves].map(h => h.i)).size, l.length + 4); l.filter(h => !h.p).forEach(h => { niv[Math.ceil(h.l / 5) - 1]++; tot++; }); }
+  ok(Object.keys(cuantos).length === 10 && Object.values(cuantos).every(n => n > 300 && n < 500), JSON.stringify(cuantos)); ok.equal(tipos.size, 15); ok(Math.abs(niv[0] / tot - 400 / 485) < 0.02 && Math.abs(niv[2] / tot - 15 / 485) < 0.01, niv.join()); }
+{ S = R.nuevo(); S.escudoOn = false; R.avanzar(S, 9.9); ok.equal(S.hue.l.length, 0); R.avanzar(S, 0.2); ok(S.hue.l.length > 0 && S.hue.n - S.t > 700); R.avanzar(S, 1440 * 40); ok.equal(S.hue.l.length, 10); ok(S.hue.n > S.t); R.avanzar(S, 3000); ok.equal(S.hue.l.length, 10);
+  const l = S.hue.l.slice(), piezas = R.totalPiezas(S); l.forEach((h, j) => { const n = S.naves.length, z = R.totalPiezas(S), e = S.esc; if (j % 2) { ok(R.acoger(S, h.i)); const x = S.naves.find(y => y.i === h.i); ok(S.naves.length === n + 1 && x.k === h.k && x.l === h.l && x.pl === undefined && x.lle === undefined && x.c === undefined); ok(!R.acoger(S, h.i)); } else { ok(R.despiezar(S, h.i)); ok(S.naves.length === n && (h.p ? R.totalPiezas(S) === z + 5 && S.esc === e : R.totalPiezas(S) === z && S.esc > e)); ok(!R.despiezar(S, h.i)); } }); ok.equal(S.hue.l.length, 0); ok(piezas >= 0);
+  S = R.nuevo(); S.hue.l = [{ i: 9001, k: "carguero", l: 3, s: 2, n: "Carguero", pl: 0, lle: 0, c: 0 }]; while (R.ocupadas(S, "carguero") < 100) S.naves.push({ i: S.id++, k: "carguero", l: 1, s: 1, n: "Carguero" }); ok(!R.acoger(S, 9001) && S.hue.l.length === 1); S.naves.pop(); ok(R.acoger(S, 9001));
+  const V = R.nuevo(); delete V.hue; V.t = 777; R.completar(V); ok(V.hue.n === 787 && !V.hue.l.length); }
 // Sin escudo: ganar da escombros; perder cuesta el 10%. Encenderlo a tiempo la frena
 { let g = 0, p = 0; const niv = {};
   for (let j = 0; j < 400; j++) {

@@ -5,7 +5,7 @@
   const T = m => { m = Math.max(0, Math.ceil(m)); const h = Math.floor(m / 60); return h >= 24 ? Math.floor(h / 24) + " d " + h % 24 + " h" : h ? h + " h" + (m % 60 ? " " + m % 60 + " min" : "") : m + " min"; };
   const est = s => `<span class="est" aria-label="${s} estrellas">${"★".repeat(s)}${"☆".repeat(5 - s)}</span>`;
   // Cada sección puede tener varias pantallas
-  const SEC = [["planeta", "🪐", "Planeta"], ["plan", "🏗️", "Planificación"], ["flota", "🚀", "Flota", [["flota", "Astillero"], ["piezas", "Piezas"], ["taller", "⚙️ Taller"]]], ["planta", "🏭", "Planta", [["planta", "🏭 Naves"], ["lab", "Laboratorio"]]], ["exp", "🧭", "Misiones", [["exp", "Misiones"], ["informes", "Informes"]]], ["obs", "🔭", "Observatorio"], ["ligas", "🏅", "Ligas", [["ligas", "Liga"], ["poder", "Poder"], ["rivales", "Rivales"], ["medallas", "Insignias"]]]];
+  const SEC = [["planeta", "🪐", "Planeta"], ["plan", "🏗️", "Planificación"], ["flota", "🚀", "Flota", [["flota", "Astillero"], ["piezas", "Piezas"], ["taller", "Taller"], ["visitantes", "Visitantes"]]], ["planta", "🏭", "Planta", [["planta", "🏭 Naves"], ["lab", "Laboratorio"]]], ["exp", "🧭", "Misiones", [["exp", "Misiones"], ["informes", "Informes"]]], ["obs", "🔭", "Observatorio"], ["ligas", "🏅", "Ligas", [["ligas", "Liga"], ["poder", "Poder"], ["rivales", "Rivales"], ["medallas", "Insignias"]]]];
   const seccion = k => SEC.find(x => x[0] === k || (x[3] || []).some(y => y[0] === k)) || SEC[0];
   let S, V, modo = "libre", ultimo = Date.now();
   const vista0 = () => ({ tab: "planeta", k: "carguero", nl: 1, carg: "ale", ult: {}, L: null, ver: 0, bah: "caza", pt: 0, cr: [], crl: 0, af: [], fest: [1, 2, 3, 4, 5], fmez: false, mt: ["", "", "", "", ""], simple: false, xo: 0, inv: false });
@@ -110,7 +110,7 @@ ${fijo(`<div class="ops">${btn("combatir", m.i, "Combatir ⚔️", { p: 1 })}${b
   const P = {
     planeta() {
       const on = R.escudoActivo(S), nob = R.puedeEscudo(S), h = S.plasma / R.gastoEscudo(S), rotas = R.averiadas(S).length, list = S.cont.length;
-      const inf = S.mis.filter(m => R.pendiente(S, m)).length, tareas = [[S.dn && "informes", uno(S.dn, "informe de defensa nuevo", "informes de defensa nuevos")], [inf && "exp", inf === 1 ? "Flota rival: decide" : inf + " flotas rivales: decide"], [(R.tanda(S).b || R.tanda(S).cad) && "obs", R.tanda(S).b ? "Planetas por escanear" : "Restablecer escaneo"], [rotas && "taller", rotas + (rotas === 1 ? " nave averiada" : " naves averiadas")], [S.cajas && "piezas", F(S.cajas) + (S.cajas === 1 ? " caja de piezas" : " cajas de piezas")], [list && "planta", list + (list === 1 ? " contenedor listo" : " contenedores listos")], ...Object.keys(R.NAVES).map(k => [k, S.naves.filter(h => h.k === k && R.lista(S, h)).length]).filter(([k, n]) => n >= R.FLOTILLA).map(([k, n]) => ["exp", uno(n, R.NAVES[k].n.toLowerCase() + " libre", R.NAVES[k].pl.toLowerCase() + " libres")])].filter(x => x[0]);
+      const inf = S.mis.filter(m => R.pendiente(S, m)).length, tareas = [[S.hue.l.length && "visitantes", uno(S.hue.l.length, "visitante", "visitantes")], [S.dn && "informes", uno(S.dn, "informe de defensa nuevo", "informes de defensa nuevos")], [inf && "exp", inf === 1 ? "Flota rival: decide" : inf + " flotas rivales: decide"], [(R.tanda(S).b || R.tanda(S).cad) && "obs", R.tanda(S).b ? "Planetas por escanear" : "Restablecer escaneo"], [rotas && "taller", rotas + (rotas === 1 ? " nave averiada" : " naves averiadas")], [S.cajas && "piezas", F(S.cajas) + (S.cajas === 1 ? " caja de piezas" : " cajas de piezas")], [list && "planta", list + (list === 1 ? " contenedor listo" : " contenedores listos")], ...Object.keys(R.NAVES).map(k => [k, S.naves.filter(h => h.k === k && R.lista(S, h)).length]).filter(([k, n]) => n >= R.FLOTILLA).map(([k, n]) => ["exp", uno(n, R.NAVES[k].n.toLowerCase() + " libre", R.NAVES[k].pl.toLowerCase() + " libres")])].filter(x => x[0]);
       const bs = OLAS.map(k => R.enBatalla(S, k)).filter(Boolean), bt = bs[0], abre = bs.some(b => b.ab), expone = OLAS.filter(k => !R.enemigo(S, k) && R.expuesto(S, k)), fr = OLAS.reduce((a, k) => a + (S[k].fr || 0), 0);
       return `<div class="escena">${Escena.planeta(S, on && !abre)}</div>
 ${OLAS.map(k => ataque(k, on)).join("")}
@@ -200,6 +200,11 @@ ${r.l.map((x, i) => { const q = R.previstoAtaque(S, x), v = Math.max(1, Math.rou
     medallas() {
       const m = medallas();
       return `<h2>Insignias</h2>${m.map(x => `<div class="fila">${imgL(R.liga(x.P), 88)}<div><h3>${R.LIGAS[R.liga(x.P)][0]}</h3><small>Temporada cerrada el ${new Date(x.f).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" })}</small><div>Poder máximo ${F(x.P)} · ${F(x.pts)} puntos</div></div></div>`).join("") || "<p>Al cerrar cada temporada online recibirás una insignia con tu mejor liga.</p>"}`;
+    },
+    visitantes() {
+      const l = S.hue.l, lleno = h => R.ocupadas(S, h.k) >= R.bahia(S, h.k), caben = l.filter(h => !lleno(h)).length;
+      return `<h2>Visitantes</h2><p class="mu">Pilotos sin rumbo que han aterrizado en tu pista. Incorpóralos a tu flota o despiézalos: los cazas dejan sus piezas y las demás naves, escombros. Esperan lo que haga falta, pero ocupan plaza: ${l.length} de ${R.PLAZAS}.</p>
+${l.length > 1 ? `<div class="ops">${btn("acogertodos", "", "Incorporar todos", { p: 1, no: !caben })}${btn("despiezartodos", "", "Despiezar todos")}</div>` : ""}${l.length ? `<div class="tarjetas">${l.map(h => `<div class="tj"><div class="tjc">${imgN(h)}<span><b>${R.NAVES[h.k].n}:</b> <span class="dt">${h.p ? `N${h.l} ${est(h.s)} | ` : ""}${datosNave(h)}</span>${h.p ? `<br><small>${h.p.map(([a, b], t) => `${R.PIEZAS[t]} N${a} ${b}★`).join(" · ")}</small>` : ""}</span></div><div class="ops">${btn("acoger", h.i, lleno(h) ? "Bahía llena" : "Incorporar", { p: 1, no: lleno(h) })}${btn("despiezar", h.i, h.p ? "Despiezar" : `Despiezar por ${F(R.precioDesguace(h))} escombros`)}</div></div>`).join("")}</div>` : "<p>La pista está vacía. Llegan por sorpresa, de 1 a 10 naves de cualquier tipo.</p>"}`;
     },
     taller() {
       const q = R.colaTaller(S), n = q.length, { hs, coste } = R.pagables(S), pag = hs.length, todo = q.reduce((a, x) => a + R.costeReparar(x.h), 0);
@@ -343,7 +348,7 @@ ${porTipo(x => {
       dialogo(`<h2>Pronóstico del tiempo</h2><p><b>Ahora:</b> ${w.agua ? dicho(w) : w.sol ? "soleado, con lluvia suave cerca" : w.cubre ? min % 360 < Escena.lluviaDe(n).a ? "se está nublando" : "se está despejando" : "tiempo seco"}. <b>Lo próximo:</b> ${prox || "nada en 7 días"}.</p><table class="tpo"><thead><tr><th></th><th>0-6 h</th><th>6-12 h</th><th>12-18 h</th><th>18-24 h</th></tr></thead><tbody>${filas}</tbody></table><div class="ops pegado">${btn("cerrar", "", "Cerrar", { p: 1 })}</div>`); $("#dlg").className = "menu"; return 1;
     },
     observar() { mirar(true); return 1; },
-    edificio(k) { A.ir({ mando: "exp", escudo: "plan", planta: "planta", astillero: "flota", taller: "taller", observatorio: "obs" }[k]); return 1; },
+    edificio(k) { A.ir({ mando: "exp", escudo: "plan", planta: "planta", astillero: "flota", taller: "taller", observatorio: "obs", pista: "visitantes" }[k]); return 1; },
     veralerta() { return A.ir("planeta"); },
     filtro(k) { V.fi = k; },
     // Batalla en directo (batalla.js). Como en el modo observador, el resto de la página se retira
@@ -398,6 +403,11 @@ ${porTipo(x => {
     revelar(i) { const c = R.escanear(S, +i); V.inv = false; if (c) dialogo(`<img class="mundo" src="img/mundo-${c.d}.webp" alt="" width="220" height="220"><h2>${R.MUNDOS[c.d]}</h2><p style="font-size:26px">${est(c.s)}</p><p>+${5 * c.s}% de escombros durante 12 horas y una flota de ${c.fl.length} naves.</p>${btn("cerrar", "", "Continuar", { p: 1 })}`); },
     transferir() { avisar(`${F(R.transferir(S))} piezas transferidas. Están en Piezas.`); V.inv = false; }, inv() { V.inv = !V.inv; },
     ver(i) { const h = S.naves.find(x => x.i === +i); if (!h) return; if (!V.simple) { V.xo = V.xo === h.i ? 0 : h.i; return; } if (h.p) return verCaza(h); dialogo(`${grande(h)}<h2 style="margin-top:0">${R.NAVES[h.k].n} de nivel ${h.l}</h2><p>${est(h.s)}</p><ul class="plano">${fichaDatos(h).map(([i, n, v]) => `<li>${i} ${n}: <b>${v.replace(/ (en .*|de carga)$/, "")}</b></li>`).join("")}</ul>${h.k === "carguero" ? `<p class="mu">Trae plasma o aleaciones. Cuanto más rápido, antes vuelve.</p>` : ""}<div class="ops" style="justify-content:center">${btn("cerrar", "", "Cerrar", { p: 1 })}${btn("desguazar", h.i, `Desguazar por ${F(R.precioDesguace(h))} escombros`, { no: h.mis || h.rep })}</div>`); },
+    acoger(i) { const h = S.hue.l.find(x => x.i === +i); if (h && R.acoger(S, +i)) avisar(`${R.NAVES[h.k].n} incorporado a tu flota.`); },
+    despiezar(i) { const h = S.hue.l.find(x => x.i === +i); if (h && R.despiezar(S, +i)) avisar(h.p ? "Caza despiezado. Sus piezas están en Piezas." : `${R.NAVES[h.k].n} despiezado: ${F(R.precioDesguace(h))} escombros.`); },
+    acogertodos() { const l = S.hue.l.slice().sort((a, b) => b.l - a.l || b.s - a.s), n = l.filter(h => R.acoger(S, h.i)).length; avisar(`Naves incorporadas: ${n}.${n < l.length ? ` Sin sitio en su bahía: ${l.length - n}.` : ""}`); },
+    despiezartodos() { const n = S.hue.l.length; dialogo(`<h2 style="margin-top:0">¿Despiezar ${uno(n, "nave", "naves")}?</h2><p>Los cazas dejarán sus piezas y las demás naves, escombros.</p><div class="ops" style="justify-content:center">${btn("despiezartodossi", "", "Despiezar", { p: 1 })}${btn("cerrar", "", "Cancelar")}</div>`); return 1; },
+    despiezartodossi() { $("#dlg").close(); avisar(`Naves despiezadas: ${S.hue.l.slice().filter(h => R.despiezar(S, h.i)).length}.`); },
     desguazar(i) { R.desguazar(S, +i); $("#dlg").close(); }, cerrar() { $("#dlg").close(); },
     yatodas() { avisar(`Naves reparadas al instante: ${R.repararYaTodas(S)}.`); }, ya(i) { R.repararYa(S, +i); },
     fusionar(l) { const h = R.fusionar(S, V.bah, +l); if (h) avisar(`${R.NAVES[h.k].n} de nivel ${h.l} con ${h.s}★ añadido a la flota.`); }, fustodo() { avisar(`Fusiones hechas: ${R.fusionarTodo(S, V.bah)}.`); },
@@ -445,7 +455,8 @@ ${porTipo(x => {
   function latido() {
     const n = Date.now(), dt = (n - ultimo) / 1000; ultimo = n;
     if (dt < 5) S.vis = S.t;
-    const antes = OLAS.map(o => [ultima(o), R.enBatalla(S, o)]), c = R.avanzar(S, dt / 60);
+    const antes = OLAS.map(o => [ultima(o), R.enBatalla(S, o)]), hu = S.hue.l.length, c = R.avanzar(S, dt / 60);
+    if (dt < 5 && S.hue.l.length > hu) avisar(`🛬 ${uno(S.hue.l.length - hu, "piloto sin rumbo aterriza", "pilotos sin rumbo aterrizan")} en tu pista.`);
     if (dt < 5) OLAS.forEach((o, j) => {
       const [d0, b0] = antes[j], d = ultima(o), bt = R.enBatalla(S, o), ac = o === "ola2" ? " de acorazados" : "";
       if (bt && !b0) avisar(`⚔️ ${nd(o, bt.ids.length)} ${bt.ids.length === 1 ? "sale" : "salen"} a combatir contra una flota${ac} de nivel ${bt.sn}.`);
