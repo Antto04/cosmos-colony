@@ -266,7 +266,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   // Un grupo del tipo k con las naves libres que queden. sitios: [x, y, silueta] respecto al centro del grupo
   function grupo(k, libres, az) {
     const [forma, max, sep, a, b, v] = VUELOS[k], n = 1 + Math.floor(az() * Math.min(max, libres[k])); libres[k] -= n;
-    const alas = k === "caza" ? 21 * Math.max(0, Math.floor((n - 1) / 2) - 1) : 0, y0 = a + alas, y1 = b - alas;   // las formaciones anchas no se salen por arriba ni se esconden tras las montañas
+    const filas = k === "caza" ? Math.floor((n - 1) / 2) : 0, y0 = Math.max(a, 38 + 24.2 * (n === 2 ? 1 : filas)), y1 = b - 21 * Math.max(0, filas - 1);   // las formaciones anchas no se salen por arriba ni se esconden tras las montañas
     return { i: ++serie, k, y0, y1, e: 0.85 + 0.3 * az(), v: v * (0.9 + 0.2 * az()), y: y0 + (y1 - y0) * az(), sube: (az() - 0.5) * 36, s: az() < 0.5 ? 1 : -1,
       sitios: k === "caza" ? formacion(n).map(p => [...p, forma]) : Array.from({ length: n }, (_, i) => forma === "explorador" ? [-Math.ceil(i / 2) * sep[0], (i % 2 ? -1 : 1) * Math.ceil(i / 2) * sep[1], forma] : [-i * sep[0], i % 2 * sep[1], forma]) };
   }
