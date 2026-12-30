@@ -106,8 +106,18 @@
 
   /* Cielo: depende de la hora del dispositivo y del nivel medio de los edificios.
      Cada momento: hora, cielo con polvo, a medias y limpio (arriba y abajo), color de la luz, su fuerza y estrellas visibles */
-  const NOCHE = [["#1d1230", "#4d2745"], ["#141232", "#3a3160"], ["#0a1030", "#2a3f78"], "#10163c", 0.58, 1], DIA = [["#a05a58", "#f2b78f"], ["#7d86c4", "#ffe0c6"], ["#3a93da", "#d3f0fb"], "#ffffff", 0, 0];
-  const MOMENTOS = [[0, ...NOCHE], [5.2, ...NOCHE], [6.8, ["#6a3a62", "#f0a083"], ["#5f5796", "#ffbf9f"], ["#4c74b8", "#ffd3b0"], "#ff9a78", 0.14, 0.25], [8.8, ...DIA], [17.6, ...DIA], [19.6, ["#713558", "#ffb48a"], ["#59438a", "#ffae88"], ["#3d4f9e", "#ffac7c"], "#e0705a", 0.18, 0.3], [21.4, ...NOCHE], [24, ...NOCHE]];
+  const NOCHE = [["#1d1230", "#4d2745"], ["#141232", "#3a3160"], ["#0a1030", "#2a3f78"], "#0d1233", 0.66, 1], DIA = [["#a05a58", "#f2b78f"], ["#7d86c4", "#ffe0c6"], ["#3a93da", "#d3f0fb"], "#ffffff", 0, 0];
+  /* Duración del día según la fecha: el sol sale a las 8:00 y se pone a las 18:00 en pleno invierno (21 de diciembre), 7:00 y 20:00 en los equinoccios y
+     6:30 y 21:30 en pleno verano. Cambia un par de minutos al día. dia: días desde ORIGEN */
+  const ORIGEN = Date.UTC(2026, 11, 30), diaDe = d => Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - ORIGEN) / 864e5), diaLocal = () => diaDe(new Date());
+  let jornadas = {}, cuantas = 0;
+  function jornada(dia = diaLocal()) {
+    if (jornadas[dia]) return jornadas[dia]; if (++cuantas > 800) { jornadas = {}; cuantas = 1; }
+    const u = -Math.cos((dia + 9) / 365.2425 * 2 * Math.PI), sale = 7 - 0.75 * u + 0.25 * u * u, pone = 20 + 1.75 * u - 0.25 * u * u;
+    // Media hora larga después de ponerse el sol ya es noche cerrada
+    return jornadas[dia] = { sale, pone, momentos: [[0, ...NOCHE], [sale - 0.6, ...NOCHE], [sale + 0.4, ...ALBA], [sale + 2, ...DIA], [pone - 1.8, ...DIA], [pone - 0.3, ...OCASO], [pone + 0.6, ...NOCHE], [24, ...NOCHE]] };
+  }
+  const ALBA = [["#6a3a62", "#f0a083"], ["#5f5796", "#ffbf9f"], ["#4c74b8", "#ffd3b0"], "#ff9a78", 0.14, 0.25], OCASO = [["#713558", "#ffb48a"], ["#59438a", "#ffae88"], ["#3d4f9e", "#ffac7c"], "#e0705a", 0.18, 0.3];
   /* Eclipses: qué parte del sol tapan los tres planetas y sus anillos, medida en unos 600 puntos de su disco. La oscuridad crece poco a poco
      mientras queda sol y solo es completa (como de noche) al cubrirse del todo */
   // Planetas anillados: r, radio; giro del anillo en grados; colores: halo, anillo (detrás y delante), filo del anillo, bandas (dos), sombra y degradado del cuerpo
@@ -120,7 +130,7 @@
   let ultimo = { h: -1 };
   function eclipse(h, dia = diaLocal()) {
     if (ultimo.h === h && ultimo.dia === dia) return ultimo;
-    const r = { h, dia, d: 0, total: 0, gigante: 0, morado: 0, verde: 0 }, s = posicion("sol", h);
+    const r = { h, dia, d: 0, total: 0, gigante: 0, morado: 0, verde: 0 }, s = posicion("sol", h, dia);
     ultimo = r; if (!s.on) return r;
     const ps = Object.entries(PLANETAS).map(([k, o]) => ({ k, r: o.r, e: o.r / 84, c: Math.cos(o.giro * Math.PI / 180), n: Math.sin(o.giro * Math.PI / 180), ...posicion(k, h, dia) })).filter(p => p.on && Math.hypot(p.x - s.x, p.y - s.y) < p.r * 1.9 + SOL); let tapa = 0;
     if (!ps.length) return r;
@@ -145,17 +155,17 @@
     const az = () => { z = (z + 0x6d2b79f5) | 0; let t = Math.imul(z ^ (z >>> 15), 1 | z); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
     tramo = { id, k }; if (az() >= 0.25) return tramo;
     const r = az(), tipo = r < 0.5 ? "suave" : r < 0.75 ? "fuerte" : "tormenta", dura = 40 + 60 * az(), a = CUBRE + 5 + (360 - CUBRE - DESPEJA - 10 - dura) * az();   // de 40 a 100 minutos
-    const x = 0.85 + 0.3 * az(), cara = az() < 0.5, e = estacion(d.getTime()).nombre, claro = az() < 0.2, i = k * 360 + a;
+    const x = 0.85 + 0.3 * az(), cara = az() < 0.5, e = estacion(d.getTime()).nombre, claro = az() < 0.2, i = k * 360 + a, J = jornada(diaDe(d));
     return tramo = { id, k, tipo, a, b: a + dura, x, nieve: cara && e === "invierno", viento: cara && e === "otoño",
-      sol: claro && tipo === "suave" && (e === "primavera" || e === "verano") && i > 450 && i + dura < 1140 };   // en invierno, la mitad son nevadas; en otoño, la mitad traen viento con hojas; en primavera y verano, 1 de cada 5 lluvias suaves de día (de 7:30 a 19:00) cae a pleno sol
+      sol: claro && tipo === "suave" && (e === "primavera" || e === "verano") && i > J.sale * 60 + 90 && i + dura < J.pone * 60 - 60 };   // en invierno, la mitad son nevadas; en otoño, la mitad traen viento con hojas; en primavera y verano, 1 de cada 5 lluvias suaves de día (desde hora y media tras salir el sol hasta una hora antes de ponerse) cae a pleno sol
   }
   // cubre: 0 a 1, cuánto se ha tapado; g: gris; agua: lluvia que cae ahora; f: fuerza del tipo
   function clima(ms = Date.now()) {
-    const d = new Date(ms), L = lluviaDe(d), nada = { cubre: 0, g: 0, agua: 0, f: 0, tipo: "", nieve: false, viento: false, sol: false, arco: 0, lado: 1 }; if (!L.tipo) return nada;
+    const d = new Date(ms), L = lluviaDe(d), J = jornada(diaDe(d)), nada = { cubre: 0, g: 0, agua: 0, f: 0, tipo: "", nieve: false, viento: false, sol: false, arco: 0, lado: 1 }; if (!L.tipo) return nada;
     const m = (d.getHours() % 6) * 60 + d.getMinutes() + d.getSeconds() / 60, lim = x => Math.max(0, Math.min(1, x)), c = lim(Math.min((m - L.a + CUBRE) / CUBRE, (L.b + DESPEJA - m) / DESPEJA)); if (!c) return nada;
     const [f, w] = LLUVIAS[L.tipo], cubre = c * c * (3 - 2 * c);
     return { cubre, g: cubre * f * (L.sol ? 0.12 : 1), agua: w * L.x * lim(Math.min((m - L.a) / 3, (L.b - m) / 3)), f, tipo: L.tipo, nieve: L.nieve, viento: L.viento, sol: L.sol,
-      arco: L.sol ? lim(Math.min((m - L.a - 3) / 6, (L.b + 15 - m) / 8)) : 0, lado: L.k * 360 + (L.a + L.b) / 2 < 780 ? 1 : -1 };   // arcoíris: enfrente del sol, desde poco después de empezar hasta un cuarto de hora después de escampar
+      arco: L.sol ? lim(Math.min((m - L.a - 3) / 6, (L.b + 15 - m) / 8)) : 0, lado: L.k * 360 + (L.a + L.b) / 2 < 30 * (J.sale + J.pone) ? 1 : -1 };   // arcoíris: enfrente del sol, desde poco después de empezar hasta un cuarto de hora después de escampar
   }
   const gris = (c, o) => { const [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), l = 0.3 * r + 0.59 * g + 0.11 * b; return "#" + [0.82, 0.85, 0.9].map(k => Math.round(14 * k + l * k * (1 - 0.5 * o) * 0.95).toString(16).padStart(2, "0")).join(""); };
   // Luz del momento con el eclipse y las nubes de lluvia. ast: estrellas visibles; ven: ventanas encendidas
@@ -171,7 +181,7 @@
     return { cielos: m.cielos.map((x, k) => x.map((y, z) => mezcla(y, [a, b, c][k][z], d))), luz: mezcla(m.luz, luz, d), f: m.f + (f - m.f) * d, est: m.est + (est - m.est) * d };
   }
   function momentoSolar(h) {
-    const i = MOMENTOS.findIndex((m, j) => h < MOMENTOS[j + 1][0]), a = MOMENTOS[i], b = MOMENTOS[i + 1], p = (h - a[0]) / (b[0] - a[0]);
+    const M = jornada().momentos, i = M.findIndex((m, j) => h < M[j + 1][0]), a = M[i], b = M[i + 1], p = (h - a[0]) / (b[0] - a[0]);
     return { cielos: [1, 2, 3].map(k => [0, 1].map(z => mezcla(a[k][z], b[k][z], p))), luz: mezcla(a[4], b[4], p), f: a[5] + (b[5] - a[5]) * p, est: a[6] + (b[6] - a[6]) * p };
   }
   const aire = (L, h) => { const c = momento(h).cielos, q = L / 15; return [0, 1].map(z => q < 0.5 ? mezcla(c[0][z], c[1][z], 2 * q) : mezcla(c[1][z], c[2][z], 2 * q - 1)); };
@@ -231,11 +241,10 @@
   /* Órbitas: elipses que se recorren con la fecha y la hora del dispositivo. La mitad del ciclo pasa sobre el horizonte y la otra media, tras las montañas.
      ciclo en horas; centro, radios y sentido (1: de izquierda a derecha). Los tres planetas salieron a las 00:00 de ORIGEN y siguen sin parar de un día al siguiente.
      264, 228 y 198 minutos no encajan en 24 horas: los eclipses cambian de hora cada día y el patrón tarda 209 en repetirse.
-     La luna es el sol de la noche: sale cuando él se pone (20:00), hace el mismo camino y se pone cuando vuelve a salir (6:00) */
-  const ORIGEN = Date.UTC(2026, 11, 30), ORBITAS = { gigante: { ciclo: 264 / 60, x: 320, y: 372, rx: 330, ry: 252, s: 1 }, morado: { ciclo: 228 / 60, x: 320, y: 352, rx: 370, ry: 252, s: -1 }, verde: { ciclo: 198 / 60, x: 320, y: 324, rx: 370, ry: 245, s: -1 } };
-  const diaLocal = () => { const d = new Date(); return Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - ORIGEN) / 864e5); };
+     La luna es el sol de la noche: sale cuando él se pone, hace el mismo camino y se pone cuando vuelve a salir */
+  const ORBITAS = { gigante: { ciclo: 264 / 60, x: 320, y: 372, rx: 330, ry: 252, s: 1 }, morado: { ciclo: 228 / 60, x: 320, y: 352, rx: 370, ry: 252, s: -1 }, verde: { ciclo: 198 / 60, x: 320, y: 324, rx: 370, ry: 245, s: -1 } };
   function posicion(k, h, dia = diaLocal()) {
-    if (k === "sol" || k === "luna") { const d = k === "sol" ? (h - 6) / 14 : (h + 4) % 24 / 10; return { x: -20 + d * 680, y: 330 - Math.sin(d * Math.PI) * 270, on: d > 0 && d < 1 }; }
+    if (k === "sol" || k === "luna") { const J = jornada(dia), ini = k === "sol" ? J.sale : h < 12 ? jornada(dia - 1).pone - 24 : J.pone, d = (h - ini) / ((k === "sol" ? J.pone : h < 12 ? J.sale : 24 + jornada(dia + 1).sale) - ini); return { x: -20 + d * 680, y: 330 - Math.sin(d * Math.PI) * 270, on: d > 0 && d < 1 }; }
     const o = ORBITAS[k], p = ((dia * 24 + h) / o.ciclo % 1 + 1) % 1, a = p * 2 * Math.PI;
     return { x: o.x - o.s * o.rx * Math.cos(a), y: o.y - o.ry * Math.sin(a), on: p < 0.5 };
   }
@@ -440,22 +449,23 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
      los segundos que se ve cada oleada, los que tarda en salir la siguiente y su recorrido: de detrás de las montañas (p = 0) hasta perderse por arriba (p = 1); i: oleada.
      El regreso es el mismo camino al revés. Todos salen por arriba, así que se ven igual en vertical y en horizontal. */
   const curva = (a, b, c) => p => [0, 1].map(k => (1 - p) * (1 - p) * a[k] + 2 * p * (1 - p) * b[k] + p * p * c[k]);
-  const flota = curva([90, 420], [250, 150], [590, -170]), convoy = curva([10, 400], [320, 130], [930, -380]), asedio = curva([-10, 440], [330, 140], [960, -430]);
+  // Cinco puntos de salida y llegada, repartidos tras las montañas. Cada oleada elige el suyo al aparecer (elegirPunto). x: el punto, visto desde el lado hacia el que se inclina
+  const PUNTOS_IDA = [50, 185, 320, 455, 590];
   const IDAS = {
-    combate: ["caza", 14, 3.2, flota],                                                                                     // todas las oleadas, una tras otra
-    exploracion: ["caza", 15, 3.8, (p, i) => { const d = i ? (i * 0.618 + 0.5) % 1 - 0.5 : 0.12; return curva([320 + d * 60, 420], [320 + d * 160, 170], [320 + d * 900, -170])(p); }],   // cada oleada, hacia un lado
-    hallazgo: ["caza", 18, 4.5, p => [320 + 100 * Math.sin(2 * Math.PI * p), 420 - 590 * p]],                         // serpenteando
-    investigacion: ["explorador", 22, 4.6, (p, i) => [150 + 340 * p + (i % 2 ? -1 : 1) * 60 * Math.sin(2 * Math.PI * p), 420 - 590 * p]],   // oleadas que se cruzan
-    transporte: ["carguero", 30, 18, convoy],                                                                              // caravanas
-    asedio: ["acorazado", 42, 25, asedio]                                                                                  // despacio
+    combate: ["caza", 14, 3.2, (p, i, x) => curva([x, 420], [x + 60, 150], [x + 200, -170])(p)],                                                                                     // todas las oleadas, una tras otra
+    exploracion: ["caza", 15, 3.8, (p, i, x) => { const d = i ? (i * 0.618 + 0.5) % 1 : 0.6; return curva([x, 420], [x + d * 60, 170], [x + d * 420, -170])(p); }],   // cada oleada, hacia un lado
+    hallazgo: ["caza", 18, 4.5, (p, i, x) => [x + 70 * Math.sin(2 * Math.PI * p), 420 - 590 * p]],                         // serpenteando
+    investigacion: ["explorador", 22, 4.6, (p, i, x) => [x + 120 * p + 50 * Math.sin(2 * Math.PI * p), 420 - 590 * p]],   // serpenteando en diagonal
+    transporte: ["carguero", 30, 18, (p, i, x) => curva([x, 400], [x + 130, 130], [x + 420, -380])(p)],                                                                              // caravanas
+    asedio: ["acorazado", 42, 25, (p, i, x) => curva([x, 440], [x + 130, 140], [x + 440, -430])(p)]                                                                                  // despacio
   };
   let cola = [], idas = [];
   // Apunta un despegue o un regreso. Espera hasta 90 segundos a que se mire el planeta
   // n: cuántas naves, o [tuyas, cazas rescatados, cazas de élite]
   function trafico(k, n, vuelve) {
     const [t, r = 0, e = 0] = [].concat(n); if (!(t + r + e > 0) || !IDAS[k] || quieto.matches) return;
-    const s = Math.random() < 0.5 ? 1 : -1, hasta = Date.now() + 90000; cola = cola.slice(-7);
-    cola.push({ i: ++serie, k, olas: escuadras(t, r, e).map(q => puestos(IDAS[k][0], ...q)), vuelve, s, hasta });
+    const hasta = Date.now() + 90000; cola = cola.slice(-7);
+    cola.push({ i: ++serie, k, olas: escuadras(t, r, e).map(q => puestos(IDAS[k][0], ...q)), vuelve, hasta });
   }
   // Reparte la flota en oleadas de hasta 10: [tuyas, rescatados, élite] de cada una. Las tuyas van delante, pero guardando un capitán para cada oleada que venga detrás
   function escuadras(t, r, e) {
@@ -472,7 +482,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   const PASOS = 500, tam = q => 1 - 0.45 * lim(q);
   function carril(f, h0 = 0) {
     if (f.carril && f.carril.h0 === h0) return f.carril;
-    const ruta = IDAS[f.k][3], P = q => { const [x, y] = ruta(q, f.j || 0); return [x, alto(y, h0)]; }, D = 0.002, A = P(0), A1 = P(D), B = P(1), B1 = P(1 - D);
+    const ruta = IDAS[f.k][3], x0 = PUNTOS_IDA[f.punto === undefined ? 2 : f.punto], X0 = f.s > 0 ? x0 : 640 - x0, P = q => { const [x, y] = ruta(q, f.j || 0, X0); return [x, alto(y, h0)]; }, D = 0.002, A = P(0), A1 = P(D), B = P(1), B1 = P(1 - D);
     const via = q => q < 0 ? [0, 1].map(k => A[k] + (A1[k] - A[k]) / D * q) : q > 1 ? [0, 1].map(k => B[k] + (B[k] - B1[k]) / D * (q - 1)) : P(q);
     const U = [0]; let a = via(-2); for (let i = 1; i <= PASOS; i++) { const q = -2 + 5 * i / PASOS, b = via(q); U.push(U[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1]) / tam(q)); a = b; }
     const c = f.carril = { h0, via, U, lado: B[0] < A[0] ? -1 : 1, fin: 9 };
@@ -486,17 +496,30 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     const q = -2 + 5 * (a + (u - U[a]) / (U[b] - U[a])) / PASOS, A = via(q - 0.01), B = via(q + 0.01), g = Math.atan2(v * (B[1] - A[1]), v * (B[0] - A[0])), e = tam(q), l = lado * v, [x, y] = via(q);
     const X = x - Math.sin(g) * l * py * e; return { x: f.s > 0 ? X : 640 - X, y: y + Math.cos(g) * l * py * e, g: g * 180 / Math.PI, e, l };
   }
+  // Punto y lado de una oleada que aparece: el camino que pasa más lejos de las que ya están en el aire; entre los despejados, al azar. Los de fuera se inclinan hacia dentro.
+  // Si todos se cruzan con alguna, espera un segundo y vuelve a mirar, hasta 15 veces. Devuelve si ya sale
+  const RADIO = { caza: 21, explorador: 21, carguero: 38, acorazado: 52 };
+  function elegirPunto(f, h, t) {
+    const otras = idas.filter(o => o !== f && o.lista), [nave, dura] = IDAS[f.k], r = RADIO[nave], dt = dura * 30; let mejor = -1e9, elegido, hueca = -1e9;   // una muestra cada 3% del recorrido
+    const visible = q => q.y > -h - 60 && q.y < 330, fotos = otras.length ? Array.from({ length: 36 }, (_, n) => otras.flatMap(o => { const p = (t + n * dt - o.t0) / 1000 / IDAS[o.k][1], R = RADIO[IDAS[o.k][0]]; return o.sitios.map(s => ({ ...sitioIda(o, p, s, h), R })).filter(visible); })) : [];
+    [[0, 1], [1, 1], [2, 1], [2, -1], [3, -1], [4, -1]].forEach(([punto, s]) => {
+      const c = { ...f, punto, s, t0: f.ini, carril: null };
+      if (f.vuelve) { let p = 0; while (p < 0.5 && sitioIda(c, p, [0, 0], h).y < -h - 60) p += 0.002; c.t0 -= p * dura * 1000; }   // las que vuelven empiezan justo antes de asomar por arriba, sin esperar con el cielo vacío
+      let libre = 80; fotos.forEach((l, n) => { if (l.length) c.sitios.forEach(x => { const q = sitioIda(c, (t + n * dt - c.t0) / 1000 / dura, x, h); if (visible(q)) l.forEach(o => { libre = Math.min(libre, Math.hypot(q.x - o.x, q.y - o.y) - r * q.e - o.R * o.e); }); }); });
+      hueca = Math.max(hueca, libre); const nota = libre + Math.random() * 20; if (nota > mejor) { mejor = nota; elegido = c; }
+    });
+    if (hueca < 0 && (f.espera = (f.espera || 0) + 1) <= 15) { f.ini = t + 1000; return false; }
+    Object.assign(f, elegido, { lista: 1 }); return true;
+  }
   function moverIdas() {
     const g = document.querySelector("[data-idas]"), t = Date.now(), m = g && g.ownerSVGElement.getScreenCTM(); if (!m || !m.a) return;
     const h = hueco(m), paso = f => (t - f.t0) / 1000 / IDAS[f.k][1];
-    idas = idas.filter(f => { if (t < f.t0 || paso(f) < carril(f, h).fin) return true; const e = g.querySelector(`[data-f="${f.i}"]`); if (e) e.remove(); return false; });
+    idas = idas.filter(f => { if (!f.lista || paso(f) < carril(f, h).fin) return true; const e = g.querySelector(`[data-f="${f.i}"]`); if (e) e.remove(); return false; });
     idas.forEach(f => {
-      if (t < f.t0) return;   // oleada que aún no ha salido
+      if (t < f.ini || !f.lista && !elegirPunto(f, h, t)) return;   // ini: cuándo le toca salir
       const [nave, dura] = IDAS[f.k]; let e = g.querySelector(`[data-f="${f.i}"]`);
       if (!e) {
         g.insertAdjacentHTML("beforeend", `<g data-f="${f.i}" data-k="${f.k}">${f.sitios.map(([, , , b]) => `<g>${silueta(nave, horaLocal(), BAHIAS[b])}</g>`).join("")}</g>`); e = g.lastElementChild;
-        // Las que vuelven empiezan justo antes de asomar por arriba, sin esperar con el cielo vacío
-        if (f.vuelve && !f.lista) { let p = 0; while (p < 0.5 && sitioIda(f, p, [0, 0], h).y < -h - 60) p += 0.002; f.t0 -= p * dura * 1000; f.lista = 1; }
       }
       f.sitios.forEach((s, i) => {
         const q = sitioIda(f, paso(f), s, h), se = q.y > -h - 90 && q.y < 440, c = e.children[i]; if (c.hasAttribute("display") === se) { if (se) c.removeAttribute("display"); else c.setAttribute("display", "none"); }
@@ -504,12 +527,17 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
       });
     });
   }
-  // Empieza la siguiente escena pendiente: dos a la vez como mucho, separadas 4 segundos (tras salir la última oleada), y ninguna mientras llega una flota enemiga.
+  // Si al sumar esa flota habría en algún momento más de 80 naves en el aire
+  function apretado(f, t) {
+    const l = [...idas.map(o => [o.ini, o.ini + IDAS[o.k][1] * 1000, o.sitios.length]), ...f.olas.map((s, j) => { const a = t + j * IDAS[f.k][2] * 1000; return [a, a + IDAS[f.k][1] * 1000, s.length]; })];
+    return l.some(([a]) => l.reduce((n, [b, c, m]) => n + (b <= a && a < c ? m : 0), 0) > 80);
+  }
+  // Empieza la siguiente escena pendiente: tres flotas a la vez como mucho, separadas 4 segundos y sin pasar de 80 naves en el aire (una flota sola puede pasar), y ninguna mientras llega una flota enemiga.
   // Por orden de llegada y sin mezclar sentidos: hasta que no desaparecen las naves que aterrizan no despega nadie, y al revés. Al mirar el planeta, las que esperan turno aguantan más
   function darPaso(t) {
-    cola = cola.filter(f => t < f.hasta); cola.forEach(f => { if (!f.vista) { f.vista = 1; f.hasta += 240000; } }); const u = idas[idas.length - 1], f = cola[0];   // u.ini: cuándo sale su última oleada
-    if (!f || asalto || u && (!u.vuelve !== !f.vuelve || new Set(idas.map(x => x.flota)).size > 1 || t - u.ini < 4000)) return;
-    cola.shift(); f.olas.forEach((sitios, j) => { const t0 = t + j * IDAS[f.k][2] * 1000; idas.push({ i: j ? ++serie : f.i, flota: f.i, j, k: f.k, sitios, vuelve: f.vuelve, s: f.s, t0, ini: t0 }); });
+    cola = cola.filter(f => t < f.hasta); cola.forEach(f => { if (!f.vista) { f.vista = 1; f.hasta += 240000; } }); const u = idas[idas.length - 1], f = cola[0];
+    if (!f || asalto || u && (!u.vuelve !== !f.vuelve || new Set(idas.map(x => x.flota)).size > 2 || t - Math.max(...idas.map(x => x.pide)) < 4000 || apretado(f, t))) return;
+    cola.shift(); f.olas.forEach((sitios, j) => { const t0 = t + j * IDAS[f.k][2] * 1000; idas.push({ i: j ? ++serie : f.i, flota: f.i, j, k: f.k, sitios, vuelve: f.vuelve, s: 1, t0, ini: t0, pide: t }); });
   }
   /* Viajeros: cada 30 a 60 minutos, una nave o una formación que no es tuya cruza a lo lejos lo alto del cielo, por detrás de las nubes. El tipo, cuántas son
      y el color de sus luces (el mismo para cabina, ventanas y estela) salen al azar, de todo el espectro. Tamaños elegidos por el autor. Pasan a su hora: si nadie mira el planeta, se pierden */
@@ -619,5 +647,5 @@ ${on ? `<path d="M-40 480A360 330 0 0 1 680 480" fill="#74e3d0" opacity=".1"/><p
 </svg>`.replace('fill="#74e3d0" opacity=".1"/>', 'fill="#74e3d0" opacity=".1" pointer-events="none"/>') + `<div class="hojas" aria-hidden="true" data-n="${clima().viento && clima().agua ? clima().tipo : ""}" style="opacity:${Math.min(1, clima().agua * 6).toFixed(2)}">${hojarasca(clima(), h)}</div><div class="lluvia${clima().nieve ? " copos" : clima().sol ? " brilla" : ""}" aria-hidden="true" style="${estiloLluvia(clima())}" ${clima().agua ? "" : "hidden"}><i></i><i></i><i></i></div>`;
   }
 
-  window.Escena = { SILUETAS, COLORES, PLANETAS, estrellas, brillar, viraje, BAHIAS, puestos, escuadras, seVen, planeta, fase, girar, eclipse, estacion, estrellaFugaz, clima, lluviaDe, caeRayo, posicion, volar, despegar, trayecto, silueta, asediar, encuentro, ASALTO, trafico, sitioIda, IDAS, formacion, pasaViajero };
+  window.Escena = { jornada, SILUETAS, COLORES, PLANETAS, estrellas, brillar, viraje, BAHIAS, puestos, escuadras, seVen, planeta, fase, girar, eclipse, estacion, estrellaFugaz, clima, lluviaDe, caeRayo, posicion, volar, despegar, trayecto, silueta, asediar, encuentro, ASALTO, trafico, sitioIda, IDAS, formacion, pasaViajero };
 })();
