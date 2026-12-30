@@ -42,6 +42,18 @@ for (let sn = 1; sn <= 15; sn++) for (const w of ["ola", "ola2"]) for (const sob
 }
 // Encenderlo justo antes de que lleguen también vale
 { S = R.nuevo(); S.naves = []; S.escudoOn = false; S.ola.n = 1e9; const a = R.oleada(S), p = S.plasma; R.avanzar(S, a.t1 - S.t - 0.5); ok(R.escudo(S, true)); R.avanzar(S, 0.6); ok(S.dfs[0].on && Math.abs(p - S.plasma - 500 * a.sn) < 5); }
+// Escudo automático: encendido desde el primer instante de la ausencia y como estaba al volver
+{ const g = R.gastoEscudo(R.nuevo()), X = o => { const s = R.nuevo(); s.escudoOn = false; s.ola.n = s.ola2.n = s.hue.n = 1e9; return Object.assign(s, o); };
+  S = X(); let r = R.ausencia(S, 60); ok(r.solo && !S.escudoOn && Math.abs(1e5 - g - S.plasma) < 1e-6 && S.t === 60);
+  S = X({ solo: false }); r = R.ausencia(S, 60); ok(!r.solo && S.plasma === 1e5 && S.t === 60);
+  S = X({ escudoOn: true }); r = R.ausencia(S, 60); ok(!r.solo && S.escudoOn && Math.abs(1e5 - g - S.plasma) < 1e-6);
+  S = X({ plasma: 0 }); r = R.ausencia(S, 60); ok(!r.solo && !S.escudoOn && S.t === 60);
+  S = X({ bloq: 20 }); r = R.ausencia(S, 60); ok(r.solo && !S.escudoOn && Math.abs(1e5 - g * 40 / 60 - S.plasma) < 1e-6 && Math.abs(S.t - 60) < 1e-9);
+  S = X({ bloq: 90 }); r = R.ausencia(S, 60); ok(!r.solo && S.plasma === 1e5 && Math.abs(S.t - 60) < 1e-9);
+  S = X({ plasma: g / 2 }); r = R.ausencia(S, 60); ok(S.plasma === 0 && !S.escudoOn && Math.abs(S.t - 60) < 1e-9);
+  S = X({ naves: [], esc: 1000 }); const a = R.oleada(S); a.t1 = 30; r = R.ausencia(S, 40); ok(r.fr === 1 && S.dfs[0].on && S.esc === 1000 && !S.escudoOn);
+  S = X(); S.naves = con(60, "caza", 5, 3).map(h => ({ ...h, p: R.PIEZAS.map(() => [5, 3]) })); const b = R.oleada(S); b.t1 = 10; R.avanzar(S, 11); ok(R.enBatalla(S)); r = R.ausencia(S, 20); ok(r.solo && !R.enBatalla(S) && !S.dfs[0].on && Math.abs(S.t - 31) < 1e-9 && Math.abs(1e5 - R.gastoEscudo(S) * 16 / 60 - S.plasma) < 1e-6);
+  S = R.nuevo(); S.escudoOn = false; for (let j = 0; j < 40; j++) R.ausencia(S, 1440 * Math.random()); ok(!S.escudoOn && S.dfs.length); }
 // Visitantes: cada 12-24 h, de 1 a 10, en 10 plazas; niveles como en los contenedores. No cuentan en la flota hasta incorporarlos
 { const cuantos = {}, tipos = new Set(); let niv = [0, 0, 0], tot = 0;
   for (let j = 0; j < 4000; j++) { const X = R.nuevo(); X.hue.n = 0; R.visita(X); const l = X.hue.l; ok(X.hue.n >= 720 && X.hue.n <= 1440); cuantos[l.length] = (cuantos[l.length] || 0) + 1; tipos.add([...new Set(l.map(h => h.k))].sort().join()); ok.equal(new Set(l.map(h => h.pl)).size, l.length); ok.equal(X.naves.length, 4); ok.equal(new Set([...l, ...X.naves].map(h => h.i)).size, l.length + 4); l.filter(h => !h.p).forEach(h => { niv[Math.ceil(h.l / 5) - 1]++; tot++; }); }

@@ -17,7 +17,7 @@ Los puntos marcados como **propuesta** aún no están confirmados.
 - **Laboratorio:** se conserva y tendrá más bonificaciones.
 - **🏗️ Planificación:** los edificios no tienen niveles ni obras. Los mejoran tus piezas de un tipo, y hacen falta 5 (ver «Edificios y piezas»).
 - **Puesto de mando:** no necesita piezas y no limita las misiones a la vez.
-- **Escudo planetario:** encendido, gasta 100 de plasma por hora y por nivel (mínimo 100), más 500 por nivel de cada flota que frena. Se puede encender solo al recibir un ataque. El almacén es de 100.000 y se empieza con él lleno. Las alas refuerzan la vida y el ataque de las naves que defienden sin escudo: 5% de base y 1% por nivel.
+- **Escudo planetario:** encendido, gasta 100 de plasma por hora y por nivel (mínimo 100), más 500 por nivel de cada flota que frena. Se puede encender solo al recibir un ataque. **Escudo automático** (se puede desactivar): si está apagado, cuenta como encendido desde que el jugador sale (5 segundos sin latido, o el juego oculto) y vuelve a apagarse al entrar; espera a que acaben las batallas y el bloqueo, y no se enciende sin plasma. El almacén es de 100.000 y se empieza con él lleno. Las alas refuerzan la vida y el ataque de las naves que defienden sin escudo: 5% de base y 1% por nivel.
 - **Vegetación:** el suelo pasa de rojo a verde y brotan plantas según el nivel medio de los edificios.
 - **Nombres:** cada nave lleva el número de su puesto por poder entre las de su tipo (cargueros, por carga; exploradores, por escaneo). Un nombre propio la acompaña siempre; uno por posición es del puesto.
 - **Menú inferior:** tocar la sección en la que ya estás baja hasta el final, y otra vez sube al principio.

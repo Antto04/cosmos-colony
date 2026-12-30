@@ -114,7 +114,7 @@ ${fijo(`<div class="ops">${btn("combatir", m.i, "Combatir ⚔️", { p: 1 })}${b
       const bs = OLAS.map(k => R.enBatalla(S, k)).filter(Boolean), bt = bs[0], abre = bs.some(b => b.ab), expone = OLAS.filter(k => !R.enemigo(S, k) && R.expuesto(S, k)), fr = OLAS.reduce((a, k) => a + (S[k].fr || 0), 0);
       return `<div class="escena">${Escena.planeta(S, on && !abre)}</div>
 ${OLAS.map(k => ataque(k, on)).join("")}
-<div class="zona"><div class="fila" style="border:0;padding:0"><div><h3>${abre ? "Escudo abierto" : on ? "Escudo activo" : "Escudo apagado"}</h3><span class="${on ? "bien" : "mal"}">${bt ? abre ? "Volverá a cerrarse cuando termine la batalla." : "No puedes encenderlo hasta que termine la batalla." : on ? `Frena los ataques, y se abre si tu flota es superior. Gasta ${F(R.gastoEscudo(S))} de plasma por hora (queda para <span data-esc>${T(h * 60)}</span>) y ${F(R.FRENAR)} por nivel de cada flota que frena.${fr ? " Flotas frenadas: " + F(fr) + "." : ""}` : S.t < S.bloq ? `Atacaste a otro jugador. Podrás encenderlo cuando pase el bloqueo. <b data-q="${S.bloq}"></b>` : ""}${on || bt || !expone.length ? "" : ` Riesgo de ataque: ${expone.map(k => `${k === "ola2" ? "acorazados" : "cazas"}, <b data-riesgo="${k}"></b>`).join("; ")}. Sube cada 5 minutos. Si pierdes, te robarán el ${R.ROBO * 100}% de escombros y aleaciones.`}</span></div>${btn("escudo", "", on ? "Apagar" : nob || "Encender", { no: bt || !on && nob })}</div></div>
+<div class="zona"><div class="fila" style="border:0;padding:0"><div><h3>${abre ? "Escudo abierto" : on ? "Escudo activo" : "Escudo apagado"}</h3><span class="${on ? "bien" : "mal"}">${bt ? abre ? "Volverá a cerrarse cuando termine la batalla." : "No puedes encenderlo hasta que termine la batalla." : on ? `Frena los ataques, y se abre si tu flota es superior. Gasta ${F(R.gastoEscudo(S))} de plasma por hora (queda para <span data-esc>${T(h * 60)}</span>) y ${F(R.FRENAR)} por nivel de cada flota que frena.${fr ? " Flotas frenadas: " + F(fr) + "." : ""}` : S.t < S.bloq ? `Atacaste a otro jugador. Podrás encenderlo cuando pase el bloqueo. <b data-q="${S.bloq}"></b>` : ""}${on || bt || !expone.length ? "" : ` Riesgo de ataque: ${expone.map(k => `${k === "ola2" ? "acorazados" : "cazas"}, <b data-riesgo="${k}"></b>`).join("; ")}. Sube cada 5 minutos. Si pierdes, te robarán el ${R.ROBO * 100}% de escombros y aleaciones.`}</span></div>${btn("escudo", "", on ? "Apagar" : nob || "Encender", { no: bt || !on && nob })}</div><div class="fila"><div><h3>Escudo automático</h3><span class="mu">${S.solo === false ? "Desactivado: al salir del juego, el escudo se queda como lo dejes." : "Si lo tienes apagado, se enciende solo al salir del juego y vuelve a apagarse cuando entras."}</span></div>${btn("solo", "", S.solo === false ? "Activar" : "Desactivar")}</div></div>
 <div class="ops">${btn("observar", "", "👁️ Modo observador")}${btn("diario", "", "📝 Diario")}</div>
 ${tareas.length ? `<h3>Pendiente</h3><div class="ops">${tareas.map(x => btn("ir", x[0], x[1])).join("")}</div>` : ""}`;
     },
@@ -359,6 +359,7 @@ ${porTipo(x => {
       franja(); $("#lucha-salir").focus({ preventScroll: true }); return 1;
     },
     escudo() { R.escudo(S, !S.escudoOn); },
+    solo() { S.solo = S.solo === false; },
     tipo(k) { V.k = k; }, crear(v) { const [g, n] = v.split("-").map(Number), c = R.crear(S, V.k, g, n); if (c) avisar(c === 1 ? "Contenedor listo para abrir." : `${c} contenedores listos para abrir.`); },
     abrir() {
       const hs = S.cont.slice().map(c => R.abrir(S, c.i)).filter(Boolean).sort((a, b) => b.l - a.l || b.s - a.s); if (!hs.length) return;
@@ -426,7 +427,7 @@ ${porTipo(x => {
   const menu = Menu({ hace: t => T(S.t - t),
     S: () => S, V: () => V, modo: () => modo, btn, F, imgL, dialogo, avisar, guardar, medallas,
     pantalla: () => V.tab === "exp" && V.ver ? "informe" : V.tab === "exp" && V.L ? "preparar" : V.tab,
-    reemplazar(s, t) { S = s; V = { ...vista0(), ult: V.ult, lx: V.lx, l0: V.l0 }; R.avanzar(S, Math.max(0, Date.now() - t) / 60000); ultimo = Date.now(); enHora(); pintar(); guardar(); scrollTo(0, 0); }
+    reemplazar(s, t) { S = s; V = { ...vista0(), ult: V.ult, lx: V.lx, l0: V.l0 }; pasar(Math.max(0, Date.now() - t) / 1000); ultimo = Date.now(); enHora(); pintar(); guardar(); scrollTo(0, 0); }
   });
   Object.assign(A, menu.acciones);
   /* Modo observador: el paisaje a pantalla completa, sin menús, rótulos ni avisos. Al tocar aparece «Salir» unos segundos. Donde el navegador
@@ -452,10 +453,15 @@ ${porTipo(x => {
   const actuar = e => { const b = e.target.closest("[data-a]"); if (!b || b.disabled) return; if (!A[b.dataset.a](b.dataset.v)) pintar(); guardar(); };
 
   const enHora = () => { const d = new Date(); R.ajustarReparto(S, d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60); };
+  // Tiempo que pasa: hasta 5 segundos sin latido y con el juego a la vista, el jugador está; si no, está fuera y el escudo se enciende solo
+  function pasar(seg) {
+    if (seg < 5 && !document.hidden) return R.avanzar(S, seg / 60);
+    const r = R.ausencia(S, seg / 60); if (r.solo && seg >= 300) setTimeout(() => avisar(`🛡️ El escudo se encendió solo mientras no estabas.${r.fr ? ` Flotas frenadas: ${F(r.fr)}.` : ""}`), 400); return r.c;
+  }
   function latido() {
     const n = Date.now(), dt = (n - ultimo) / 1000; ultimo = n;
     if (dt < 5) S.vis = S.t;
-    const antes = OLAS.map(o => [ultima(o), R.enBatalla(S, o)]), hu = S.hue.l.length, c = R.avanzar(S, dt / 60);
+    const antes = OLAS.map(o => [ultima(o), R.enBatalla(S, o)]), hu = S.hue.l.length, c = pasar(dt);
     if (dt < 5 && S.hue.l.length > hu) avisar(`🛬 ${uno(S.hue.l.length - hu, "piloto sin rumbo aterriza", "pilotos sin rumbo aterrizan")} en tu pista.`);
     if (dt < 5) OLAS.forEach((o, j) => {
       const [d0, b0] = antes[j], d = ultima(o), bt = R.enBatalla(S, o), ac = o === "ola2" ? " de acorazados" : "";
@@ -476,7 +482,7 @@ ${porTipo(x => {
     if (!g) try { g = JSON.parse(localStorage.getItem(CLAVES[m])); } catch (e) { /* partida ilegible */ }
     S = g && g.S && g.S.v === 1 ? R.completar(g.S) : R.nuevo(m === "online"); V = { ...vista0(), ...(g && g.V) };
     if (!P[V.tab]) V.tab = "planeta"; if (!V.ult) V.ult = {}; if (V.L && !R.MISIONES[V.L.k]) V.L = null; if (V.bah === undefined) V.bah = "caza";
-    if (g && g.real) R.avanzar(S, Math.max(0, Date.now() - g.real) / 60000);
+    if (g && g.real) pasar(Math.max(0, Date.now() - g.real) / 1000);
     ultimo = Date.now(); enHora(); menu.aplicar(); pintar(); guardar(); scrollTo(0, 0);
   }
   function empezar(d) {
