@@ -259,7 +259,7 @@ ${porTipo(x => {
     return { id: a.t1, faltan, N: a.en.length, n, modo: n ? "lucha" : on ? "frena" : "robo" };
   }
   const libresPorTipo = () => S.naves.reduce((a, h) => { if (R.lista(S, h)) a[h.k] = (a[h.k] || 0) + 1; return a; }, {});
-  function relojes() { Escena.girar(); vigilarCielo(); Escena.asediar(cerca()); Escena.volar(libresPorTipo);
+  function relojes() { Escena.girar(); franja(); vigilarCielo(); Escena.asediar(cerca()); Escena.volar(libresPorTipo);
     document.querySelectorAll("[data-t1]").forEach(e => { e.style.width = Math.min(100, 100 * (S.t - e.dataset.t0) / (e.dataset.t1 - e.dataset.t0)) + "%"; });
     document.querySelectorAll("[data-q]").forEach(e => { e.textContent = "Quedan " + Ts(e.dataset.q - S.t); });
     document.querySelectorAll("[data-r]").forEach(e => { e.textContent = Ts(e.dataset.r - S.t); });
@@ -311,7 +311,7 @@ ${porTipo(x => {
       const filas = dias.map((d, i) => `<tr><th>${nom(d, i)}</th>${[0, 1, 2, 3].map(k => {
         const L = Escena.lluviaDe(new Date(d.getFullYear(), d.getMonth(), d.getDate(), k * 6)), a = k * 360 + L.a, b = k * 360 + L.b, ido = !i && min >= (L.tipo ? b : k * 360 + 360), h = Math.round(a / 60) % 24;
         if (L.tipo && !prox && (i || min < a)) prox = `${i > 1 ? "el " + d.toLocaleDateString("es-ES", { weekday: "long", day: "numeric" }).replace(",", "") : nom(d, i).toLowerCase()}, hacia las ${h}:00 (${L.tipo === "tormenta" ? "tormenta" : "lluvia " + L.tipo})`;
-        return `<td class="${ido ? "ido" : ""}${L.tipo ? " moja" : ""}"><span aria-hidden="true">${L.tipo ? TIPO[L.tipo][0] : k % 3 ? "☀️" : "🌙"}</span><small>${L.tipo ? `${TIPO[L.tipo][1]}<br>${h}:00` : "Seco"}</small></td>`; }).join("")}</tr>`).join("");
+        return `<td class="${ido ? "ido" : ""}${L.tipo ? " moja" : ""}"><span aria-hidden="true">${L.tipo ? TIPO[L.tipo][0] : k % 3 ? "☀️" : "🌙"}</span><small>${L.tipo ? `${TIPO[L.tipo][1]}<br>≈ ${h} h` : "Seco"}</small></td>`; }).join("")}</tr>`).join("");
       dialogo(`<h2>Pronóstico del tiempo</h2><p><b>Ahora:</b> ${w.agua ? w.tipo === "tormenta" ? "tormenta" : "lluvia " + w.tipo : w.cubre ? min % 360 < Escena.lluviaDe(n).a ? "se está nublando" : "se está despejando" : "sin lluvia"}. <b>Próxima lluvia:</b> ${prox || "ninguna en 7 días"}.</p><table class="tpo"><thead><tr><th></th><th>0-6 h</th><th>6-12 h</th><th>12-18 h</th><th>18-24 h</th></tr></thead><tbody>${filas}</tbody></table><div class="ops pegado">${btn("cerrar", "", "Cerrar", { p: 1 })}</div>`); $("#dlg").className = "menu"; return 1;
     },
     observar() { mirar(true); return 1; },
@@ -391,10 +391,12 @@ ${porTipo(x => {
   const mirando = () => document.body.classList.contains("mirar");
   const velar = () => { if (navigator.wakeLock && !document.hidden) navigator.wakeLock.request("screen").then(w => { if (vela) vela.release(); vela = w; if (!mirando()) { w.release(); vela = null; } }).catch(() => {}); };
   const asomar = () => { const b = $("#salir"); b.classList.add("on"); clearTimeout(asomar.t); asomar.t = setTimeout(() => b.classList.remove("on"), 3000); };
+  // La franja de la hora del móvil toma el color de lo más alto del cielo: el del espacio, o gris si está nublado
+  function franja() { const t = $("meta[name=theme-color]"), c = document.documentElement.style.getPropertyValue("--cima") || "#060512"; if (mirando() && t.content !== c) t.content = c; }
   function mirar(si) {
     if (si === mirando()) return; const raiz = document.documentElement; if (si) mirar.y = scrollY;
     document.body.classList.toggle("mirar", si); ["header", "#main", "#nav"].forEach(x => { $(x).inert = si; }); $("#salir").hidden = !si; scrollTo(0, si ? 0 : mirar.y);
-    const tema = $("meta[name=theme-color]"); if (si) { mirar.tema = tema.content; tema.content = "#060512"; } else tema.content = mirar.tema;
+    const tema = $("meta[name=theme-color]"); if (si) { mirar.tema = tema.content; franja(); } else tema.content = mirar.tema;
     if (si) { asomar(); velar(); $("#salir").focus({ preventScroll: true }); if (raiz.requestFullscreen) raiz.requestFullscreen({ navigationUI: "hide" }).catch(() => {}); }
     else { if (vela) vela.release(); vela = null; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); const b = $("[data-a=observar]"); if (b) b.focus({ preventScroll: true }); }
   }
