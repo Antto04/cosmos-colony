@@ -329,7 +329,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
 
   /* Llegada de una flota enemiga, según los segundos u que faltan (negativos) para el combate:
      -75 a -20, se acerca desde un lado; -45 a -20, tus cazas suben tras las montañas; hasta -11, frente a frente; de -11 a 5, ambas
-     cogen altura y se pierden de vista, ya empezada la batalla. Si la frena el escudo, da media vuelta; si nadie defiende, pasa por encima. */
+     cogen altura y se pierden de vista, ya empezada la batalla. Si la frena el escudo, cada nave da media vuelta por su cuenta y se pierden de vista en 14 segundos; si nadie defiende, pasa por encima. */
   const ASALTO = 75; let asalto = null;
   const suave = p => { p = Math.max(0, Math.min(1, p)); return p * p * (3 - 2 * p); };
   // Cuántas naves representan a cada bando: un caza por flotilla completa, hasta 10; un acorazado por cada 20, hasta 5; siempre uno al menos
@@ -350,9 +350,9 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     const lucha = modo === "lucha", sube = lucha ? lim((u + 11) / 16) : 0, c = (sube < 0.3 ? sube * sube / 0.6 : sube - 0.15) / 0.85, q = suave((u + ASALTO) / 55), b = Math.sin(u * 0.9) * 3 * (1 - sube);
     const r = { x: der + 190 + mas * 0.4 + (455 - der - 190 - mas * 0.4) * q, y: 62 + 73 * q + b, e: 0.4 + 0.6 * q, g: 0, s: -1, o: 0.55 + 0.45 * q };
     if (!lucha && u > 0) {
-      const z = Math.min(1, u / 10); if (modo === "frena") { r.s = Math.max(-1, Math.min(1, -1 + u * 1.4)); r.x += (der + 260 + mas - 455) * z * z; r.e = 1 - 0.5 * z; } else { r.x += (izq - 260 - mas - 455) * z * z; r.y += 40 * Math.sin(z * Math.PI); }
+      const z = Math.min(1, u / 10); if (modo !== "frena") { r.x += (izq - 260 - mas - 455) * z * z; r.y += 40 * Math.sin(z * Math.PI); }
     }
-    const a = suave(alza); return { sube: c, rival: r, mia: { x: 50 + 135 * a, y: 390 + mas * 0.35 * (1 - a) - 255 * a - b, e: 1, g: 16 * Math.sin(Math.PI * a) * (1 - sube), s: 1, o: 1 } };
+    const a = suave(alza); return { sube: c, vuelta: modo === "frena" ? lim(u / 14) : 0, rival: r, mia: { x: 50 + 135 * a, y: 390 + mas * 0.35 * (1 - a) - 255 * a - b, e: 1, g: 16 * Math.sin(Math.PI * a) * (1 - sube), s: 1, o: 1 } };
   }
   /* Subida final: cada nave avanza recta hasta donde viró su puntera, levanta el morro poco a poco y sube en vertical, cerrando un poco las filas para no cruzarse con el rival.
      L: lo que dura el viraje. Devuelve [x, y, grados] de cada puesto respecto a donde estaba la puntera; y negativa, hacia arriba */
@@ -366,8 +366,17 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
       return [x + Math.sin(g) * w, y + Math.cos(g) * w, -g * 180 / Math.PI];
     });
   }
+  /* Media vuelta ante el escudo: cada nave avanza hasta donde giró su puntera y da la vuelta alejándose. Se ve de lado, así que al girar se estrecha, queda de frente un instante
+     y se abre hacia el otro lado, más pequeña y más alta. z: cuánto llevan (0-1). sale: distancia hasta el borde. Devuelve [x, y, escala, ancho] de cada puesto; x positiva, hacia el planeta */
+  function mediaVuelta(nave, sitios, z, sale) {
+    const L = nave === "acorazado" ? 75 : 42, lejos = 0.6, avance = (z < 0.3 ? z * z / 0.6 : z - 0.15) / 0.85 * (Math.PI * L - Math.min(...sitios.map(p => p[0])) + sale / lejos);
+    return sitios.map(([px, py]) => {
+      const s = avance + px, a = lim(s / L / Math.PI) * Math.PI, h = (1 - Math.cos(a)) / 2, k = 1 - (1 - lejos) * h, c = Math.cos(a);
+      return [s <= 0 ? s : L * Math.sin(a) - Math.max(0, s - Math.PI * L) * lejos, py * k - 62 * h, k, Math.sign(c || 1) * Math.max(0.12, Math.abs(c))];
+    });
+  }
   function moverAsalto() {
-    if (!asalto) return; const t = Date.now(), f = asalto, u = (t - f.t1) / 1000, g = document.querySelector("[data-asalto]"), fin = u > (f.modo === "lucha" ? 5 : 10);
+    if (!asalto) return; const t = Date.now(), f = asalto, u = (t - f.t1) / 1000, g = document.querySelector("[data-asalto]"), fin = u > ({ lucha: 5, frena: 14 }[f.modo] || 10);
     const meta = f.modo === "lucha" && u > -45 ? 1 : 0, paso = (t - f.ult) / 25000; f.ult = t; f.alza = meta ? Math.min(1, f.alza + paso) : Math.max(0, f.alza - paso);
     if (fin) { asalto = null; if (g) g.innerHTML = ""; return; }
     const m = g && g.ownerSVGElement.getScreenCTM(); if (!m || !m.a) return;
@@ -377,7 +386,8 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     }
     const p = encuentro(u, f.modo, f.alza, -m.e / m.a, (innerWidth - m.e) / m.a, f.nave === "acorazado" ? 260 : 0);
     g.querySelectorAll("[data-b]").forEach(e => { const q = p[e.dataset.b]; e.setAttribute("transform", `translate(${q.x.toFixed(2)} ${alto(q.y, hueco(m)).toFixed(2)}) scale(${(q.s * q.e).toFixed(3)} ${q.e.toFixed(3)}) rotate(${(-q.g).toFixed(2)})`); e.setAttribute("opacity", q.o.toFixed(2));
-      const n = e.children.length; if (n && (p.sube || e.dataset.c !== "0")) { e.dataset.c = p.sube; viraje(f.nave, formacion(n, f.nave), p.sube).forEach(([x, y, g], i) => e.children[i].setAttribute("transform", `translate(${x.toFixed(2)} ${(p.sube ? alto(q.y + y, hueco(m)) - alto(q.y, hueco(m)) : y).toFixed(2)}) rotate(${g.toFixed(2)})`)); } });
+      const n = e.children.length; if (n && p.vuelta && e.dataset.b === "rival") { e.dataset.c = 1; mediaVuelta(f.nave, formacion(n, f.nave), p.vuelta, (innerWidth - m.e) / m.a + 90 - q.x).forEach(([x, y, k, c], i) => e.children[i].setAttribute("transform", `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${(k * c).toFixed(3)} ${k.toFixed(3)})`)); }
+      else if (n && (p.sube || e.dataset.c !== "0")) { e.dataset.c = p.sube; viraje(f.nave, formacion(n, f.nave), p.sube).forEach(([x, y, g], i) => e.children[i].setAttribute("transform", `translate(${x.toFixed(2)} ${(p.sube ? alto(q.y + y, hueco(m)) - alto(q.y, hueco(m)) : y).toFixed(2)}) rotate(${g.toFixed(2)})`)); } });
   }
   /* Despegues y regresos de las misiones. Salen todas las naves, en oleadas de hasta 10 en formación, con los cazas de las bahías detrás. Cada misión tiene su silueta,
      los segundos que se ve cada oleada, los que tarda en salir la siguiente y su recorrido: de detrás de las montañas (p = 0) hasta perderse por arriba (p = 1); i: oleada.

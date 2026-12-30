@@ -48,6 +48,8 @@
     asedio: { n: "Asedio", v: "Asediar", ic: "🏰", nave: "acorazado", larga: 1, d: "Contra flotas de acorazados: tantas naves como en un combate, con diez veces más vida y ataque. Si ganas, los escombros se multiplican por 10." }
   };
 
+  const especial = k => MISIONES[k].nave !== "caza";   // transporte, investigación y asedio
+
   const sortear = pesos => {
     let r = Math.random() * pesos.reduce((a, b) => a + b), i = 0;
     while (i < pesos.length - 1 && (r -= pesos[i]) >= 0) i++;
@@ -584,7 +586,9 @@
     }
     if (m.k === "hallazgo" && m.pp) { S.pi += m.pp; x.dev = m.pp; }
     if (x.pz.length) x.tp = punteras(S, x.pz);
-    S.inf.unshift(x); S.inf.length = Math.min(S.inf.length, 30); S.inf.forEach((y, j) => { if (j >= 10) delete y.log; });
+    S.inf.unshift(x); {   // 30 informes de cazas y 30 de naves especiales; las rondas, solo en los 10 últimos de cada grupo
+      const v = [0, 0]; S.inf = S.inf.filter(y => { const n = v[+especial(y.k)]++; if (n >= 10) delete y.log; return n < 30; });
+    }
     if (!m.au) return;
     const a = m.au, mas = (k, n) => { if (n) a[k] = (a[k] || 0) + n; };
     mas("c", 1); mas("pz", x.pz.length); mas("res", x.res); mas("nv", (x.nv || []).length); mas("ds", (x.su || 0) + (x.dc || 0)); mas("av", x.av); mas("rt", x.dec === "r" ? 1 : 0); mas("w", x.dec === "c" && x.win ? 1 : 0); mas("pi", x.pi); mas("el", x.el ? 1 : 0); Object.keys(x.b).forEach(k => mas("b" + k, x.b[k]));
@@ -800,6 +804,6 @@
     }
   }
 
-  raiz.Reglas = { FLOTAS, expuesto, FLOTILLA, MAX_NAVES, HUECOS, RIESGO, unidad, explora, velocidad, libresPara, mejores, flotilla, insigniaDe, batalla, flotaRival, riesgoPrevio, costePartes, pendiente, informe, combatir, retirarse, detener, montarCon, principales, nombrePuesto, enBahia, rescatar, incorporar, desmontarBahias, fusionMarcada, fusionesPosibles, verFusion, tablaPoder, tieneNave: suelta, SECTORES, MUNDOS, CALIDAD, tanda, fallo, calidad, escanear, transferir, bonusMundo, renombrar, numerar, porValia, NIVEL_MAX, NAVES, MATERIAS, EDIFICIOS, MISIONES, PESOS, nuevo, avanzar, topes, bahia, ocupadas, lista, JUEGO, restablecer, TOPE_MAT, motores, recuento, materiaDe, escombrosDe, rend, piezaDe, escaneoObs, costeReparar, pagables, gastoEscudo, escudoActivo, bonusEscudo, colaTaller, efectos, cuantas, estrellas, grupoFusion, fusionar, fusionarTodo, averiadas, repararYa, repararYaTodas, puedeCrear, maxCrear, crear, abrir, TABLA, PIEZAS, DATO, LIGAS, ATAQUES_DIA, PRECIO_CAJA, completar, valor, datos, cuantasHay, totalPiezas, abrirCajas, punteras, mejorAntes, comprarCajas, fusionarPiezas, fusionAuto, orden, montables, montar, desmontar, mejorFlota, cambiarPieza, precioDesguace, mejorPieza, potenciador, insignia, reparto, ajustarReparto, poder, liga, rivales, previstoAtaque, ataquesHoy, atacar, puedeEscudo, escudo, desguazar, previsto, lanzar, oleada, enemigo, informeOla, salida, enBatalla, BOTIN_OLA, vigilar, riesgoOla, ROBO, fuerza, carga, escaneo, grupo };
+  raiz.Reglas = { especial, FLOTAS, expuesto, FLOTILLA, MAX_NAVES, HUECOS, RIESGO, unidad, explora, velocidad, libresPara, mejores, flotilla, insigniaDe, batalla, flotaRival, riesgoPrevio, costePartes, pendiente, informe, combatir, retirarse, detener, montarCon, principales, nombrePuesto, enBahia, rescatar, incorporar, desmontarBahias, fusionMarcada, fusionesPosibles, verFusion, tablaPoder, tieneNave: suelta, SECTORES, MUNDOS, CALIDAD, tanda, fallo, calidad, escanear, transferir, bonusMundo, renombrar, numerar, porValia, NIVEL_MAX, NAVES, MATERIAS, EDIFICIOS, MISIONES, PESOS, nuevo, avanzar, topes, bahia, ocupadas, lista, JUEGO, restablecer, TOPE_MAT, motores, recuento, materiaDe, escombrosDe, rend, piezaDe, escaneoObs, costeReparar, pagables, gastoEscudo, escudoActivo, bonusEscudo, colaTaller, efectos, cuantas, estrellas, grupoFusion, fusionar, fusionarTodo, averiadas, repararYa, repararYaTodas, puedeCrear, maxCrear, crear, abrir, TABLA, PIEZAS, DATO, LIGAS, ATAQUES_DIA, PRECIO_CAJA, completar, valor, datos, cuantasHay, totalPiezas, abrirCajas, punteras, mejorAntes, comprarCajas, fusionarPiezas, fusionAuto, orden, montables, montar, desmontar, mejorFlota, cambiarPieza, precioDesguace, mejorPieza, potenciador, insignia, reparto, ajustarReparto, poder, liga, rivales, previstoAtaque, ataquesHoy, atacar, puedeEscudo, escudo, desguazar, previsto, lanzar, oleada, enemigo, informeOla, salida, enBatalla, BOTIN_OLA, vigilar, riesgoOla, ROBO, fuerza, carga, escaneo, grupo };
   if (typeof module !== "undefined") module.exports = raiz.Reglas;
 })(typeof window !== "undefined" ? window : globalThis);

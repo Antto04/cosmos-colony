@@ -58,6 +58,7 @@ dialog p{margin-inline:auto}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 img{max-width:100%;object-fit:contain}
 .nv img{display:block;margin:auto}
+.juntos{flex-wrap:nowrap;gap:6px}.juntos button{flex:1 1 auto;padding-inline:5px;white-space:nowrap}
 .sub{display:flex;gap:8px;overflow-x:auto;padding:6px 0}.sub button{flex:none}.sub [aria-pressed=true]{background:var(--luz);color:#2b1018}
 .caja{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.caja>div{flex:1 1 220px}
 .tipos{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.tipos button{padding:6px 2px;font-size:13px;font-weight:500}.tipos img{display:block;margin:auto;width:52px;height:52px}.tipos [aria-pressed=true]{background:var(--luz);color:#2b1018}

@@ -277,4 +277,9 @@ if (S.mis.length) { ok(R.pendiente(S, S.mis[0])); R.combatir(S, S.mis[0].i); R.a
 S = R.nuevo(); const v0 = S.naves.slice(0, 3); S.mis = [{ i: 77, k: "combate", sn: 1, ids: v0.map(h => h.i), p: 1, r: 1, ec: 0, gan: { esc: 50 }, t0: 0, t1: 20 }]; S.naves.forEach(h => { delete h.mis; }); v0.forEach(h => { h.mis = 77; }); R.completar(S); R.avanzar(S, 21); ok(!S.mis.length && S.esc === 650 && v0.every(h => !h.mis));
 // Fusión por casillas: la vista previa coincide con el resultado
 S = flota(0); S.cajas = 3000; R.abrirCajas(S, 3000); const mk = ["0-1", "1-1", "2-3"], vf = R.verFusion(S, mk, [1, 2, 3], true), e1 = S.esc; ok.equal(R.fusionMarcada(S, mk, [1, 2, 3], true), vf.n); ok.equal(S.esc - e1, vf.esc);
+// Los informes de cazas no expulsan a los de naves especiales: 30 de cada grupo
+{ const S = R.nuevo(); S.mis = []; S.naves = con(10, "explorador", 5, 3); const x = k => ({ k, t: S.t, log: [[1, 1, 1, 1]] });
+  S.inf = [...Array.from({ length: 40 }, () => x("combate")), ...Array.from({ length: 40 }, () => x("asedio"))];
+  const m = R.lanzar(S, "investigacion", 1, [{ s: S.naves.slice(0, 10).map(h => h.i), f: 0 }]); ok(m); R.avanzar(S, 400);
+  const e = S.inf.filter(y => R.especial(y.k)), c = S.inf.filter(y => !R.especial(y.k)); ok.equal(e.length, 30); ok.equal(c.length, 30); ok.equal(e[0].k, "investigacion"); ok.equal(c.filter(y => y.log).length, 10); }
 console.log("Todo correcto");
