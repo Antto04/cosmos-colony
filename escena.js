@@ -199,16 +199,19 @@
       alta: COLORES.map((_, c) => [0.8, 1.2, 1.8].map(r => { const d = altas.filter(s => s.c === c && s.r === r).map(s => `M${s.x.toFixed(1)} ${s.y.toFixed(1)}h0`).join(""); return d && `<path stroke="url(#altas${c})" stroke-width="${2 * r}" d="${d}"/>`; }).join("")).join("") };
   }
   const deriva = () => `translate(${(recorrido() - estrellas().base).toFixed(2)} 0)`;
-  // Una estrella que brilla: halo, destello de cuatro puntas y centro, del mismo color. La anima estilo.css (@keyframes destello)
+  // Destello en el punto x, y: halo, cuatro puntas y centro, del mismo color (c). R: tamaño. Lo anima estilo.css (@keyframes destello)
+  function destello(g, x, y, R, c, luz) {
+    const e = document.createElementNS("http://www.w3.org/2000/svg", "g"), L = R * 4.6, n = R * 0.55; e.setAttribute("transform", `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
+    e.innerHTML = `<g class="destello" style="--luz:${luz.toFixed(2)}" fill="${c}"><circle r="${(R * 3).toFixed(1)}" opacity=".22"/><circle r="${(R * 1.8).toFixed(1)}" opacity=".35"/><path d="M0 ${-L}L${n} ${-n}L${L} 0L${n} ${n}L0 ${L}L${-n} ${n}L${-L} 0L${-n} ${-n}Z"/><circle r="${(R * 0.8).toFixed(1)}" fill="${mezcla(c, "#ffffff", 0.6)}"/></g>`;
+    g.appendChild(e); setTimeout(() => e.remove(), 3200);
+  }
   let ultimoBrillo = 0;
   function brillar(h) {
     const t = Date.now() / 1000, antes = ultimoBrillo; ultimoBrillo = t; const g = document.querySelector("[data-brillos]"), m = g && !quieto.matches && !document.hidden && t - antes < 3 && g.ownerSVGElement.getScreenCTM(); if (!m || !m.a) return;
     const ve = momento(h).ast, H = hueco(m), izq = -m.e / m.a, der = (innerWidth - m.e) / m.a, dx = t * DERIVA - estrellas().base;
     campo.l.forEach(s => {
       const x = s.x + dx, luz = s.baja ? ve : Math.max(ve, lim((-s.y - 150) / 300)); if (Math.floor((t + s.fase) / s.cada) === Math.floor((antes + s.fase) / s.cada) || x < izq || x > der || s.y < -H || luz < 0.25) return;
-      const R = 1.6 + s.r, c = COLORES[s.c], e = document.createElementNS("http://www.w3.org/2000/svg", "g"), L = R * 4.6, n = R * 0.55; e.setAttribute("transform", `translate(${x.toFixed(1)} ${s.y.toFixed(1)})`);
-      e.innerHTML = `<g class="destello" style="--luz:${luz.toFixed(2)}" fill="${c}"><circle r="${(R * 3).toFixed(1)}" opacity=".22"/><circle r="${(R * 1.8).toFixed(1)}" opacity=".35"/><path d="M0 ${-L}L${n} ${-n}L${L} 0L${n} ${n}L0 ${L}L${-n} ${n}L${-L} 0L${-n} ${-n}Z"/><circle r="${(R * 0.8).toFixed(1)}" fill="${mezcla(c, "#ffffff", 0.6)}"/></g>`;
-      g.appendChild(e); setTimeout(() => e.remove(), 3200);
+      destello(g, x, s.y, 1.6 + s.r, COLORES[s.c], luz);
     });
   }
   /* Cielo por encima del dibujo: solo se ve en el modo observador en vertical. Se oscurece con la altura hasta el color del espacio (el mismo
@@ -550,11 +553,13 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   const oscuro = h => momento(h).ast > 0.8;
   function estrellaFugaz() {
     const g = document.querySelector("[data-fugaz]"), m = g && g.ownerSVGElement.getScreenCTM(); if (!m || !m.a) return;
-    const x0 = -m.e / m.a, W = innerWidth / m.a, H = hueco(m), s = Math.random() < 0.5 ? 1 : -1, a = 18 + Math.random() * 22, largo = 90 + Math.random() * 70, via = 230 + Math.random() * 130;
-    const x = x0 + W * (s > 0 ? 0.05 + Math.random() * 0.5 : 0.95 - Math.random() * 0.5), y = 12 - H * 0.8 * Math.random() + Math.random() * 60, id = "cola" + Date.now();
+    const x0 = -m.e / m.a, W = innerWidth / m.a, H = hueco(m), s = Math.random() < 0.5 ? 1 : -1, a = 18 + Math.random() * 22, largo = 90 + Math.random() * 70, rad = a * Math.PI / 180;
+    const p = 0.05 + Math.random() * 0.5, x = x0 + W * (s > 0 ? p : 1 - p), y = 12 - H * 0.8 * Math.random() + Math.random() * 60, via = Math.min(230 + Math.random() * 130, W * (0.94 - p) / Math.cos(rad), (225 - y) / Math.sin(rad)), id = "cola" + Date.now();
     g.innerHTML = `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s} 1) rotate(${a.toFixed(1)})"><g opacity="0"><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${-largo}" x2="0"><stop stop-color="#cfe4ff" stop-opacity="0"/><stop offset="1" stop-color="#ffffff"/></linearGradient><path d="M${-largo} 0L0 -1.7A1.7 1.7 0 0 1 0 1.7Z" fill="url(#${id})"/><circle r="5" fill="#dcecff" opacity=".35"/><circle r="2.3" fill="#ffffff"/></g></g>`;
-    const e = g.firstChild.firstChild;
-    e.animate([{ transform: "translate(0,0)", opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 1, offset: 0.6 }, { transform: `translate(${via}px,0)`, opacity: 0 }], { duration: 1100 + Math.random() * 500, easing: "ease-out" }).onfinish = () => { g.innerHTML = ""; };
+    const e = g.firstChild.firstChild, dura = 1100 + Math.random() * 500;
+    e.animate([{ transform: "translate(0,0)", opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 1, offset: 0.6 }, { transform: `translate(${via}px,0)`, opacity: 0 }], { duration: dura, easing: "ease-out" }).onfinish = () => { g.innerHTML = ""; };
+    // Al apagarse, un destello de color donde acaba su camino, siempre a la vista: ni fuera de la pantalla ni tras las montañas
+    const b = document.querySelector("[data-brillos]"); if (b) setTimeout(() => destello(b, x + s * Math.cos(rad) * via, y + Math.sin(rad) * via, 3.6, COLORES[Math.floor(Math.random() * COLORES.length)], 1), dura * 0.72);
   }
   function vigilarFugaz(t, h = horaLocal()) {
     let pasa = false; while (t >= fugaz) { pasa = t - fugaz < 3000; fugaz += espera(); }
