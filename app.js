@@ -5,7 +5,9 @@
   const T = m => { m = Math.max(0, Math.ceil(m)); const h = Math.floor(m / 60); return h >= 24 ? Math.floor(h / 24) + " d " + h % 24 + " h" : h ? h + " h" + (m % 60 ? " " + m % 60 + " min" : "") : m + " min"; };
   const est = s => `<span class="est" aria-label="${s} estrellas">${"★".repeat(s)}${"☆".repeat(5 - s)}</span>`;
   // Cada sección puede tener varias pantallas
-  const SEC = [["planeta", "🪐", "Planeta"], ["plan", "🏗️", "Planificación"], ["flota", "🚀", "Flota", [["flota", "Astillero"], ["piezas", "Piezas"], ["taller", "⚙️ Taller"]]], ["planta", "🏭", "Planta", [["planta", "🏭 Naves"], ["lab", "Laboratorio"]]], ["exp", "🧭", "Misiones", [["exp", "Misiones"], ["informes", "Informes"]]], ["obs", "🔭", "Observatorio"], ["ligas", "🏅", "Ligas", [["ligas", "Liga"], ["poder", "Poder"], ["rivales", "Rivales"], ["medallas", "Insignias"]]]];
+  const SEC = [["planeta", "🪐", "Planeta"], ["plan", "🏗️", "Planificación"], ["flota", "🚀", "Flota", [["flota", "Astillero"], ["piezas", "Piezas"], ["taller", "⚙️ Taller"]]], ["planta", "🏭", "Planta", [["planta", "🏭 Naves"], ["lab", "Laboratorio"]]], ["exp", "🧭", "Misiones", [["exp", "Misiones"], ["esp", "Especiales"], ["informes", "Informes"]]], ["obs", "🔭", "Observatorio"], ["ligas", "🏅", "Ligas", [["ligas", "Liga"], ["poder", "Poder"], ["rivales", "Rivales"], ["medallas", "Insignias"]]]];
+  // Pestaña de cada misión: las de cazas en «Misiones» y las demás en «Especiales». espera2: cuántas flotas rivales aguardan decisión en una pestaña
+  const pestana = k => R.MISIONES[k].nave === "caza" ? "exp" : "esp", espera2 = p => S.mis.filter(m => pestana(m.k) === p && R.pendiente(S, m)).length;
   const seccion = k => SEC.find(x => x[0] === k || (x[3] || []).some(y => y[0] === k)) || SEC[0];
   let S, V, modo = "libre", ultimo = Date.now();
   const vista0 = () => ({ tab: "planeta", k: "carguero", nl: 1, carg: "ale", ult: {}, L: null, ver: 0, bah: "caza", pt: 0, cr: [], crl: 0, af: [], fest: [1, 2, 3, 4, 5], fmez: false, mt: ["", "", "", "", ""], simple: false, xo: 0, inv: false });
@@ -109,7 +111,7 @@ ${fijo(`<div class="ops">${btn("combatir", m.i, "Combatir ⚔️", { p: 1 })}${b
   const P = {
     planeta() {
       const on = R.escudoActivo(S), nob = R.puedeEscudo(S), h = S.plasma / R.gastoEscudo(S), rotas = R.averiadas(S).length, list = S.cont.length;
-      const inf = S.mis.filter(m => R.pendiente(S, m)).length, tareas = [[S.dn && "informes", uno(S.dn, "informe de defensa nuevo", "informes de defensa nuevos")], [inf && "exp", inf === 1 ? "Flota rival: decide" : inf + " flotas rivales: decide"], [(R.tanda(S).b || R.tanda(S).cad) && "obs", R.tanda(S).b ? "Planetas por escanear" : "Restablecer escaneo"], [rotas && "taller", rotas + (rotas === 1 ? " nave averiada" : " naves averiadas")], [S.cajas && "piezas", F(S.cajas) + (S.cajas === 1 ? " caja de piezas" : " cajas de piezas")], [list && "planta", list + (list === 1 ? " contenedor listo" : " contenedores listos")], ...Object.keys(R.NAVES).map(k => [k, S.naves.filter(h => h.k === k && R.lista(S, h)).length]).filter(([k, n]) => n >= R.FLOTILLA).map(([k, n]) => ["exp", uno(n, R.NAVES[k].n.toLowerCase() + " libre", R.NAVES[k].pl.toLowerCase() + " libres")])].filter(x => x[0]);
+      const tareas = [[S.dn && "informes", uno(S.dn, "informe de defensa nuevo", "informes de defensa nuevos")], ...["exp", "esp"].map(p => [p, espera2(p)]).map(([p, n]) => [n && p, n === 1 ? "Flota rival: decide" : n + " flotas rivales: decide"]), [(R.tanda(S).b || R.tanda(S).cad) && "obs", R.tanda(S).b ? "Planetas por escanear" : "Restablecer escaneo"], [rotas && "taller", rotas + (rotas === 1 ? " nave averiada" : " naves averiadas")], [S.cajas && "piezas", F(S.cajas) + (S.cajas === 1 ? " caja de piezas" : " cajas de piezas")], [list && "planta", list + (list === 1 ? " contenedor listo" : " contenedores listos")], ...Object.keys(R.NAVES).map(k => [k, S.naves.filter(h => h.k === k && R.lista(S, h)).length]).filter(([k, n]) => n >= R.FLOTILLA).map(([k, n]) => [k === "caza" ? "exp" : "esp", uno(n, R.NAVES[k].n.toLowerCase() + " libre", R.NAVES[k].pl.toLowerCase() + " libres")])].filter(x => x[0]);
       const bs = OLAS.map(k => R.enBatalla(S, k)).filter(Boolean), bt = bs[0], abre = bs.some(b => b.ab), expone = OLAS.filter(k => !R.enemigo(S, k) && R.expuesto(S, k)), fr = OLAS.reduce((a, k) => a + (S[k].fr || 0), 0);
       return `<div class="escena">${Escena.planeta(S, on && !abre)}</div>
 ${OLAS.map(k => ataque(k, on)).join("")}
@@ -206,19 +208,20 @@ ${r.l.map((x, i) => { const q = R.previstoAtaque(S, x), v = Math.max(1, Math.rou
 ${n ? `<div class="zona"><h3>${uno(n, "nave averiada", "naves averiadas")}</h3><p>La cola termina en <span data-r="${q[n - 1].t}"></span>.</p>${btn("yatodas", "", pag && pag < n ? `Reparar ${pag} de ${n}: ${F(coste)} aleaciones` : `Reparar todas: ${F(todo)} aleaciones`, { p: pag, no: !pag })}<p><small>Tienes ${F(S.ale)} de ${F(R.topes(S).ale)} aleaciones. ${pag < n ? pag ? "No alcanza para todas: se repararán primero las más fuertes." : "No alcanza para ninguna." : "La reparación es inmediata."}</small></p></div>${vista()}
 ${q.map(({ h, t }) => `<div class="fila${V.simple ? "" : " ancha"}">${ficha(h)}<div>${V.simple ? `<h3>${h.n}</h3>` : ""}${h.rep ? `En reparación. ${queda(t)}${pend(h.rep.t0, t, "e")}` : `<small>En cola: lista en <span data-r="${t}"></span></small>`}</div>${btn("ya", h.i, `Al instante: ${F(R.costeReparar(h))}`, { no: S.ale < R.costeReparar(h) })}</div>`).join("")}` : "<p>Toda la flota está en buen estado.</p>"}`;
     },
-    exp() {
-      const m = V.ver && S.mis.find(x => x.i === V.ver); if (m && R.pendiente(S, m)) return informe(m);
-      V.ver = 0; if (V.L) return preparar();
-      const lanza = larga => `<div class="lanza">${Object.entries(R.MISIONES).filter(([, x]) => (x.nave !== "caza") === larga).map(([k, x]) => `<button data-a="preparar" data-v="${k}"><span aria-hidden="true">${x.ic}</span>${x.v}</button>`).join("")}</div>`, lib = k => S.naves.filter(h => h.k === k && R.lista(S, h)).length;
+    esp() { return P.exp("esp"); },
+    exp(tab = "exp") {
+      const m = V.ver && S.mis.find(x => x.i === V.ver); if (m && pestana(m.k) === tab && R.pendiente(S, m)) return informe(m);
+      V.ver = 0; if (V.L && pestana(V.L.k) === tab) return preparar();
+      const lanza = `<div class="lanza">${Object.entries(R.MISIONES).filter(([k]) => pestana(k) === tab).map(([k, x]) => `<button data-a="preparar" data-v="${k}"><span aria-hidden="true">${x.ic}</span>${x.v}</button>`).join("")}</div>`, lib = k => S.naves.filter(h => h.k === k && R.lista(S, h)).length;
       // Misiones activas agrupadas por tipo; delante, los tipos y las misiones que esperan una decisión
-      const porTipo = f => Object.keys(R.MISIONES).map(k => { const l = S.mis.filter(x => x.k === k), n = l.filter(x => R.pendiente(S, x)).length; return { k, n, l: l.sort((a, b) => R.pendiente(S, b) - R.pendiente(S, a)) }; }).filter(g => g.l.length).sort((a, b) => (b.n > 0) - (a.n > 0))
+      const porTipo = f => Object.keys(R.MISIONES).filter(k => pestana(k) === tab).map(k => { const l = S.mis.filter(x => x.k === k), n = l.filter(x => R.pendiente(S, x)).length; return { k, n, l: l.sort((a, b) => R.pendiente(S, b) - R.pendiente(S, a)) }; }).filter(g => g.l.length).sort((a, b) => (b.n > 0) - (a.n > 0))
         .map(g => `<section data-tipo="${g.k}"><h3 class="tipo">${R.MISIONES[g.k].ic} ${R.MISIONES[g.k].n} <small>${uno(g.l.length, "misión activa", "misiones activas")}${g.n ? ` · <b class="mal">${uno(g.n, "espera tu decisión", "esperan tu decisión")}</b>` : ""}</small></h3>${g.l.map(f).join("")}</section>`).join("");
-      return `<h2>Misiones</h2><h3>Cazas <small>${uno(lib("caza"), "libre", "libres")} · 10 a 20 min</small></h3>${lanza(false)}<h3>Naves especializadas <small>transporte, de 10 a 20 min; el resto, 1 hora</small></h3>${lanza(true)}<p class="mu">Libres: ${uno(lib("carguero"), "carguero", "cargueros")}, ${uno(lib("explorador"), "explorador", "exploradores")} y ${uno(lib("acorazado"), "acorazado", "acorazados")}. Partes de hallazgo: ${F(S.pi)} 🛸.</p>
-${S.an.map((x, i) => `<div class="zona aviso"><h3>🔁 ${R.MISIONES[x.k].n}${donde(x)}: automatización terminada</h3><p>Se detuvo porque ${x.why}</p><p class="mu">${cuenta(x.a)}</p>${btn("visto", i, "Entendido")}</div>`).join("")}
+      return `${tab === "exp" ? `<h2>Misiones</h2><h3>Cazas <small>${uno(lib("caza"), "libre", "libres")} · 10 a 20 min</small></h3>${lanza}<p class="mu">Partes de hallazgo: ${F(S.pi)} 🛸.</p>` : `<h2>Especiales</h2><h3>Naves especializadas <small>transporte, de 10 a 20 min; el resto, 1 hora</small></h3>${lanza}<p class="mu">Libres: ${uno(lib("carguero"), "carguero", "cargueros")}, ${uno(lib("explorador"), "explorador", "exploradores")} y ${uno(lib("acorazado"), "acorazado", "acorazados")}.</p>`}
+${S.an.map((x, i) => pestana(x.k) !== tab ? "" : `<div class="zona aviso"><h3>🔁 ${R.MISIONES[x.k].n}${donde(x)}: automatización terminada</h3><p>Se detuvo porque ${x.why}</p><p class="mu">${cuenta(x.a)}</p>${btn("visto", i, "Entendido")}</div>`).join("")}
 ${porTipo(x => {
         const M = R.MISIONES[x.k], ya = R.pendiente(S, x), bx = R.enBatalla(S, olaDe(x) || "ola"), fase = x.def ? bx ? `<b class="bien">⚔️ Defendiendo el planeta.</b> ${queda(bx.t2)}` : `<b class="bien">🛡️ En pausa.</b> Tus ${naveDe(olaDe(x)).pl.toLowerCase()} vuelven para defender el planeta.` : S.t < (x.reg || 0) && !ya ? "<b>Reanudando.</b> La flota regresa a su misión." : ya ? "<b class=\"mal\">Flota rival detectada.</b> Decide si combatir o retirarte." : S.t < x.t1 ? `<b>En camino.</b> ${queda(x.t1)}${pend(x.t0, x.t1)}` : S.t < x.tv ? `<b>${x.enc ? "Combatiendo" : { exploracion: "Explorando", transporte: "Cargando", investigacion: "Investigando" }[x.k] || "Combatiendo"}.</b> ${queda(x.tv)}${pend(x.t1, x.tv)}` : `<b>Regresando.</b> ${queda(x.t2)}${pend(x.tv, x.t2, "e")}`;
         return `<div class="zona mis"><h3>${x.au ? "🔁 " : ""}${x.k === "transporte" ? M.n : sector(x.sn)} <small>${uno(x.ids.length, "nave", "naves")}</small></h3><div>${fase}</div>${x.pp ? `<small>🛸 ${F(x.pp)} partes de hallazgo a bordo</small>` : ""}${x.au ? `<small>${cuenta(x.au)}</small>` : ""}${ya || x.au ? `<div class="ops">${ya ? btn("informe", x.i, "Ver informe", { p: 1 }) : ""}${x.au ? btn("detener", x.i, "Detener automatización") : ""}</div>` : ""}</div>`;
-      }) || "<p>No hay misiones en curso. Elige una para preparar la flota.</p>"}`;
+      }) || "<p>No hay misiones de este tipo en curso. Elige una para preparar la flota.</p>"}`;
     },
     informes() {
       S.dn = 0; const fi = V.fi || "";
@@ -307,7 +310,7 @@ ${porTipo(x => {
     const f = document.activeElement, foco = f && f.id && f.tagName === "SELECT" ? (raton.matches ? "#" + f.id : "") :   // en un móvil, devolver el foco volvería a abrir el menú
        f && f.dataset && f.dataset.a ? `[data-a="${f.dataset.a}"][data-v="${f.dataset.v}"]` : "", ab = [...document.querySelectorAll("main details[open]")].map(d => d.dataset.d || "x");
     $("#rec").hidden = V.tab !== "planeta"; menu.recordar(); alerta(); recursos(); const sec = seccion(V.tab);
-    $("#main").innerHTML = (sec[3] ? `<div class="sub">${sec[3].map(([k, n]) => btn("ir", k, n, { on: V.tab === k })).join("")}</div>` : "") + P[V.tab]();
+    $("#main").innerHTML = (sec[3] ? `<div class="sub">${sec[3].map(([k, n]) => btn("ir", k, n + ((k === "exp" || k === "esp") && (espera2(k) || S.an.some(x => pestana(x.k) === k)) ? " ❗" : ""), { on: V.tab === k })).join("")}</div>` : "") + P[V.tab]();
     $("#modo").textContent = modo === "online" ? "Online" : "Libre";
     document.querySelectorAll("main details").forEach(d => { if (ab.includes(d.dataset.d || "x") && !(V.tab === "informes")) d.open = true; });
     $("#nav").innerHTML = SEC.map(([k, i, n]) => `<button data-a="ir" data-v="${k}" ${sec[0] === k ? 'aria-current="page"' : ""}><span aria-hidden="true">${i}</span>${n}</button>`).join("");
@@ -407,7 +410,7 @@ ${porTipo(x => {
   // Botones de la cabecera (menu.js)
   const menu = Menu({ hace: t => T(S.t - t),
     S: () => S, V: () => V, modo: () => modo, btn, F, imgL, dialogo, avisar, guardar, medallas,
-    pantalla: () => V.tab === "exp" && V.ver ? "informe" : V.tab === "exp" && V.L ? "preparar" : V.tab,
+    pantalla: () => V.tab !== "exp" && V.tab !== "esp" ? V.tab : V.ver ? "informe" : V.L && pestana(V.L.k) === V.tab ? "preparar" : V.tab,
     reemplazar(s, t) { S = s; V = { ...vista0(), ult: V.ult, lx: V.lx, l0: V.l0 }; R.avanzar(S, Math.max(0, Date.now() - t) / 60000); ultimo = Date.now(); enHora(); pintar(); guardar(); scrollTo(0, 0); }
   });
   Object.assign(A, menu.acciones);
