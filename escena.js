@@ -251,10 +251,10 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   // Altura mínima y máxima, segundos que tarda en cruzar el cielo, sea cual sea el ancho visible, y lo que sobresale la silueta por arriba
   const VUELOS = { caza: [40, 262, 22, 14], explorador: [40, 262, 26, 14], carguero: [50, 235, 40, 17], acorazado: [72, 205, 58, 52] };
   // Las luces de tus naves (estela, motor y ventanas) usan variables CSS: las cambia Personalización (menu.js), también en pleno vuelo
-  // rival: true, o { c, luz } con los colores de una nave ajena
+  // rival: true, o { luz, mot, ven } con las luces de una nave ajena, de casco igual que las tuyas
   function silueta(k, h, rival) {
-    const s = SILUETAS[k], n = momento(h).est, ajena = rival && rival.c, c = ajena ? mezcla(rival.c, "#120e26", 0.35 * n) : rival ? mezcla("#6b2238", "#2c0b1a", n) : mezcla("#46304f", "#120e26", n), [luz, brillo, borde, vent] = ajena ? [rival.luz, "#ffffff", rival.c, rival.luz] : rival ? ["#ff7a6b", "#ffd2c4", "#ff9aa6", "#ff6a5e"] : ["var(--nluz,#ffd9a0)", "var(--nmot,#fff1c9)", "#b9b2e0", "var(--nven,#ffdc82)"];
-    const g = s.m.map(([x, y, a]) => `<path d="M${x} ${y - a / 2}L${x - a * 4} ${y}L${x} ${y + a / 2}Z" style="fill:${luz}" opacity=".55"/><ellipse cx="${x}" cy="${y}" rx="${a * 0.7}" ry="${a / 2}" style="fill:${brillo}"/>`).join("") + `<path d="${s.d}" fill="${c}" stroke="${borde}" stroke-width="1.2" stroke-opacity="${(0.75 * n).toFixed(2)}" stroke-linejoin="round" paint-order="stroke"/><path d="${s.l}" fill="none" style="stroke:${vent}" stroke-width="1.8" stroke-dasharray="${k === "acorazado" ? "3 5" : "none"}" opacity="${(0.55 + 0.45 * n).toFixed(2)}"/>`;
+    const s = SILUETAS[k], n = momento(h).est, ajena = rival && rival.luz, c = rival && !ajena ? mezcla("#6b2238", "#2c0b1a", n) : mezcla("#46304f", "#120e26", n), [luz, brillo, borde, vent] = ajena ? [rival.luz, rival.mot, "#b9b2e0", rival.ven] : rival ? ["#ff7a6b", "#ffd2c4", "#ff9aa6", "#ff6a5e"] : ["var(--nluz,#ffd9a0)", "var(--nmot,#fff1c9)", "#b9b2e0", "var(--nven,#ffdc82)"];
+    const g = s.m.map(([x, y, a]) => `<path d="M${x} ${y - a / 2}L${x - a * 4} ${y}L${x} ${y + a / 2}Z" style="fill:${luz}" opacity="${ajena ? 0.95 : 0.55}"/><ellipse cx="${x}" cy="${y}" rx="${a * 0.7}" ry="${a / 2}" style="fill:${brillo}"/>`).join("") + `<path d="${s.d}" fill="${c}" stroke="${borde}" stroke-width="${ajena ? 2.2 : 1.2}" stroke-opacity="${(0.75 * (ajena ? Math.max(n, rival.osc) : n)).toFixed(2)}" stroke-linejoin="round" paint-order="stroke"/><path d="${s.l}" fill="none" style="stroke:${vent}" stroke-width="1.8" stroke-dasharray="${k === "acorazado" ? "3 5" : "none"}" opacity="${ajena ? 1 : (0.55 + 0.45 * n).toFixed(2)}"/>`;
     return s.e ? `<g transform="scale(${s.e})">${g}</g>` : g;
   }
   let vuelos = [], toca = 0, cuadro = 0, serie = 0; const quieto = matchMedia("(prefers-reduced-motion:reduce)");
@@ -397,21 +397,23 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     if (cola.length && (!u || !u.vuelve === !cola[0].vuelve) && !asalto && idas.length < 2 && (!u || t - u.t0 > 4000 + IDAS[u.k][2] * retraso(u) * 1000)) idas.push({ ...cola.shift(), t0: t });
   }
   /* Viajeros: cada 50 a 100 minutos, una nave o una formación que no es tuya cruza a lo lejos lo alto del cielo, por detrás de las nubes. El tipo, cuántas son
-     y los colores salen al azar, de todo el espectro. Pasan a su hora: si nadie mira el planeta, se pierden */
+     y los colores de sus luces (estela, motores y ventanas) salen al azar, de todo el espectro. Tamaños elegidos por el autor. Pasan a su hora: si nadie mira el planeta, se pierden */
   const demora = () => (50 + Math.random() * 50) * 60000; let viajero = Date.now() + Math.random() * demora(), lejos = [];
   const color = () => { const h = Math.random() * 360, s = 0.55 + 0.45 * Math.random(), l = 0.35 + 0.35 * Math.random(), a = s * Math.min(l, 1 - l); return "#" + [0, 8, 4].map(n => { const k = (n + h / 30) % 12; return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, "0"); }).join(""); };
   function pasaViajero(az = Math.random) {
     const ks = Object.keys(VUELOS), k = ks[Math.floor(az() * ks.length)], n = 1 + Math.floor(az() * 10), sitios = formacion(n, k);
-    lejos.push({ i: ++serie, t0: Date.now(), k, sitios, c: color(), luz: color(), e: { caza: 0.34, explorador: 0.36, carguero: 0.24, acorazado: 0.17 }[k] * (0.85 + 0.3 * az()), v: 50 + 30 * az(), alto: az(), s: az() < 0.5 ? 1 : -1 });
+    lejos.push({ i: ++serie, t0: Date.now(), k, sitios, luz: color(), mot: color(), ven: color(), e: 1 / { caza: 3, explorador: 3, carguero: 4, acorazado: 5 }[k], v: 50 + 30 * az(), alto: az(), s: az() < 0.5 ? 1 : -1 });
   }
   function moverLejos() {
     const g = lejos.length && document.querySelector("[data-lejos]"), m = g && g.ownerSVGElement.getScreenCTM(); if (!m || !m.a) return;
     const t = Date.now(), izq = -m.e / m.a, der = (innerWidth - m.e) / m.a, techo = -hueco(m);
     lejos = lejos.filter(f => {
       const p = (t - f.t0) / 1000 / f.v; let e = g.querySelector(`[data-f="${f.i}"]`); if (p >= 1) { if (e) e.remove(); return false; }
-      if (!e) { g.insertAdjacentHTML("beforeend", `<g data-f="${f.i}" opacity=".9">${f.sitios.map(([x, y]) => `<g transform="translate(${x} ${y})">${silueta(f.k, horaLocal(), f)}</g>`).join("")}</g>`); e = g.lastElementChild; }
+      const y = techo + 34 + f.alto * (66 - techo * 0.45);
+      // osc: en vertical, lo alto del cielo es oscuro incluso de día, y el casco lleva un filo claro
+      if (!e) { f.osc = lim(-y / 260); g.insertAdjacentHTML("beforeend", `<g data-f="${f.i}">${f.sitios.map(([x, y]) => `<g transform="translate(${x} ${y})">${silueta(f.k, horaLocal(), f)}</g>`).join("")}</g>`); e = g.lastElementChild; }
       const largo = (110 - Math.min(...f.sitios.map(q => q[0])) + 110) * f.e, W = der - izq + largo + 110 * f.e, x = f.s > 0 ? izq - 110 * f.e + p * W : der + 110 * f.e - p * W;
-      e.setAttribute("transform", `translate(${x.toFixed(2)} ${(techo + 34 + f.alto * (66 - techo * 0.45)).toFixed(2)}) scale(${(f.s * f.e).toFixed(3)} ${f.e.toFixed(3)})`); return true;
+      e.setAttribute("transform", `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${(f.s * f.e).toFixed(3)} ${f.e.toFixed(3)})`); return true;
     });
   }
   function vigilarViajero(t) {
