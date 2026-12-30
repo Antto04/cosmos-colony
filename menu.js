@@ -66,7 +66,7 @@
       abrir(`<h2>🎨 Personalización</h2><p class="mu">Colores del modo ${g.modo()}. Cada modo guarda los suyos, solo en este dispositivo.</p>
 <h3>Color de la interfaz</h3><p class="mu">Botones principales, pestaña activa y detalles.</p>${fila("ac")}
 <h3>Líneas de los bloques</h3><p class="mu">Una línea en el lado izquierdo de cada bloque. Por defecto, sin línea.</p>${fila("ln")}
-<h3>Luces de las naves</h3><p class="mu">Cabina, ventanas y estela del propulsor. Los cazas rescatados conservan sus luces de origen; los de élite las llevan rojas, y las flotas enemigas, también.</p>${fila("nv")}
+<h3>Luces de las naves</h3><p class="mu">Cabina, ventanas y estela del propulsor. No cambian las de los cazas rescatados (casco amarillento y luces de origen), los de élite (casco rojizo y luces rojas) ni las flotas enemigas.</p>${fila("nv")}
 <svg class="hangar" viewBox="0 0 360 84" role="img" aria-label="Muestra de tus naves con las luces elegidas"><g transform="translate(42 24)">${Escena.silueta("caza", 1)}</g><g transform="translate(42 62)">${Escena.silueta("explorador", 1)}</g><g transform="translate(130 46) scale(.7)">${Escena.silueta("carguero", 1)}</g><g transform="translate(278 52) scale(.66)">${Escena.silueta("acorazado", 1)}</g></svg>
 <h3><label for="tinte">Tinte de bloques y fondo</label></h3><p class="mu">Lleva los fondos hacia el color de la interfaz.</p><input type="range" id="tinte" min="0" max="100" value="${n}"><p class="mu" id="tinten"></p>${pie(btn("temacero", "", "Restaurar colores"))}`);
       const ver = v => { $("#tinten").textContent = v ? v + "%" : "Sin tinte"; }; ver(n);

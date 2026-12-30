@@ -254,11 +254,11 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   // Altura mínima y máxima, segundos que tarda en cruzar el cielo, sea cual sea el ancho visible, y lo que sobresale la silueta por arriba
   const VUELOS = { caza: [40, 262, 22, 14], explorador: [40, 262, 26, 14], carguero: [50, 235, 40, 17], acorazado: [72, 205, 58, 39] };
   // Las luces de tus naves (estela, motor y ventanas) usan variables CSS: las cambia Personalización (menu.js), también en pleno vuelo
-  // rival: true, o { luz, mot, ven } con las luces de una nave ajena, de casco igual que las tuyas; con mia, una de las tuyas con luces propias (BAHIAS)
-  // Cazas de las bahías: los rescatados (1) conservan las luces de origen; los de élite (2), sacados de territorio enemigo, rojas
-  const BAHIAS = [undefined, { mia: 1, luz: "#ffd9a0", mot: "#fff1c9", ven: "#ffdc82" }, { mia: 1, luz: "#ff2d20", mot: "#ff9d90", ven: "#ff4a3a" }];
+  // rival: true, o { luz, mot, ven } con las luces de una nave ajena, de casco igual que las tuyas; con mia, una de las tuyas con ese casco y esas luces (BAHIAS)
+  // Cascos, de día y de noche. Cazas de las bahías: los rescatados (1), amarillentos y con las luces de origen; los de élite (2), sacados de territorio enemigo, con su casco rojizo y luces rojas
+  const CASCO = ["#46304f", "#120e26"], ROJIZO = ["#6b2238", "#2c0b1a"], BAHIAS = [undefined, { mia: ["#8f7636", "#332a12"], luz: "#ffd9a0", mot: "#fff1c9", ven: "#ffdc82" }, { mia: ROJIZO, luz: "#ff2d20", mot: "#ff9d90", ven: "#ff4a3a" }];
   function silueta(k, h, rival) {
-    const s = SILUETAS[k], n = momento(h).est, propia = rival && rival.mia, ajena = rival && rival.luz && !propia, c = rival && !ajena && !propia ? mezcla("#6b2238", "#2c0b1a", n) : mezcla("#46304f", "#120e26", n), [luz, brillo, borde, vent] = ajena ? [rival.luz, rival.mot, "#b9b2e0", rival.ven] : propia ? [rival.luz, rival.mot, "#b9b2e0", rival.ven] : rival ? ["#ff7a6b", "#ffd2c4", "#ff9aa6", "#ff6a5e"] : ["var(--nluz,#ffd9a0)", "var(--nmot,#fff1c9)", "#b9b2e0", "var(--nven,#ffdc82)"];
+    const s = SILUETAS[k], n = momento(h).est, propia = rival && rival.mia, ajena = rival && rival.luz && !propia, c = mezcla(...(propia || (rival && !ajena ? ROJIZO : CASCO)), n), [luz, brillo, borde, vent] = ajena ? [rival.luz, rival.mot, "#b9b2e0", rival.ven] : propia ? [rival.luz, rival.mot, "#b9b2e0", rival.ven] : rival ? ["#ff7a6b", "#ffd2c4", "#ff9aa6", "#ff6a5e"] : ["var(--nluz,#ffd9a0)", "var(--nmot,#fff1c9)", "#b9b2e0", "var(--nven,#ffdc82)"];
     const g = s.m.map(([x, y, a]) => `<path d="M${x} ${y - a / 2}L${x - a * 4} ${y}L${x} ${y + a / 2}Z" style="fill:${luz}" opacity="${ajena ? 0.95 : 0.55}"/><ellipse cx="${x}" cy="${y}" rx="${a * 0.7}" ry="${a / 2}" style="fill:${brillo}"/>`).join("") + `<path d="${s.d}" fill="${c}" stroke="${borde}" stroke-width="${ajena ? 2.2 : 1.2}" stroke-opacity="${(0.75 * (ajena ? Math.max(n, rival.osc) : n)).toFixed(2)}" stroke-linejoin="round" paint-order="stroke"/><path d="${s.l}" fill="none" style="stroke:${vent}" stroke-width="1.8" stroke-dasharray="${k === "acorazado" ? "3 5" : "none"}" opacity="${ajena ? 1 : (0.55 + 0.45 * n).toFixed(2)}"/>`;
     return s.e ? `<g transform="scale(${s.e})">${g}</g>` : g;
   }
@@ -531,5 +531,5 @@ ${on ? `<path d="M-40 480A360 330 0 0 1 680 480" fill="#74e3d0" opacity=".1"/><p
 </svg>`.replace('fill="#74e3d0" opacity=".1"/>', 'fill="#74e3d0" opacity=".1" pointer-events="none"/>') + `<div class="hojas" aria-hidden="true" data-n="${clima().viento && clima().agua ? clima().tipo : ""}" style="opacity:${Math.min(1, clima().agua * 6).toFixed(2)}">${hojarasca(clima(), h)}</div><div class="lluvia${clima().nieve ? " copos" : clima().sol ? " brilla" : ""}" aria-hidden="true" style="${estiloLluvia(clima())}" ${clima().agua ? "" : "hidden"}><i></i><i></i><i></i></div>`;
   }
 
-  window.Escena = { puestos, escuadras, seVen, planeta, fase, girar, eclipse, estacion, estrellaFugaz, clima, lluviaDe, caeRayo, posicion, volar, despegar, trayecto, silueta, asediar, encuentro, ASALTO, trafico, sitioIda, IDAS, formacion, pasaViajero };
+  window.Escena = { BAHIAS, puestos, escuadras, seVen, planeta, fase, girar, eclipse, estacion, estrellaFugaz, clima, lluviaDe, caeRayo, posicion, volar, despegar, trayecto, silueta, asediar, encuentro, ASALTO, trafico, sitioIda, IDAS, formacion, pasaViajero };
 })();
