@@ -91,7 +91,7 @@
   // Mueve los astros sin redibujar la escena. Durante un eclipse retoca además los colores, sin sustituir nada: así no se pierde un toque
   let dibujada = null;
   function igualar(a, b) {
-    if (a.matches("[data-vuelos],[data-idas],[data-asalto]")) return;
+    if (a.matches("[data-fugaz],[data-vuelos],[data-idas],[data-asalto]")) return;
     for (const { name, value } of b.attributes) if (a.getAttribute(name) !== value) a.setAttribute(name, value);
     if (a.children.length === b.children.length) for (let i = 0; i < a.children.length; i++) igualar(a.children[i], b.children[i]);
   }
@@ -106,6 +106,7 @@
     return `<path fill="${ESPACIO}" d="M-600 -3000h1840v2300h-1840z"/><path fill="url(#espacio)" d="M-600 -701h1840v702h-1840z"/><path fill="url(#cielo)" d="M-600 0h1840v400h-1840z"/>
 <g stroke="url(#altas)" stroke-linecap="round">${ALTAS}</g>
 <g fill="#fff1e8" opacity="${(m.est * (0.45 + 0.55 * q)).toFixed(2)}">${ESTRELLAS.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join("")}</g>
+<g data-fugaz></g>
 ${sol}<g data-astro="gigante" ${orbita("gigante", h)}><g transform="rotate(-16)"><circle r="100" fill="#ffe3c4" opacity="${(0.06 * q).toFixed(2)}"/><path d="M-150 0a150 30 0 0 1 300 0" fill="none" stroke="#ffd3ad" stroke-width="12"/><circle r="84" fill="url(#gig)"/><path d="M-82 -18q82 26 164 0M-78 30q78 24 156 0" stroke="#d96a68" stroke-width="9" fill="none" opacity=".55"/><g fill="none" opacity="${q.toFixed(2)}"><path d="M-70 -46q70 22 140 0M-60 58q60 18 120 0" stroke="#fff1e8" stroke-width="5" opacity=".55"/><path d="M-84 6q84 26 168 0" stroke="#c95a62" stroke-width="4" opacity=".5"/><ellipse cx="-34" cy="42" rx="15" ry="7" fill="#c95a62" opacity=".6"/></g><path d="M40 -74a84 84 0 0 1 -30 157q70 -60 30 -157z" fill="#8c3f5b" opacity=".45"/>${contraluz("gigante", 84, 0.62)}<path d="M-150 0a150 30 0 0 0 300 0" fill="none" stroke="#fff1e8" stroke-width="12"/><path d="M-150 0a150 30 0 0 0 300 0" fill="none" stroke="#c98f7f" stroke-width="2" opacity="${q.toFixed(2)}"/></g></g>
 <g data-astro="luna" ${orbita("luna", h)} opacity="${Math.min(1, 0.82 + 0.18 * m.est + ec.luna).toFixed(2)}"><g transform="scale(${LUNA / 20})"><circle r="34" fill="#f4ecff" opacity="${(0.12 * m.est).toFixed(2)}"/><circle r="20" fill="#ece6f2"/><g fill="#b9aecb" opacity=".75"><circle cx="-7" cy="-6" r="4.5"/><circle cx="5" cy="4" r="3.2"/><circle cx="-5" cy="9" r="2.4"/><circle cx="4" cy="-11" r="2"/></g><path d="M9 -17.9a20 20 0 0 1 -9 37.9q19 -14 9 -37.9z" fill="#5d4f7c" opacity=".5"/>${contraluz("luna", 20, 0.9)}</g></g>
 <path fill="${abajo}" opacity="${(0.5 * polvo).toFixed(2)}" d="M-600 0h1840v400h-1840z"/>
@@ -258,10 +259,30 @@ ${sol}<g data-astro="gigante" ${orbita("gigante", h)}><g transform="rotate(-16)"
   function volar(libres) {
     const t = Date.now(); if (!toca) toca = t + 10000;
     if (quieto.matches || !document.querySelector("[data-vuelos]")) return;
+    vigilarFugaz(t);
     vuelos = vuelos.filter(f => t - f.t0 < 180000);
     darPaso(t);
     if (!vuelos.length && !asalto && !idas.length && t >= toca) { vuelos = despegar(libres()); vuelos.forEach(f => { f.t0 = t + f.en * 1000; }); toca = t + 60000 + Math.random() * 60000; }
     if ((vuelos.length || idas.length || asalto) && !cuadro) cuadro = requestAnimationFrame(mover);
+  }
+
+  /* Estrellas fugaces: una cada 10 o 20 minutos con el cielo oscuro, de noche o en un eclipse, por detrás de los astros y las montañas.
+     Si le toca de día o sin nadie mirando el planeta, espera, y aparece unos segundos después de que se pueda ver */
+  let fugaz = Date.now() + Math.random() * 600000, lista = 0;
+  const oscuro = h => momento(h).est > 0.8;
+  function estrellaFugaz() {
+    const g = document.querySelector("[data-fugaz]"), m = g && g.ownerSVGElement.getScreenCTM(); if (!m || !m.a) return;
+    const x0 = -m.e / m.a, W = innerWidth / m.a, H = hueco(m), s = Math.random() < 0.5 ? 1 : -1, a = 18 + Math.random() * 22, largo = 90 + Math.random() * 70, via = 230 + Math.random() * 130;
+    const x = x0 + W * (s > 0 ? 0.05 + Math.random() * 0.5 : 0.95 - Math.random() * 0.5), y = 12 - H * 0.8 * Math.random() + Math.random() * 60, id = "cola" + Date.now();
+    g.innerHTML = `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s} 1) rotate(${a.toFixed(1)})"><g opacity="0"><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${-largo}" x2="0"><stop stop-color="#cfe4ff" stop-opacity="0"/><stop offset="1" stop-color="#ffffff"/></linearGradient><path d="M${-largo} 0L0 -1.7A1.7 1.7 0 0 1 0 1.7Z" fill="url(#${id})"/><circle r="5" fill="#dcecff" opacity=".35"/><circle r="2.3" fill="#ffffff"/></g></g>`;
+    const e = g.firstChild.firstChild;
+    e.animate([{ transform: "translate(0,0)", opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 1, offset: 0.6 }, { transform: `translate(${via}px,0)`, opacity: 0 }], { duration: 1100 + Math.random() * 500, easing: "ease-out" }).onfinish = () => { g.innerHTML = ""; };
+  }
+  function vigilarFugaz(t, h = horaLocal()) {
+    if (t < fugaz || document.hidden || document.querySelector("dialog[open]") || !oscuro(h)) { lista = 0; return; }
+    if (!lista) lista = t + 2000 + Math.random() * 6000;
+    if (t < lista) return;
+    lista = 0; fugaz = t + (10 + Math.random() * 10) * 60000; estrellaFugaz();
   }
 
   const horaLocal = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600 + d.getMilliseconds() / 3.6e6; };
@@ -288,5 +309,5 @@ ${on ? `<path d="M-40 480A360 330 0 0 1 680 480" fill="#74e3d0" opacity=".1"/><p
 </svg>`.replace('fill="#74e3d0" opacity=".1"/>', 'fill="#74e3d0" opacity=".1" pointer-events="none"/>');
   }
 
-  window.Escena = { planeta, fase, girar, eclipse, posicion, volar, despegar, trayecto, silueta, asediar, encuentro, ASALTO, trafico, sitioIda, IDAS };
+  window.Escena = { planeta, fase, girar, eclipse, estrellaFugaz, posicion, volar, despegar, trayecto, silueta, asediar, encuentro, ASALTO, trafico, sitioIda, IDAS };
 })();
