@@ -701,8 +701,8 @@
   }
   // Tu flota es superior si gana con menos del 10% de averías. Entonces el escudo se abre para que la combata
   const superior = (S, def, w) => riesgoDe(batalla(def, S[w].a.en.map(rivalUnidad)), def.length, S[w].a.en.length) <= 1;
-  // Frenar una flota cuesta 1.000 de plasma por nivel, además del gasto por hora. Si al llegar no hay bastante, el escudo no la frena y combaten las naves
-  const FRENAR = 1000, costeFrenar = a => FRENAR * a.sn;
+  // Frenar una flota cuesta 500 de plasma por nivel, además del gasto por hora. Si al llegar no hay bastante, el escudo no la frena y combaten las naves
+  const FRENAR = 500, costeFrenar = a => FRENAR * a.sn;
   const puedeFrenar = (S, w = "ola") => escudoActivo(S) && S.plasma - gastoEscudo(S) * Math.max(0, S[w].a.t1 - S.t) / 60 >= costeFrenar(S[w].a) - 1e-6;
   // Quiénes combatirían: las naves libres y las de las misiones automáticas que acudan
   const previstos = (S, w) => defensores(S, !S[w].a.ll && S.t < S[w].a.t1 - IDA, w);

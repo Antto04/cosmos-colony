@@ -32,16 +32,16 @@ ok(S.dfs.length === 30 && S.dfs.every(x => x.on && x.N >= 5) && S.dn === 30);
     const a = R.oleada(S), e = S.esc, d = S.ale; R.avanzar(S, a.t1 - 5.001 - S.t); const prev = R.salida(S), e1 = S.esc; ok(!S.mis.some(x => x.def)); R.avanzar(S, 0.002); const ll = S.mis.some(x => x.def); if (ll) llama++; ok.equal(ll, !!(au && prev)); const f0 = S.esc; R.avanzar(S, a.t1 + 5 - S.t + 1e-9); const x = S.dfs[0]; ok(R.escudoActivo(S)); ok(!S.mis.some(y => y.def));
     if (x.on) { frena++; ok(S.ola.fr === 1); } else { sale++; ok(x.ab && x.win && x.av < 0.1 * x.n && x.k === x.N); ok.equal(x.gan, 4 * R.escombrosDe("combate", a.sn, a.en.reduce((z, y) => z + y[3], 0)));  ok(S.ale === d); }
   } ok(sale > 100 && frena > 20 && llama > 50, [sale, frena, llama].join()); }
-// Los 15 niveles son igual de probables. Frenar cuesta 1.000 de plasma por nivel; si no alcanza, defienden las naves y el plasma no se gasta
+// Los 15 niveles son igual de probables. Frenar cuesta 500 de plasma por nivel; si no alcanza, defienden las naves y el plasma no se gasta
 { const c = {}; for (const w of ["ola", "ola2"]) for (let j = 0; j < 6000; j++) { const X = { ...R.nuevo(), ola: {}, ola2: {} }; const n = R.oleada(X, w).sn; c[n] = (c[n] || 0) + 1; } ok(Object.keys(c).length === 15 && Object.values(c).every(n => n > 660 && n < 940), JSON.stringify(c)); }
 for (let sn = 1; sn <= 15; sn++) for (const w of ["ola", "ola2"]) for (const sobra of [1, 0, -1]) for (const naves of [0, 12]) {
   S = R.nuevo(); S.naves = con(naves, w === "ola" ? "caza" : "acorazado", 1, 1).map(h => w === "ola" ? { ...h, p: R.PIEZAS.map(() => [1, 1]) } : h); S.ola.n = 1e9; S.ola2 = {}; S.esc = 1000; const a = R.oleada(S, w); a.sn = sn; a.en = Array.from({ length: 60 }, () => [1e6, 1e6, 0, sn]);
-  const g = R.gastoEscudo(S) * (a.t1 - S.t) / 60; S.plasma = 1000 * sn + g + sobra; ok.equal(R.puedeFrenar(S, w), sobra >= 0); R.avanzar(S, a.t1 - S.t + 1e-9); const x = S.dfs[0];
-  if (sobra >= 0) { ok(x.on && x.pl === 1000 * sn && S.esc === 1000 && Math.abs(S.plasma - sobra) < 0.01, [sn, w, sobra, S.plasma].join()); ok.equal(R.escudoActivo(S), S.plasma > 0); }
-  else { if (naves) { ok(R.enBatalla(S, w) && a.sin); R.avanzar(S, 5); } const y = S.dfs[0]; ok(!y.on && y.sin === 1000 * sn && !y.win && y.esc === 100 && S.plasma > 1000 * sn - 100 && R.escudoActivo(S)); }
+  const g = R.gastoEscudo(S) * (a.t1 - S.t) / 60; S.plasma = 500 * sn + g + sobra; ok.equal(R.puedeFrenar(S, w), sobra >= 0); R.avanzar(S, a.t1 - S.t + 1e-9); const x = S.dfs[0];
+  if (sobra >= 0) { ok(x.on && x.pl === 500 * sn && S.esc === 1000 && Math.abs(S.plasma - sobra) < 0.01, [sn, w, sobra, S.plasma].join()); ok.equal(R.escudoActivo(S), S.plasma > 0); }
+  else { if (naves) { ok(R.enBatalla(S, w) && a.sin); R.avanzar(S, 5); } const y = S.dfs[0]; ok(!y.on && y.sin === 500 * sn && !y.win && y.esc === 100 && S.plasma > 500 * sn - 100 && R.escudoActivo(S)); }
 }
 // Encenderlo justo antes de que lleguen también vale
-{ S = R.nuevo(); S.naves = []; S.escudoOn = false; S.ola.n = 1e9; const a = R.oleada(S), p = S.plasma; R.avanzar(S, a.t1 - S.t - 0.5); ok(R.escudo(S, true)); R.avanzar(S, 0.6); ok(S.dfs[0].on && Math.abs(p - S.plasma - 1000 * a.sn) < 5); }
+{ S = R.nuevo(); S.naves = []; S.escudoOn = false; S.ola.n = 1e9; const a = R.oleada(S), p = S.plasma; R.avanzar(S, a.t1 - S.t - 0.5); ok(R.escudo(S, true)); R.avanzar(S, 0.6); ok(S.dfs[0].on && Math.abs(p - S.plasma - 500 * a.sn) < 5); }
 // Sin escudo: ganar da escombros; perder cuesta el 10%. Encenderlo a tiempo la frena
 { let g = 0, p = 0; const niv = {};
   for (let j = 0; j < 400; j++) {
