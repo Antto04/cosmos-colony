@@ -215,10 +215,11 @@ ${sol}<g data-astro="gigante" ${orbita("gigante", h)}><g transform="rotate(-16)"
       });
     });
   }
-  // Empieza la siguiente escena pendiente: dos a la vez como mucho, separadas 4 segundos, y ninguna mientras llega una flota enemiga
+  // Empieza la siguiente escena pendiente: dos a la vez como mucho, separadas 4 segundos, y ninguna mientras llega una flota enemiga.
+  // Por orden de llegada y sin mezclar sentidos: hasta que no desaparecen las naves que aterrizan no despega nadie, y al revés. Al mirar el planeta, las que esperan turno aguantan más
   function darPaso(t) {
-    cola = cola.filter(f => t < f.hasta); const u = idas[idas.length - 1];
-    if (cola.length && !asalto && idas.length < 2 && (!u || t - u.t0 > 4000)) idas.push({ ...cola.shift(), t0: t });
+    cola = cola.filter(f => t < f.hasta); cola.forEach(f => { if (!f.vista) { f.vista = 1; f.hasta += 120000; } }); const u = idas[idas.length - 1];
+    if (cola.length && (!u || !u.vuelve === !cola[0].vuelve) && !asalto && idas.length < 2 && (!u || t - u.t0 > 4000)) idas.push({ ...cola.shift(), t0: t });
   }
   function mover() { cuadro = 0; if (!document.querySelector("[data-vuelos]")) return; moverVuelos(); moverIdas(); moverAsalto(); if (vuelos.length || idas.length || asalto) cuadro = requestAnimationFrame(mover); }
   // Se llama cada segundo. Un despegue cada 1 o 2 minutos; el primero, a los 10 segundos de entrar
