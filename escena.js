@@ -108,19 +108,28 @@
      Cada momento: hora, cielo con polvo, a medias y limpio (arriba y abajo), color de la luz, su fuerza y estrellas visibles */
   const NOCHE = [["#1d1230", "#4d2745"], ["#141232", "#3a3160"], ["#0a1030", "#2a3f78"], "#10163c", 0.58, 1], DIA = [["#a05a58", "#f2b78f"], ["#7d86c4", "#ffe0c6"], ["#3a93da", "#d3f0fb"], "#ffffff", 0, 0];
   const MOMENTOS = [[0, ...NOCHE], [5.2, ...NOCHE], [6.8, ["#6a3a62", "#f0a083"], ["#5f5796", "#ffbf9f"], ["#4c74b8", "#ffd3b0"], "#ff9a78", 0.14, 0.25], [8.8, ...DIA], [17.6, ...DIA], [19.6, ["#713558", "#ffb48a"], ["#59438a", "#ffae88"], ["#3d4f9e", "#ffac7c"], "#e0705a", 0.18, 0.3], [21.4, ...NOCHE], [24, ...NOCHE]];
-  /* Eclipses: qué parte del sol tapan el planeta, su anillo y la luna, medida en unos 600 puntos de su disco. La oscuridad crece poco a poco
+  /* Eclipses: qué parte del sol tapan los tres planetas y sus anillos, medida en unos 600 puntos de su disco. La oscuridad crece poco a poco
      mientras queda sol y solo es completa (como de noche) al cubrirse del todo */
+  // Planetas anillados: r, radio; giro del anillo en grados; colores: halo, anillo (detrás y delante), filo del anillo, bandas (dos), sombra y degradado del cuerpo
+  const PLANETAS = {
+    gigante: { r: 84, giro: -16, c: ["#ffe3c4", "#ffd3ad", "#fff1e8", "#c98f7f", "#d96a68", "#c95a62", "#8c3f5b", "#ffe3c4", "#e8776d"] },
+    morado: { r: 52, giro: 24, c: ["#e6d8ff", "#c9b2ea", "#f1e8ff", "#9a80c4", "#a585d2", "#8f6cc0", "#5b4590", "#e9dcfb", "#b194dc"] },
+    verde: { r: 28, giro: -30, c: ["#d9f5d6", "#b5dba6", "#ecf9e2", "#7fae83", "#69b083", "#4f9672", "#2f6659", "#d5f2c0", "#7cc290"] }
+  };
   const SOL = 19, LUNA = 23, PUNTOS = (() => { const l = []; for (let x = -SOL; x <= SOL; x += 1.35) for (let y = -SOL; y <= SOL; y += 1.35) if (x * x + y * y <= SOL * SOL) l.push([x, y]); return l; })();
   let ultimo = { h: -1 };
   function eclipse(h, dia = diaLocal()) {
     if (ultimo.h === h && ultimo.dia === dia) return ultimo;
-    const r = { h, dia, d: 0, total: 0, gigante: 0, luna: 0 }, s = posicion("sol", h), g = posicion("gigante", h, dia), l = posicion("luna", h, dia);
+    const r = { h, dia, d: 0, total: 0, gigante: 0, morado: 0, verde: 0 }, s = posicion("sol", h);
     ultimo = r; if (!s.on) return r;
-    const c = Math.cos(16 * Math.PI / 180), n = Math.sin(16 * Math.PI / 180); let tapa = 0;
+    const ps = Object.entries(PLANETAS).map(([k, o]) => ({ k, r: o.r, e: o.r / 84, c: Math.cos(o.giro * Math.PI / 180), n: Math.sin(o.giro * Math.PI / 180), ...posicion(k, h, dia) })).filter(p => p.on && Math.hypot(p.x - s.x, p.y - s.y) < p.r * 1.9 + SOL); let tapa = 0;
+    if (!ps.length) return r;
     PUNTOS.forEach(([a, b]) => {
-      const x = s.x + a - g.x, y = s.y + b - g.y, u = x * c - y * n, v = x * n + y * c, e = g.on && Math.hypot(x, y) < 84, k = l.on && Math.hypot(s.x + a - l.x, s.y + b - l.y) < LUNA;
-      const anillo = g.on && Math.hypot(u / 156, v / 36) < 1 && Math.hypot(u / 144, v / 24) > 1;
-      if (e) r.gigante++; if (k) r.luna++; if (e || k || anillo) tapa++;
+      let si = false; ps.forEach(p => {
+        const x = s.x + a - p.x, y = s.y + b - p.y, u = (x * p.c + y * p.n) / p.e, v = (y * p.c - x * p.n) / p.e;
+        if (Math.hypot(x, y) < p.r) { r[p.k]++; si = true; } else if (Math.hypot(u / 156, v / 36) < 1 && Math.hypot(u / 144, v / 24) > 1) si = true;
+      });
+      if (si) tapa++;
     });
     const N = PUNTOS.length, q = tapa / N, f = Math.max(0, (q - 0.85) / 0.15); r.gigante /= N; r.luna /= N;
     r.total = f * f * (3 - 2 * f); r.d = 0.55 * Math.pow(q, 1.5) + 0.45 * r.total; return r;
@@ -171,11 +180,40 @@
     const m = momento(h), memo = {};
     return svg.replace(/#[0-9a-f]{6}/g, c => memo[c] = memo[c] || (ventanas && c === "#5b2740" ? mezcla(c, "#ffdc82", Math.min(1, m.ven * 1.2)) : c === "#74e3d0" ? c : mezcla(c, m.luz, m.f)));
   }
-  const ESTRELLAS = (() => { let z = 11; const az = () => (z = (z * 16807) % 2147483647) / 2147483647; return Array.from({ length: 170 }, () => [Math.round(-600 + az() * 1840), Math.round(4 + az() * 290), (0.8 + az() * az() * 2.4).toFixed(1)]); })();
+  /* Estrellas de colores. El cielo gira despacio hacia la derecha, como el sol: 10 unidades por minuto (el ancho de un iPhone en vertical, en poco más de media hora). Las que salen por un lado no vuelven:
+     por el otro entran siempre nuevas. Se crean por trozos de 1.840 unidades a partir de la fecha, así que al volver a entrar siguen en su sitio.
+     Cada una brilla con su color cada 5 a 10 minutos (cada: su periodo; fase: cuándo le toca). baja: las del paisaje; el resto, en el cielo de más arriba (modo observador en vertical) */
+  const COLORES = ["#ffffff", "#fff1e8", "#ffe27a", "#ffb35c", "#86bcff", "#84e8a8", "#ff8278", "#ff9ed2", "#c39bff"], TROZO = 1840, DERIVA = 1 / 6, TANDA = 60;
+  const trozo = n => {
+    let z = (n * 2654435761 + 25) | 0; const az = () => { z = (z + 0x6d2b79f5) | 0; let t = Math.imul(z ^ (z >>> 15), 1 | z); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const una = (baja, y, r) => ({ baja, x: n * TROZO + az() * TROZO, y, r, c: az() < 0.3 ? az() < 0.5 ? 0 : 1 : 2 + Math.floor(az() * 7), cada: 300 + 300 * az(), fase: 600 * az() });
+    return [...Array.from({ length: 170 }, () => una(true, 4 + az() * 290, 0.8 + az() * az() * 2.4)), ...[[0.8, 110], [1.2, 70], [1.8, 24]].flatMap(([r, k]) => Array.from({ length: k }, () => una(false, -1200 + az() * 1200, r)))];
+  };
+  const recorrido = () => Date.now() / 1000 * DERIVA; let campo = { base: null, l: [] };
+  // Las que se ven ahora, y las que entrarán en los próximos 6 minutos
+  function estrellas() {
+    const base = Math.floor(recorrido() / TANDA) * TANDA; if (campo.base === base) return campo; const a = -600 - TANDA - base, b = 1240 - base, l = [];
+    for (let n = Math.floor(a / TROZO); n <= Math.floor(b / TROZO); n++) trozo(n).forEach(s => { if (s.x >= a && s.x <= b) l.push({ ...s, x: s.x + base }); });
+    const altas = l.filter(s => !s.baja); return campo = { base, l,
+      baja: l.filter(s => s.baja).map(s => `<circle cx="${s.x.toFixed(1)}" cy="${s.y.toFixed(1)}" r="${s.r.toFixed(1)}" fill="${COLORES[s.c]}"/>`).join(""),
+      alta: COLORES.map((_, c) => [0.8, 1.2, 1.8].map(r => { const d = altas.filter(s => s.c === c && s.r === r).map(s => `M${s.x.toFixed(1)} ${s.y.toFixed(1)}h0`).join(""); return d && `<path stroke="url(#altas${c})" stroke-width="${2 * r}" d="${d}"/>`; }).join("")).join("") };
+  }
+  const deriva = () => `translate(${(recorrido() - estrellas().base).toFixed(2)} 0)`;
+  // Una estrella que brilla: halo, destello de cuatro puntas y centro, del mismo color. La anima estilo.css (@keyframes destello)
+  let ultimoBrillo = 0;
+  function brillar(h) {
+    const t = Date.now() / 1000, antes = ultimoBrillo; ultimoBrillo = t; const g = document.querySelector("[data-brillos]"), m = g && !quieto.matches && !document.hidden && t - antes < 3 && g.ownerSVGElement.getScreenCTM(); if (!m || !m.a) return;
+    const ve = momento(h).ast, H = hueco(m), izq = -m.e / m.a, der = (innerWidth - m.e) / m.a, dx = t * DERIVA - estrellas().base;
+    campo.l.forEach(s => {
+      const x = s.x + dx, luz = s.baja ? ve : Math.max(ve, lim((-s.y - 150) / 300)); if (Math.floor((t + s.fase) / s.cada) === Math.floor((antes + s.fase) / s.cada) || x < izq || x > der || s.y < -H || luz < 0.25) return;
+      const R = 1.6 + s.r, c = COLORES[s.c], e = document.createElementNS("http://www.w3.org/2000/svg", "g"), L = R * 4.6, n = R * 0.55; e.setAttribute("transform", `translate(${x.toFixed(1)} ${s.y.toFixed(1)})`);
+      e.innerHTML = `<g class="destello" style="--luz:${luz.toFixed(2)}" fill="${c}"><circle r="${(R * 3).toFixed(1)}" opacity=".22"/><circle r="${(R * 1.8).toFixed(1)}" opacity=".35"/><path d="M0 ${-L}L${n} ${-n}L${L} 0L${n} ${n}L0 ${L}L${-n} ${n}L${-L} 0L${-n} ${-n}Z"/><circle r="${(R * 0.8).toFixed(1)}" fill="${mezcla(c, "#ffffff", 0.6)}"/></g>`;
+      g.appendChild(e); setTimeout(() => e.remove(), 3200);
+    });
+  }
   /* Cielo por encima del dibujo: solo se ve en el modo observador en vertical. Se oscurece con la altura hasta el color del espacio (el mismo
      que el fondo de .mirar en estilo.css), y las estrellas se encienden al subir, también de día */
   const ESPACIO = "#060512";
-  const ALTAS = [1.6, 2.4, 3.6].map((g, k) => { let z = 77 + k; const az = () => (z = (z * 16807) % 2147483647) / 2147483647; az(); return `<path stroke-width="${g}" d="${Array.from({ length: [110, 70, 24][k] }, () => `M${Math.round(-600 + az() * 1840)} ${Math.round(-1200 + az() * 1200)}h0`).join("")}"/>`; }).join("");
   /* Nubes arrastradas por el viento, cada una a su ritmo: [x, y, escala, unidades por segundo]. Recorren 2.100 unidades y vuelven a entrar.
      Las mueve estilo.css (@keyframes viento) a saltos imperceptibles, 10 por segundo, para gastar poco. El retraso sale del reloj: al redibujar siguen donde iban */
   const VIENTO = 2100, NUBES = [[110, 96, 0.9, 4.6], [236, 218, 0.6, 2.7], [-260, 130, 1.2, 6.1], [900, 110, 1.3, 5.2], [1120, 210, 0.8, 3.3], [-480, 220, 0.8, 3.9], [470, -90, 1, 4.2], [130, -210, 1.3, 6.6], [540, -300, 0.7, 2.9], [-330, -150, 0.8, 3.5], [1010, -250, 1.1, 5.6]];
@@ -188,12 +226,13 @@
   const nubarrones = (h, w) => w.cubre ? tinte(NUBARRONES.map((n, i) => `<g opacity="${(Math.max(0, Math.min(1, w.cubre * (w.sol ? 1.25 : 2) - (i * 11 % NUBARRONES.length) / NUBARRONES.length)) * (0.5 + 0.45 * w.f)).toFixed(3)}">${nube(n, w.sol ? mezcla("#ffffff", "#c3cede", (i % 4) / 4) : mezcla(mezcla("#c9ced8", w.nieve ? "#959daa" : "#5d6473", w.f), w.nieve ? "#7d8593" : "#3f4552", (i % 4) / 6), NEGRA)}</g>`).join(""), h) : "";
   const nube = ([x, y, e, v], color = "#ffffff", forma = BLANCA) => { const T = VIENTO / v; return `<g transform="translate(0 ${y})"><g data-nube transform="translate(${x} 0)" style="animation:viento ${T.toFixed(1)}s steps(${Math.round(T * 10)}) -${((Date.now() / 1000 + (x + 730) / v) % +T.toFixed(1)).toFixed(2)}s infinite"><path transform="scale(${e})" d="${forma}" fill="${color}"/></g></g>`; };
   /* Órbitas: elipses que se recorren con la fecha y la hora del dispositivo. La mitad del ciclo pasa sobre el horizonte y la otra media, tras las montañas.
-     ciclo en horas; centro, radios y sentido (1: de izquierda a derecha). Los dos salieron a las 00:00 de ORIGEN y siguen sin parar de un día al siguiente.
-     264 y 198 minutos no encajan en 24 horas: los eclipses cambian de hora cada día y el patrón se repite cada 11 */
-  const ORIGEN = Date.UTC(2026, 11, 30), ORBITAS = { gigante: { ciclo: 264 / 60, x: 320, y: 372, rx: 330, ry: 252, s: 1 }, luna: { ciclo: 198 / 60, x: 320, y: 322, rx: 370, ry: 245, s: -1 } };
+     ciclo en horas; centro, radios y sentido (1: de izquierda a derecha). Los tres planetas salieron a las 00:00 de ORIGEN y siguen sin parar de un día al siguiente.
+     264, 228 y 198 minutos no encajan en 24 horas: los eclipses cambian de hora cada día y el patrón tarda 209 en repetirse.
+     La luna es el sol de la noche: sale cuando él se pone (20:00), hace el mismo camino y se pone cuando vuelve a salir (6:00) */
+  const ORIGEN = Date.UTC(2026, 11, 30), ORBITAS = { gigante: { ciclo: 264 / 60, x: 320, y: 372, rx: 330, ry: 252, s: 1 }, morado: { ciclo: 228 / 60, x: 320, y: 352, rx: 370, ry: 252, s: -1 }, verde: { ciclo: 198 / 60, x: 320, y: 324, rx: 370, ry: 245, s: -1 } };
   const diaLocal = () => { const d = new Date(); return Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - ORIGEN) / 864e5); };
   function posicion(k, h, dia = diaLocal()) {
-    if (k === "sol") { const d = (h - 6) / 14; return { x: -20 + d * 680, y: 330 - Math.sin(d * Math.PI) * 270, on: d > 0 && d < 1 }; }
+    if (k === "sol" || k === "luna") { const d = k === "sol" ? (h - 6) / 14 : (h + 4) % 24 / 10; return { x: -20 + d * 680, y: 330 - Math.sin(d * Math.PI) * 270, on: d > 0 && d < 1 }; }
     const o = ORBITAS[k], p = ((dia * 24 + h) / o.ciclo % 1 + 1) % 1, a = p * 2 * Math.PI;
     return { x: o.x - o.s * o.rx * Math.cos(a), y: o.y - o.ry * Math.sin(a), on: p < 0.5 };
   }
@@ -212,7 +251,7 @@
   // Mueve los astros sin redibujar la escena. Durante un eclipse retoca además los colores, sin sustituir nada: así no se pierde un toque
   let dibujada = null;
   function igualar(a, b) {
-    if (a.matches("[data-rayo],[data-fugaz],[data-vuelos],[data-idas],[data-asalto],[data-lejos]")) return;
+    if (a.matches("[data-rayo],[data-fugaz],[data-vuelos],[data-idas],[data-asalto],[data-lejos],[data-brillos]")) return;
     for (const { name, value } of b.attributes) if (a.getAttribute(name) !== value && !(name === "style" && a.matches("[data-nube]"))) a.setAttribute(name, value);
     if (a.children.length === b.children.length) for (let i = 0; i < a.children.length; i++) igualar(a.children[i], b.children[i]); else a.innerHTML = b.innerHTML;   // los nubarrones aparecen y desaparecen
   }
@@ -224,16 +263,21 @@
       const o = document.querySelector("[data-ondas]"); if (o) o.setAttribute("display", w.agua && !w.nieve ? "inline" : "none"); }
     if (svg && e.d !== dibujada.d && (Math.abs(e.d - dibujada.d) > 0.004 || !e.d || e.d === 1) || svg && w.cubre !== dibujada.w && (Math.abs(w.cubre - dibujada.w) > 0.008 || !w.cubre || w.cubre === 1)) { const t = document.createElement("template"); t.innerHTML = planeta(dibujada.S, dibujada.on, h); igualar(svg, t.content.firstElementChild); }
     document.querySelectorAll("[data-astro]").forEach(e => { const p = posicion(e.dataset.astro, h); e.setAttribute("transform", `translate(${p.x.toFixed(2)} ${p.y.toFixed(2)})`); e.setAttribute("visibility", p.on ? "visible" : "hidden"); });
+    const base = campo.base, c = estrellas(); document.querySelectorAll("[data-estrellas]").forEach(e => { if (base !== c.base) e.innerHTML = c[e.dataset.estrellas]; e.setAttribute("transform", deriva()); }); brillar(h);
+  }
+  // Planeta con anillo: la mitad de atrás, el cuerpo con sus bandas y la mitad de delante. Se dibuja a radio 84 y se escala. q: lo limpio que está el cielo
+  function anillado(k, h, q, contraluz) {
+    const { r, giro, c: [halo, aro, frente, filo, banda, fina, sombra] } = PLANETAS[k];
+    return `<g data-astro="${k}" ${orbita(k, h)}><g transform="rotate(${giro}) scale(${(r / 84).toFixed(4)})"><circle r="100" fill="${halo}" opacity="${(0.06 * q).toFixed(2)}"/><path d="M-150 0a150 30 0 0 1 300 0" fill="none" stroke="${aro}" stroke-width="12"/><circle r="84" fill="url(#cuerpo-${k})"/><path d="M-82 -18q82 26 164 0M-78 30q78 24 156 0" stroke="${banda}" stroke-width="9" fill="none" opacity=".55"/><g fill="none" opacity="${q.toFixed(2)}"><path d="M-70 -46q70 22 140 0M-60 58q60 18 120 0" stroke="${frente}" stroke-width="5" opacity=".55"/><path d="M-84 6q84 26 168 0" stroke="${fina}" stroke-width="4" opacity=".5"/><ellipse cx="-34" cy="42" rx="15" ry="7" fill="${fina}" opacity=".6"/></g><path d="M40 -74a84 84 0 0 1 -30 157q70 -60 30 -157z" fill="${sombra}" opacity=".45"/>${contraluz(k, 84, 0.62)}<path d="M-150 0a150 30 0 0 0 300 0" fill="none" stroke="${frente}" stroke-width="12"/><path d="M-150 0a150 30 0 0 0 300 0" fill="none" stroke="${filo}" stroke-width="2" opacity="${q.toFixed(2)}"/></g></g>`;
   }
   function cielo(L, h, cima) {
     const q = L / 15, m = momento(h), [, abajo] = aire(L, h), polvo = 1 - q, ec = eclipse(h), w = clima(), claro = 1 - m.est;
-    const sol = `<g data-astro="sol" ${orbita("sol", h)}><circle r="60" fill="#fff1c9" opacity=".16"/><circle r="38" fill="#fff1c9" opacity=".28"/><circle r="33" fill="#ffffff" opacity="${(0.55 * ec.total).toFixed(2)}"/><circle r="${SOL}" fill="#fff6dc"/></g>`, contraluz = (k, r, f) => `<circle r="${r}" fill="#0b0a1c" opacity="${(f * ec[k] * ec.d).toFixed(3)}"/>`;   // el astro que tapa el sol se ve a contraluz
+    const sol = `<g data-astro="sol" ${orbita("sol", h)}><circle r="60" fill="#fff1c9" opacity=".16"/><circle r="38" fill="#fff1c9" opacity=".28"/><circle r="33" fill="#ffffff" opacity="${(0.55 * ec.total).toFixed(2)}"/><circle r="${SOL}" fill="#fff6dc"/></g>`, luna = `<g data-astro="luna" ${orbita("luna", h)}><circle r="60" fill="#dfe6ff" opacity="${(0.09 * m.est).toFixed(3)}"/><circle r="38" fill="#dfe6ff" opacity="${(0.17 * m.est).toFixed(3)}"/><g transform="scale(${LUNA / 20})"><circle r="20" fill="#f1edf8"/><g fill="#b9aecb" opacity=".6"><circle cx="-7" cy="-6" r="4.5"/><circle cx="5" cy="4" r="3.2"/><circle cx="-5" cy="9" r="2.4"/><circle cx="4" cy="-11" r="2"/></g><path d="M9 -17.9a20 20 0 0 1 -9 37.9q19 -14 9 -37.9z" fill="#5d4f7c" opacity=".3"/></g></g>`, contraluz = (k, r, f) => `<circle r="${r}" fill="#0b0a1c" opacity="${(f * ec[k] * ec.d).toFixed(3)}"/>`;   // el astro que tapa el sol se ve a contraluz
     return `<path fill="${cima}" d="M-600 -3000h1840v2300h-1840z"/><path fill="url(#espacio)" d="M-600 -701h1840v702h-1840z"/><path fill="url(#cielo)" d="M-600 0h1840v400h-1840z"/>
-<g stroke="url(#altas)" stroke-linecap="round">${ALTAS}</g>
-<g fill="#fff1e8" opacity="${(m.ast * (0.45 + 0.55 * q)).toFixed(2)}">${ESTRELLAS.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join("")}</g>
+<g stroke-linecap="round" data-estrellas="alta" transform="${deriva()}">${estrellas().alta}</g>
+<g opacity="${(m.ast * (0.45 + 0.55 * q)).toFixed(2)}"><g data-estrellas="baja" transform="${deriva()}">${estrellas().baja}</g></g><g data-brillos pointer-events="none"></g>
 <g data-fugaz></g>
-${sol}<g data-astro="gigante" ${orbita("gigante", h)}><g transform="rotate(-16)"><circle r="100" fill="#ffe3c4" opacity="${(0.06 * q).toFixed(2)}"/><path d="M-150 0a150 30 0 0 1 300 0" fill="none" stroke="#ffd3ad" stroke-width="12"/><circle r="84" fill="url(#gig)"/><path d="M-82 -18q82 26 164 0M-78 30q78 24 156 0" stroke="#d96a68" stroke-width="9" fill="none" opacity=".55"/><g fill="none" opacity="${q.toFixed(2)}"><path d="M-70 -46q70 22 140 0M-60 58q60 18 120 0" stroke="#fff1e8" stroke-width="5" opacity=".55"/><path d="M-84 6q84 26 168 0" stroke="#c95a62" stroke-width="4" opacity=".5"/><ellipse cx="-34" cy="42" rx="15" ry="7" fill="#c95a62" opacity=".6"/></g><path d="M40 -74a84 84 0 0 1 -30 157q70 -60 30 -157z" fill="#8c3f5b" opacity=".45"/>${contraluz("gigante", 84, 0.62)}<path d="M-150 0a150 30 0 0 0 300 0" fill="none" stroke="#fff1e8" stroke-width="12"/><path d="M-150 0a150 30 0 0 0 300 0" fill="none" stroke="#c98f7f" stroke-width="2" opacity="${q.toFixed(2)}"/></g></g>
-<g data-astro="luna" ${orbita("luna", h)} opacity="${Math.min(1, 0.82 + 0.18 * m.est + ec.luna).toFixed(2)}"><g transform="scale(${LUNA / 20})"><circle r="34" fill="#f4ecff" opacity="${(0.12 * m.est).toFixed(2)}"/><circle r="20" fill="#ece6f2"/><g fill="#b9aecb" opacity=".75"><circle cx="-7" cy="-6" r="4.5"/><circle cx="5" cy="4" r="3.2"/><circle cx="-5" cy="9" r="2.4"/><circle cx="4" cy="-11" r="2"/></g><path d="M9 -17.9a20 20 0 0 1 -9 37.9q19 -14 9 -37.9z" fill="#5d4f7c" opacity=".5"/>${contraluz("luna", 20, 0.9)}</g></g>
+${luna}${sol}${Object.keys(PLANETAS).map(k => anillado(k, h, q, contraluz)).join("")}
 <path fill="${abajo}" opacity="${(0.5 * polvo).toFixed(2)}" d="M-600 0h1840v400h-1840z"/>
 <g fill="${mezcla(abajo, "#fff1e8", 0.25)}" opacity="${(0.3 * polvo).toFixed(2)}"><path d="M-600 150q460 -40 920 0t920 0v34q-460 40 -920 0t-920 0z"/><path d="M-600 236q460 36 920 0t920 0v30q-460 -36 -920 0t-920 0z"/></g>
 <g data-lejos pointer-events="none"></g>
@@ -501,7 +545,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   }
 
   /* Estrellas fugaces: una cada 10 o 20 minutos con el cielo oscuro, de noche o en un eclipse, por detrás de los astros y las montañas.
-     Cada una pasa a su hora: si es de día, o nadie mira el planeta, se pierde. Coincidir con un eclipse de luna es rarísimo */
+     Cada una pasa a su hora: si es de día, o nadie mira el planeta, se pierde. Verla durante un eclipse es raro */
   const espera = () => (10 + Math.random() * 10) * 60000; let fugaz = Date.now() + Math.random() * espera();
   const oscuro = h => momento(h).ast > 0.8;
   function estrellaFugaz() {
@@ -560,7 +604,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     const [arriba, abajo] = aire(L, h), techo = mezcla(arriba, abajo, 0.5 * (1 - q)), mo = momento(h), brillan = mo.ast * (0.45 + 0.55 * q), tapa = Math.max(0, 1 - 1.3 * clima().g), cima = mezcla(ESPACIO, mezcla(techo, "#141824", 0.35), 0.9 * clima().g);
     document.documentElement.style.setProperty("--cima", cima);   // lo más alto del cielo: el fondo del modo observador y la franja de la hora lo siguen
     return `<svg viewBox="0 0 640 590" aria-label="Tu planeta">
-<defs><linearGradient id="espacio" x2="0" y1="1" y2="0">${[[0, 0], [0.25, 0.22], [0.5, 0.58], [0.75, 0.88], [1, 1]].map(([o, k]) => `<stop offset="${o}" stop-color="${mezcla(techo, cima, k)}"/>`).join("")}</linearGradient><linearGradient id="altas" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="-600"><stop stop-color="#fff1e8" stop-opacity="${brillan.toFixed(2)}"/><stop offset=".35" stop-color="#fff1e8" stop-opacity="${Math.max(0.12 * tapa, brillan).toFixed(2)}"/><stop offset="1" stop-color="#fff1e8" stop-opacity="${(0.95 * tapa).toFixed(2)}"/></linearGradient><linearGradient id="cielo" x2="0" y2="1"><stop stop-color="${aire(L, h)[0]}"/><stop offset="1" stop-color="${aire(L, h)[1]}"/></linearGradient><linearGradient id="gig" x2="1" y2="1"><stop stop-color="#ffe3c4"/><stop offset="1" stop-color="#e8776d"/></linearGradient></defs>
+<defs><linearGradient id="espacio" x2="0" y1="1" y2="0">${[[0, 0], [0.25, 0.22], [0.5, 0.58], [0.75, 0.88], [1, 1]].map(([o, k]) => `<stop offset="${o}" stop-color="${mezcla(techo, cima, k)}"/>`).join("")}</linearGradient>${COLORES.map((c, i) => `<linearGradient id="altas${i}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="-600"><stop stop-color="${c}" stop-opacity="${brillan.toFixed(2)}"/><stop offset=".35" stop-color="${c}" stop-opacity="${Math.max(0.12 * tapa, brillan).toFixed(2)}"/><stop offset="1" stop-color="${c}" stop-opacity="${(0.95 * tapa).toFixed(2)}"/></linearGradient>`).join("")}<linearGradient id="cielo" x2="0" y2="1"><stop stop-color="${aire(L, h)[0]}"/><stop offset="1" stop-color="${aire(L, h)[1]}"/></linearGradient>${Object.entries(PLANETAS).map(([k, { c }]) => `<linearGradient id="cuerpo-${k}" x2="1" y2="1"><stop stop-color="${c[7]}"/><stop offset="1" stop-color="${c[8]}"/></linearGradient>`).join("")}</defs>
 ${cielo(L, h, cima)}
 <g data-vuelos pointer-events="none"></g><g data-idas pointer-events="none"></g><g data-asalto pointer-events="none"></g>
 ${tinte(LADERAS.map((d, k) => `<path d="${d}" fill="${suelos[k]}"/>${k ? "" : cumbres(A)}`).join("") + `<g opacity="${((1 - q) * (1 - 0.8 * A.nieve)).toFixed(2)}"><ellipse cx="600" cy="462" rx="30" ry="8" fill="#6c2b3e"/><ellipse cx="22" cy="560" rx="40" ry="10" fill="#6c2b3e"/></g>
@@ -570,5 +614,5 @@ ${on ? `<path d="M-40 480A360 330 0 0 1 680 480" fill="#74e3d0" opacity=".1"/><p
 </svg>`.replace('fill="#74e3d0" opacity=".1"/>', 'fill="#74e3d0" opacity=".1" pointer-events="none"/>') + `<div class="hojas" aria-hidden="true" data-n="${clima().viento && clima().agua ? clima().tipo : ""}" style="opacity:${Math.min(1, clima().agua * 6).toFixed(2)}">${hojarasca(clima(), h)}</div><div class="lluvia${clima().nieve ? " copos" : clima().sol ? " brilla" : ""}" aria-hidden="true" style="${estiloLluvia(clima())}" ${clima().agua ? "" : "hidden"}><i></i><i></i><i></i></div>`;
   }
 
-  window.Escena = { SILUETAS, viraje, BAHIAS, puestos, escuadras, seVen, planeta, fase, girar, eclipse, estacion, estrellaFugaz, clima, lluviaDe, caeRayo, posicion, volar, despegar, trayecto, silueta, asediar, encuentro, ASALTO, trafico, sitioIda, IDAS, formacion, pasaViajero };
+  window.Escena = { SILUETAS, COLORES, PLANETAS, estrellas, brillar, viraje, BAHIAS, puestos, escuadras, seVen, planeta, fase, girar, eclipse, estacion, estrellaFugaz, clima, lluviaDe, caeRayo, posicion, volar, despegar, trayecto, silueta, asediar, encuentro, ASALTO, trafico, sitioIda, IDAS, formacion, pasaViajero };
 })();

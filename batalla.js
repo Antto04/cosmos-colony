@@ -33,7 +33,7 @@
     const { w, h, dpr } = B, c = $("#lucha-fondo"); c.width = w * dpr; c.height = h * dpr; const x = c.getContext("2d"); x.scale(dpr, dpr);
     const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#05040f"); g.addColorStop(0.6, "#0e0c2b"); g.addColorStop(1, "#1d1a4a"); x.fillStyle = g; x.fillRect(0, 0, w, h);
     let s = 7; const r = () => (s = s * 16807 % 2147483647) / 2147483647;   // siempre las mismas estrellas
-    for (let i = 0; i < 170; i++) { x.globalAlpha = 0.25 + 0.6 * r(); x.fillStyle = i % 9 ? "#fff1e8" : "#bcd4ff"; x.beginPath(); x.arc(r() * w, r() * h, 0.4 + 1.1 * r() ** 3, 0, 7); x.fill(); } x.globalAlpha = 1;
+    for (let i = 0; i < 170; i++) { x.globalAlpha = 0.25 + 0.6 * r(); x.fillStyle = Escena.COLORES[i % 3 ? i % 2 : i / 3 % 9]; x.beginPath(); x.arc(r() * w, r() * h, 0.4 + 1.1 * r() ** 3, 0, 7); x.fill(); } x.globalAlpha = 1;
     const m = Math.min(w, h) * 0.075, X = w * 0.15, Y = h * 0.2; x.save(); x.translate(X, Y); x.rotate(-0.28); x.globalAlpha = 0.75; x.lineWidth = m * 0.14; x.strokeStyle = "#c9a184"; const aro = (a, b) => { x.beginPath(); x.ellipse(0, 0, m * 1.8, m * 0.36, 0, a, b); x.stroke(); };
     aro(Math.PI, 2 * Math.PI); x.fillStyle = "#a8645f"; x.beginPath(); x.arc(0, 0, m, 0, 7); x.fill(); x.fillStyle = "#6e3c52"; x.beginPath(); x.arc(0, 0, m, -1.2, 1.2); x.quadraticCurveTo(m * 0.75, 0, m * 0.36, -m * 0.93); x.fill(); aro(0, Math.PI); x.restore();
     const R = Math.max(w, h) * 1.25, alto = B.suelo, cy = h - alto + R, nieve = Escena.estacion(Date.now()).nieve > 0.5, [mar, tierra] = nieve ? ["#8fb0cf", "#e9eef6"] : ["#2f6f8f", "#5f9a58"];
