@@ -1,6 +1,6 @@
 # Cosmos Colony. Documento de diseño
 
-Nombre provisional, elegido por el autor. Icono: el acorazado básico sobre el mundo de pantanos (`iconos/`).
+Nombre provisional, elegido por el autor. Icono: el mundo de pantanos (`iconos/`).
 
 Los puntos marcados como **propuesta** aún no están confirmados.
 
