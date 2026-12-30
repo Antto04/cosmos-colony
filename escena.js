@@ -65,15 +65,25 @@
     if (p.k === "arbol" && p.t < 0.4) c = mezcla(c, "#f6bcd3", 0.9 * E.almendro);
     return c;
   }
-  function jardin(L, E) {
-    return HUERTO.filter(p => p.n <= L && !(p.k === "flor" && p.t > E.flores * 3) && !(p.k === "mata" && p.t < E.nieve * 0.6)).map(p => {
+  // Lo que crece donde va la pista de visitantes, mientras no hay ninguno. Frente a los edificios, solo plantas bajas
+  const VEGA = (() => {
+    let z = 11; const az = () => (z = (z * 16807) % 2147483647) / 2147483647, r = [], T = [["mata", 0.5], ["mata", 1], ["flor", 4], ["arbusto", 3], ["arbol", 5], ["pino", 7]];
+    for (let i = 0; i < 1500; i++) {
+      const x = -580 + az() * 1800, y = 597 + az() * 50, [k, min] = T[Math.floor(az() * T.length)]; if ((k === "arbol" || k === "pino") && x > -25 && x < 665 || r.some(p => Math.abs(p.x - x) < 27 && Math.abs(p.y - y) < 13)) continue;
+      r.push({ x: Math.round(x), y: Math.round(y), k, n: min + az() * (14.5 - min), e: 1.2 * (0.85 + 0.3 * az()), c: VERDES[Math.floor(az() * 4)], p: PETALOS[Math.floor(az() * 4)], t: (i * 0.618034) % 1 });
+    }
+    return r.sort((a, b) => a.y - b.y);
+  })();
+  function jardin(L, E, donde = HUERTO) {
+    return donde.filter(p => p.n <= L && !(p.k === "flor" && p.t > E.flores * 3) && !(p.k === "mata" && p.t < E.nieve * 0.6)).map(p => {
       const e = (p.e * Math.min(1, 0.45 + (L - p.n) * 0.2)).toFixed(2), n = lim(E.nieve * 1.5 - p.t * 0.5);
       return `<g transform="translate(${p.x} ${p.y}) scale(${e})">${PLANTA[p.k](follaje(p, E), p.p, lim(E.hojas * 1.7 - p.t * 0.7), n)}</g>`;
     }).join("");
   }
   // Praderas de flores diminutas en primavera: cientos, en un solo trazo por color
   const PRADERA = (() => { let z = 21; const az = () => (z = (z * 16807) % 2147483647) / 2147483647, r = []; while (r.length < 1100) { const x = -590 + az() * 1820, y = 372 + az() * 214; if (!enAgua(x, y) && !LIBRE.some(([a, b, c, d]) => x > a && x < b && y > c && y < d)) r.push([Math.round(x), Math.round(y)]); } return r; })();
-  const pradera = (L, E) => { const v = lim((E.flores - 0.35) / 0.65), n = v * lim((L - 3) / 9) * PRADERA.length; return n < 1 ? "" : `<g stroke-linecap="round" fill="none">${PETALOS.concat("#ffffff").map((c, k) => `<path stroke="${c}" stroke-width="${[3.6, 3, 4, 3.4, 3.2][k]}" d="${PRADERA.map(([x, y], i) => i % 5 === k && i < n ? `M${x} ${y}h0` : "").join("")}"/>`).join("")}</g>`; };
+  const PRADO = (() => { let z = 33; const az = () => (z = (z * 16807) % 2147483647) / 2147483647; return Array.from({ length: 300 }, () => [Math.round(-590 + az() * 1820), Math.round(588 + az() * 60)]); })();
+  const pradera = (L, E, donde = PRADERA) => { const v = lim((E.flores - 0.35) / 0.65), n = v * lim((L - 3) / 9) * donde.length; return n < 1 ? "" : `<g stroke-linecap="round" fill="none">${PETALOS.concat("#ffffff").map((c, k) => `<path stroke="${c}" stroke-width="${[3.6, 3, 4, 3.4, 3.2][k]}" d="${donde.map(([x, y], i) => i % 5 === k && i < n ? `M${x} ${y}h0` : "").join("")}"/>`).join("")}</g>`; };
   /* Estanque: el agua llega con los primeros niveles, baja algo en verano, se hiela en invierno y, al deshelarse, quedan placas flotando. En otoño lleva hojas */
   const charca = (k, dy = 0) => { const { x, y, rx, ry } = AGUA, a = rx * k, b = ry * k, Y = y + dy; return `M${(x - a).toFixed(1)} ${Y.toFixed(1)}c${(a * 0.02).toFixed(1)} ${(-b * 0.95).toFixed(1)} ${(a * 0.45).toFixed(1)} ${(-b * 1.15).toFixed(1)} ${(a * 0.9).toFixed(1)} ${(-b * 0.95).toFixed(1)}s${(a * 1.12).toFixed(1)} ${(b * 0.1).toFixed(1)} ${(a * 1.1).toFixed(1)} ${(b * 1.05).toFixed(1)}s${(-a * 0.5).toFixed(1)} ${(b * 0.95).toFixed(1)} ${(-a * 1.05).toFixed(1)} ${(b * 0.9).toFixed(1)}s${(-a * 0.96).toFixed(1)} ${(-b * 0.25).toFixed(1)} ${(-a * 0.95).toFixed(1)} ${(-b).toFixed(1)}z`; };
   const PLACAS = [[-36, 0, 13], [-14, -7, 14], [-10, 6, 13], [12, -1, 14], [34, -5, 12], [32, 7, 12]];
@@ -583,7 +593,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
       e.setAttribute("transform", `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${(f.s * f.e).toFixed(3)} ${f.e.toFixed(3)})`); return true;
     });
   }
-  /* Pista de visitantes, en primer plano y a todo lo ancho, con 10 plazas en dos filas. Los que llegan mientras se mira el planeta, o hasta un minuto antes, bajan de uno en uno (bajada). e: tamaño en la pista; b: de la nave al suelo; seg: lo que tarda desde que frena */
+  /* Pista de visitantes, en primer plano y a todo lo ancho, con 10 plazas en dos filas. Solo está cuando hay visitantes, posados o de camino; si no, crece el campo (VEGA). Los que llegan mientras se mira el planeta, o hasta un minuto antes, bajan de uno en uno (bajada). e: tamaño en la pista; b: de la nave al suelo; seg: lo que tarda desde que frena */
   const FONDO = 650, PLAZA = j => j < 5 ? [58 + 117 * j, 611] : [115 + 117 * (j - 5), 639], POSADA = { caza: { e: 1, b: 14, seg: 8 }, explorador: { e: 1, b: 13, seg: 8 }, carguero: { e: 0.78, b: 13.5, seg: 10 }, acorazado: { e: 0.74, b: 18.5, seg: 12 } }, bajan = new Map(), posados = new Set();
   /* Dónde está, a los s segundos, quien baja a la plaza X (y1: altura ya posado; seg: lo que tarda desde que frena; H: cielo de más). Cruza el cielo en zigzag, girando en cada extremo,
      llega desde el centro de la pista, frena con el morro alto, se vuelve hacia la derecha y se posa recto sobre los chorros. gira: hacia dónde mira, de -1 a 1; ang: grados, morro abajo */
@@ -600,14 +610,17 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   }
   const tono = c => { const f = n => { const k = (n + c * 12) % 12; return Math.round(255 * (0.55 - 0.4 * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, "0"); }; return "#" + f(0) + f(8) + f(4); };
   const PATAS = { caza: [[-9, 4], [9, 5]], explorador: [[-8, 4], [8, 5]], carguero: [[-42, 13], [36, 11]], acorazado: [[-45, 15], [28, 15]] };
-  function pista(S, h, A) {
+  let asoma = 0;   // cuándo empezó a verse la pista
+  function pista(S, h, A, L) {
     const l = S.hue ? S.hue.l : [], n = Date.now(), nuevos = l.filter(x => !posados.has(x.i) && (S.t - x.lle) * 60 < 60); l.forEach(x => posados.add(x.i)); nuevos.forEach((x, j) => bajan.set(x.i, n + 600 + j * CADA)); bajan.forEach((_, i) => { if (!l.some(x => x.i === i)) bajan.delete(i); });
+    if (nuevos.length && nuevos.length === l.length) asoma = n; const va = n - asoma < 2500 && !quieto.matches, tr = va ? `style="animation-delay:-${n - asoma}ms"` : "";
+    const campo = l.length && !va ? "" : `<g pointer-events="none" ${va ? `class="cede" ${tr}` : ""}>${tinte(pradera(L, A, PRADO) + jardin(L, A, VEGA), h)}</g>`; if (!l.length) return campo;
     const asfalto = mezcla("#b3a6b4", "#e6ecf6", 0.6 * nieva(A, 3)), raya = "#fff6ea", orden = l.slice().sort((a, b) => a.pl - b.pl);
     const suelo = `<path d="M-600 592H1240V${FONDO + 1}H-600Z" fill="${asfalto}"/><path d="M-600 592H1240" stroke="${raya}" stroke-width="2" opacity=".6"/>` + Array.from({ length: PLAZAS }, (_, j) => { const [x, y] = PLAZA(j); return `<ellipse cx="${x}" cy="${y}" rx="50" ry="7" fill="#7d7088" opacity=".45"/><ellipse cx="${x}" cy="${y}" rx="50" ry="7" fill="none" stroke="${raya}" stroke-width="1.6" opacity=".7"/>`; }).join("")
       + `<path d="${Array.from({ length: 47 }, (_, j) => j * 39 - 594).filter(x => x < -10 || x > 645).map(x => `M${x} 622h20`).join("")}" stroke="${raya}" stroke-width="2.6" opacity=".7"/>` + Array.from({ length: 47 }, (_, j) => `<rect x="${j * 39 - 596}" y="589" width="4" height="4" rx="1.5" fill="#5b2740"/>`).join("");
     const naves = orden.map(x => { const [a, b] = PLAZA(x.pl), T = POSADA[x.k], c = tono(x.c || 0), baja = bajan.has(x.i) && !quieto.matches, e = SILUETAS[x.k].e || 1;
       return `<g data-h="${x.i}"><ellipse cx="${a}" cy="${b}" rx="${{ caza: 20, explorador: 18, carguero: 42, acorazado: 52 }[x.k]}" ry="4" fill="#1d1730" opacity=".5"/><g transform="translate(${a} ${b - T.b}) scale(${T.e})">${chorros(x.k)}<path d="${PATAS[x.k].map(([p, q]) => `M${p} ${q - 2}V${T.b / T.e}m-3 0h6`).join("")}" stroke="#2a2340" stroke-width="2" fill="none"/>${silueta(x.k, h, { luz: c, mot: mezcla(c, "#ffffff", 0.5), ven: c, osc: 0.4 })}</g></g>`.replace('data-h=', baja ? 'display="none" data-h=' : 'class="posada" data-h='); }).join("");
-    return `<g role="button" tabindex="0" data-a="edificio" data-v="pista" aria-label="Pista de visitantes: ${l.length} de ${PLAZAS} plazas ocupadas">${tinte(suelo, h, true)}<rect class="et" x="-600" y="592" width="1840" height="58" style="fill:transparent"/></g><g data-pista pointer-events="none">${naves}</g>`;
+    return `${campo}<g ${va ? `class="asoma" ${tr}` : ""} role="button" tabindex="0" data-a="edificio" data-v="pista" aria-label="Pista de visitantes: ${l.length} de ${PLAZAS} plazas ocupadas">${tinte(suelo, h, true)}<rect class="et" x="-600" y="592" width="1840" height="58" style="fill:transparent"/></g><g data-pista pointer-events="none">${naves}</g>`;
   }
   const PLAZAS = 10;
   function moverPista() {
@@ -706,7 +719,7 @@ ${cielo(L, h, cima)}
 ${tinte(LADERAS.map((d, k) => `<path d="${d}" fill="${suelos[k]}"/>${k ? "" : cumbres(A)}`).join("") + `<g opacity="${((1 - q) * (1 - 0.8 * A.nieve)).toFixed(2)}"><ellipse cx="600" cy="462" rx="30" ry="8" fill="#6c2b3e"/><ellipse cx="22" cy="560" rx="40" ry="10" fill="#6c2b3e"/></g>
 <g pointer-events="none">${pradera(L, A)}${estanque(L, A, suelos[2])}${jardin(L, A)}</g>`, h)}
 ${["escudo", "mando", "planta", "observatorio", "astillero", "taller"].map(b).join("")}
-${pista(S, h, A)}
+${pista(S, h, A, L)}
 ${on ? `<path d="M-40 480A360 330 0 0 1 680 480" fill="#74e3d0" opacity=".1"/><path d="M-40 480A360 330 0 0 1 680 480" fill="none" stroke="#74e3d0" stroke-width="4" opacity=".8" pointer-events="none"/>` : ""}
 </svg>`.replace('fill="#74e3d0" opacity=".1"/>', 'fill="#74e3d0" opacity=".1" pointer-events="none"/>') + `<div class="hojas" aria-hidden="true" data-n="${clima().viento && clima().agua ? clima().tipo : ""}" style="opacity:${Math.min(1, clima().agua * 6).toFixed(2)}">${hojarasca(clima(), h)}</div><div class="lluvia${clima().nieve ? " copos" : clima().sol ? " brilla" : ""}" aria-hidden="true" style="${estiloLluvia(clima())}" ${clima().agua ? "" : "hidden"}><i></i><i></i><i></i></div>`;
   }
