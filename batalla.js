@@ -7,6 +7,7 @@
   // Vuelo de cada tipo: v, velocidad en largos de nave por segundo; giro, en radianes por segundo; cada, segundos entre disparos; rayo: grosor
   const TIPOS = { caza: { v: 4.2, giro: 2.3, cada: [0.9, 2.6], rayo: 1.3 }, acorazado: { v: 0.24, giro: 0.3, cada: [1.6, 4.2], rayo: 1.9 } };
   const LARGO = { caza: 43, acorazado: 204 };   // de morro a cola en el dibujo de Escena.SILUETAS
+  const LLAMAS = [0.7, 0.85, 1, 0.85];
   let B = null;
 
   // Cuántas naves quedan en pie [tuyas, rivales] cuando ha pasado la parte f (0-1) de la batalla, repartiendo las bajas de cada ronda a lo largo de ella
@@ -15,17 +16,17 @@
     return a.map((v, i) => Math.ceil(v + (b[i] - v) * Math.min(1, x - k) - 1e-9));
   }
 
-  // Dibujos hechos de antemano: [tuya, rival, tuya averiada]
+  // Dibujos hechos de antemano: [tuya, rival, tuya averiada], cada una con la llama de los motores a cuatro largos para que tiemble
   function dibujos(nave, largo, dpr) {
     const s = Escena.SILUETAS[nave], css = getComputedStyle(document.documentElement), va = (n, d) => css.getPropertyValue(n).trim() || d, e = largo / LARGO[nave] * dpr, W = 270 * (nave === "caza" ? 0.32 : 1), H = nave === "caza" ? 44 : 120;
     B.luz = [va("--nluz", "#ffd9a0"), "#ff5a4a"];
-    return [["#8e88bd", "#dcd8ff", B.luz[0], va("--nmot", "#fff1c9"), va("--nven", "#ffdc82")], ["#b0384a", "#ffb0b0", "#ff7a6b", "#ffd2c4", "#ffd0c0"], ["#4a4666", "#6d6990", "", "", ""]].map(([casco, borde, luz, mot, ven]) => {
+    return [["#8e88bd", "#dcd8ff", B.luz[0], va("--nmot", "#fff1c9"), va("--nven", "#ffdc82")], ["#b0384a", "#ffb0b0", "#ff7a6b", "#ffd2c4", "#ffd0c0"], ["#4a4666", "#6d6990", "", "", ""]].map(([casco, borde, luz, mot, ven]) => LLAMAS.map(f => {
       const c = document.createElement("canvas"); c.width = Math.ceil(W * e); c.height = Math.ceil(H * e); const x = c.getContext("2d"); x.translate(c.width / 2, c.height / 2 + (nave === "caza" ? 0 : 12 * e)); x.scale(e, e);
-      if (luz) s.m.forEach(([a, b, t]) => { x.fillStyle = luz; x.beginPath(); x.moveTo(a, b - t / 2); x.lineTo(a - t * 4, b); x.lineTo(a, b + t / 2); x.fill(); x.fillStyle = mot; x.beginPath(); x.arc(a, b, t * 0.7, 0, 7); x.fill(); });
+      if (luz) s.m.forEach(([a, b, t]) => { x.fillStyle = luz; x.beginPath(); x.moveTo(a, b - t / 2); x.lineTo(a - t * 4 * f, b); x.lineTo(a, b + t / 2); x.fill(); x.fillStyle = mot; x.beginPath(); x.arc(a, b, t * 0.7, 0, 7); x.fill(); });
       const p = new Path2D(s.d); x.lineJoin = "round"; x.lineWidth = 1.1 / e * dpr; x.strokeStyle = borde; x.stroke(p); x.fillStyle = casco; x.fill(p);
       if (ven) { x.strokeStyle = ven; x.lineWidth = nave === "caza" ? 2.6 : 3; if (nave !== "caza") x.setLineDash([5, 6]); x.stroke(new Path2D(s.l)); }
       return c;
-    });
+    }));
   }
 
   // El fondo solo se dibuja al abrir y al girar el móvil: espacio, estrellas, el planeta de los anillos y el tuyo abajo, nevado o verde según la estación
@@ -136,8 +137,9 @@
 
   function pinta() {
     const x = $("#lucha-naves").getContext("2d"), { dpr, w, h } = B, G = TIPOS[B.info.nave].rayo; x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h); x.lineCap = "round";
-    B.naves.forEach(q => {
-      const c = B.spr[q.rota ? 2 : q.b], a = B.info.nave === "caza", k = q.e * (1 - 0.6 * (q.lejos || 0)), l = Math.abs(q.lado) < 0.14 ? 0.14 * (Math.sign(q.lado) || 1) : q.lado;
+    const cual = Date.now() / 71;
+    B.naves.forEach((q, i) => {
+      const c = B.spr[q.rota ? 2 : q.b][Math.floor(cual + i * 1.7) % 4], a = B.info.nave === "caza", k = q.e * (1 - 0.6 * (q.lejos || 0)), l = Math.abs(q.lado) < 0.14 ? 0.14 * (Math.sign(q.lado) || 1) : q.lado;
       if (q.vel) {   // estela, más larga cuanto más corre
         const L = Math.min(h * 0.16, q.vel * 0.24) * lim((q.lejos || 0) * 3), X = q.x - Math.cos(q.rumbo) * L, Y = q.y - Math.sin(q.rumbo) * L, s = x.createLinearGradient(X, Y, q.x, q.y); s.addColorStop(0, B.luz[q.b] + "00"); s.addColorStop(1, B.luz[q.b]);
         x.globalAlpha = 0.8; x.strokeStyle = s; x.lineWidth = B.largo * (a ? 0.13 : 0.1) * k; x.beginPath(); x.moveTo(X, Y); x.lineTo(q.x, q.y); x.stroke(); x.globalAlpha = 1;
