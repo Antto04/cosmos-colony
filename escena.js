@@ -53,9 +53,12 @@
     }
     return r.sort((a, b) => a.y - b.y);
   })();
+  // Edificios con su sombra, al máximo nivel: [izquierda, derecha, suelo]. Se dibujan después del jardín: lo que nace detrás se deja tapar, pero lo que nacería delante se quita
+  const OBRAS = [[49, 156, 392], [242, 408, 372], [474, 634, 402], [288, 384, 536], [30, 224, 526], [474, 610, 526]], TALLO = { mata: [12, 21], flor: [15, 42], arbusto: [24, 28], arbol: [26, 67], pino: [23, 80] };   // medio ancho y alto
+  const delante = (x, y, w = 2, a = 2) => OBRAS.some(([izq, der, suelo]) => y > suelo - 1 && y - a < suelo + 11 && x + w > izq && x - w < der);
   // Estanque: centro y radios. Lo que crecía encima o lo taparía se aparta; el resto del jardín no se mueve
   const AGUA = { x: 412, y: 453, rx: 58, ry: 16 }, enAgua = (x, y, m = 0) => Math.hypot((x - AGUA.x) / (AGUA.rx + 12 + m), (y - AGUA.y) / (AGUA.ry + 7)) < 1;
-  const HUERTO = JARDIN.filter(p => !enAgua(p.x, p.y, 6) && !((p.k === "arbol" || p.k === "pino" || p.k === "arbusto") && Math.abs(p.x - AGUA.x) < AGUA.rx + 16 && p.y > AGUA.y && p.y < AGUA.y + 62)).map((p, i) => ({ ...p, t: (i * 0.618034) % 1 }));   // t: turno de cada planta, para que no cambien todas a la vez
+  const HUERTO = JARDIN.filter(p => !enAgua(p.x, p.y, 6) && !((p.k === "arbol" || p.k === "pino" || p.k === "arbusto") && Math.abs(p.x - AGUA.x) < AGUA.rx + 16 && p.y > AGUA.y && p.y < AGUA.y + 62)).map((p, i) => ({ ...p, t: (i * 0.618034) % 1 })).filter(p => !delante(p.x, p.y, ...TALLO[p.k].map(v => v * p.e)));   // t: turno de cada planta, para que no cambien todas a la vez
   const OCRES = ["#d98a35", "#b8552f", "#cfa53f", "#96542f"];
   // Color de una planta: brote claro en primavera, seca al fondo en verano y ocre en otoño, cada una a su turno
   function follaje(p, E) {
@@ -81,7 +84,7 @@
     }).join("");
   }
   // Praderas de flores diminutas en primavera: cientos, en un solo trazo por color
-  const PRADERA = (() => { let z = 21; const az = () => (z = (z * 16807) % 2147483647) / 2147483647, r = []; while (r.length < 1100) { const x = -590 + az() * 1820, y = 372 + az() * 214; if (!enAgua(x, y) && !LIBRE.some(([a, b, c, d]) => x > a && x < b && y > c && y < d)) r.push([Math.round(x), Math.round(y)]); } return r; })();
+  const PRADERA = (() => { let z = 21; const az = () => (z = (z * 16807) % 2147483647) / 2147483647, r = []; while (r.length < 1100) { const x = -590 + az() * 1820, y = 372 + az() * 214; if (!enAgua(x, y) && !LIBRE.some(([a, b, c, d]) => x > a && x < b && y > c && y < d)) r.push([Math.round(x), Math.round(y)]); } return r.filter(([x, y]) => !delante(x, y)); })();
   const PRADO = (() => { let z = 33; const az = () => (z = (z * 16807) % 2147483647) / 2147483647; return Array.from({ length: 300 }, () => [Math.round(-590 + az() * 1820), Math.round(588 + az() * 60)]); })();
   const pradera = (L, E, donde = PRADERA) => { const v = lim((E.flores - 0.35) / 0.65), n = v * lim((L - 3) / 9) * donde.length; return n < 1 ? "" : `<g stroke-linecap="round" fill="none">${PETALOS.concat("#ffffff").map((c, k) => `<path stroke="${c}" stroke-width="${[3.6, 3, 4, 3.4, 3.2][k]}" d="${donde.map(([x, y], i) => i % 5 === k && i < n ? `M${x} ${y}h0` : "").join("")}"/>`).join("")}</g>`; };
   /* Estanque: el agua llega con los primeros niveles, baja algo en verano, se hiela en invierno y, al deshelarse, quedan placas flotando. En otoño lleva hojas */
