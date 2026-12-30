@@ -112,9 +112,9 @@
      mientras queda sol y solo es completa (como de noche) al cubrirse del todo */
   const SOL = 19, LUNA = 23, PUNTOS = (() => { const l = []; for (let x = -SOL; x <= SOL; x += 1.35) for (let y = -SOL; y <= SOL; y += 1.35) if (x * x + y * y <= SOL * SOL) l.push([x, y]); return l; })();
   let ultimo = { h: -1 };
-  function eclipse(h) {
-    if (ultimo.h === h) return ultimo;
-    const r = { h, d: 0, total: 0, gigante: 0, luna: 0 }, s = posicion("sol", h), g = posicion("gigante", h), l = posicion("luna", h);
+  function eclipse(h, dia = diaLocal()) {
+    if (ultimo.h === h && ultimo.dia === dia) return ultimo;
+    const r = { h, dia, d: 0, total: 0, gigante: 0, luna: 0 }, s = posicion("sol", h), g = posicion("gigante", h, dia), l = posicion("luna", h, dia);
     ultimo = r; if (!s.on) return r;
     const c = Math.cos(16 * Math.PI / 180), n = Math.sin(16 * Math.PI / 180); let tapa = 0;
     PUNTOS.forEach(([a, b]) => {
@@ -187,12 +187,14 @@
   const NUBARRONES = [[-643,35,2.02,6.6], [-393,38,1.71,4.9], [-131,33,2.06,3.6], [36,25,1.92,5.3], [205,24,1.81,6.5], [544,23,2.02,3.7], [756,23,1.7,6.3], [933,24,2.09,6.3], [1177,39,1.92,5.6], [-701,75,1.58,6.7], [-372,59,1.44,3.8], [-243,54,1.42,5.4], [-30,68,1.44,4.3], [318,64,1.43,4.9], [535,53,1.69,3.3], [775,72,1.31,6.0], [955,66,1.3,3.4], [1162,75,1.38,5.9], [-535,116,1.0,4.5], [-270,112,0.93,5.9], [137,114,0.91,6.6], [339,101,1.08,6.5], [741,116,1.06,4.3], [1087,97,0.92,3.7], [-556,-10,1.81,3.4], [-61,-57,1.98,4.1], [260,-27,2.02,4.7], [544,-18,1.72,5.0], [1161,-97,2.21,6.6], [-571,-161,1.77,4.8], [-272,-156,1.91,4.8], [362,-155,2.38,4.8], [653,-167,2.04,4.2], [1052,-225,1.96,6.8], [-488,-317,2.05,4.4], [-288,-353,2.25,6.3], [201,-301,2.24,5.7], [697,-304,1.95,5.7], [1021,-331,2.24,5.7], [-656,-435,2.15,5.3], [-307,-475,1.88,5.6], [227,-448,2.15,6.1], [618,-466,2.22,6.2], [1038,-446,2.31,5.7], [-484,-584,2.06,5.1], [-268,-596,2.36,4.9], [284,-608,2.21,3.8], [727,-622,2.17,4.7], [1107,-603,2.15,5.8]];
   const nubarrones = (h, w) => w.cubre ? tinte(NUBARRONES.map((n, i) => `<g opacity="${(Math.max(0, Math.min(1, w.cubre * (w.sol ? 1.25 : 2) - (i * 11 % NUBARRONES.length) / NUBARRONES.length)) * (0.5 + 0.45 * w.f)).toFixed(3)}">${nube(n, w.sol ? mezcla("#ffffff", "#c3cede", (i % 4) / 4) : mezcla(mezcla("#c9ced8", w.nieve ? "#959daa" : "#5d6473", w.f), w.nieve ? "#7d8593" : "#3f4552", (i % 4) / 6), NEGRA)}</g>`).join(""), h) : "";
   const nube = ([x, y, e, v], color = "#ffffff", forma = BLANCA) => { const T = VIENTO / v; return `<g transform="translate(0 ${y})"><g data-nube transform="translate(${x} 0)" style="animation:viento ${T.toFixed(1)}s steps(${Math.round(T * 10)}) -${((Date.now() / 1000 + (x + 730) / v) % +T.toFixed(1)).toFixed(2)}s infinite"><path transform="scale(${e})" d="${forma}" fill="${color}"/></g></g>`; };
-  /* Órbitas: elipses que se recorren con la hora del dispositivo. La mitad del ciclo pasa sobre el horizonte y la otra media, tras las montañas.
-     ciclo y sale en horas (sale: primera salida del día); centro, radios y sentido (1: de izquierda a derecha). El ciclo divide 24 para no saltar a medianoche. */
-  const ORBITAS = { gigante: { ciclo: 4, sale: 0, x: 320, y: 372, rx: 330, ry: 252, s: 1 }, luna: { ciclo: 2, sale: 0.5, x: 320, y: 322, rx: 370, ry: 245, s: -1 } };
-  function posicion(k, h) {
+  /* Órbitas: elipses que se recorren con la fecha y la hora del dispositivo. La mitad del ciclo pasa sobre el horizonte y la otra media, tras las montañas.
+     ciclo en horas; centro, radios y sentido (1: de izquierda a derecha). Los dos salieron a las 00:00 de ORIGEN y siguen sin parar de un día al siguiente.
+     264 y 198 minutos no encajan en 24 horas: los eclipses cambian de hora cada día y el patrón se repite cada 11 */
+  const ORIGEN = Date.UTC(2026, 11, 30), ORBITAS = { gigante: { ciclo: 264 / 60, x: 320, y: 372, rx: 330, ry: 252, s: 1 }, luna: { ciclo: 198 / 60, x: 320, y: 322, rx: 370, ry: 245, s: -1 } };
+  const diaLocal = () => { const d = new Date(); return Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - ORIGEN) / 864e5); };
+  function posicion(k, h, dia = diaLocal()) {
     if (k === "sol") { const d = (h - 6) / 14; return { x: -20 + d * 680, y: 330 - Math.sin(d * Math.PI) * 270, on: d > 0 && d < 1 }; }
-    const o = ORBITAS[k], p = (((h - o.sale) / o.ciclo) % 1 + 1) % 1, a = p * 2 * Math.PI;
+    const o = ORBITAS[k], p = ((dia * 24 + h) / o.ciclo % 1 + 1) % 1, a = p * 2 * Math.PI;
     return { x: o.x - o.s * o.rx * Math.cos(a), y: o.y - o.ry * Math.sin(a), on: p < 0.5 };
   }
   const orbita = (k, h) => { const p = posicion(k, h); return `transform="translate(${p.x.toFixed(2)} ${p.y.toFixed(2)})" visibility="${p.on ? "visible" : "hidden"}"`; };
