@@ -1,6 +1,6 @@
 /* Vista de una batalla en curso: un plano del espacio con todas las naves de los dos bandos, muy pequeñas, que vuelan al azar y se disparan.
    Los movimientos y disparos son un adorno, pero las bajas son las de la batalla real: siguen sus rondas (log) al ritmo en que se dan a conocer.
-   Las rivales estallan; las tuyas, que se averían, se apagan y se retiran hacia el planeta. */
+   Las rivales estallan; las tuyas, que se averían, se apagan y se retiran hacia el planeta. Al terminar, las que quedan en pie bajan al planeta. */
 (() => {
   "use strict";
   const $ = q => document.querySelector(q), azar = (a, b) => a + Math.random() * (b - a), lim = x => Math.max(0, Math.min(1, x)), quieto = matchMedia("(prefers-reduced-motion:reduce)");
@@ -58,6 +58,28 @@
     return { b, x, y, g: d > 0 || !caza ? 0 : Math.PI, va: d, lado: d, vuelco: d, e: azar(0.85, 1.12), v: azar(0.8, 1.2), carga: azar(0.2, 3) + (empieza ? 2 : 0), meta: 0, vence: 0, cae: 0, rota: 0 };
   }
 
+  /* Final: las supervivientes bajan al planeta por turnos, las más cercanas primero; mientras esperan, siguen volando. Cada una vira hacia su punto de llegada, acelera, encoge
+     al alejarse y, al llegar, deja un destello de color como el de las estrellas fugaces (rojo, si es rival) */
+  function repliegue() {
+    const l = B.naves.filter(q => !q.rota).sort((a, b) => b.y - a.y), caza = B.info.nave === "caza", dura = Math.min(caza ? 8 : 12, l.length * (caza ? 0.16 : 0.5)); B.posa = 1;
+    l.forEach((q, i) => { q.turno = 0.8 + dura * i / l.length + azar(0, 0.7); q.fondo = azar(0.12, 0.5); q.hacia = azar(-0.1, 0.1); });
+  }
+  const orilla = x => { const R = Math.max(B.w, B.h) * 1.25; return B.h - B.suelo + R - Math.sqrt(R * R - (x - B.w / 2) ** 2); };   // altura del horizonte del planeta
+  function baja(q, dt) {
+    const caza = B.info.nave === "caza", T = TIPOS[B.info.nave], x = B.w * (0.5 + q.hacia) + (q.x - B.w / 2) * 0.62, y = orilla(q.x) + B.suelo * q.fondo;
+    if (!q.vel) { q.vel = T.v * B.largo * q.v; q.y0 = q.y; q.meta = [x, 0]; }
+    q.vel += B.h * (caza ? 0.17 : 0.055) * (quieto.matches ? 0.3 : 1) * dt; const dx = q.meta[0] - q.x, dy = Math.max(1, y - q.y), giro = (caza ? 2.6 : 0.75) * dt;
+    if (caza) {
+      let d = Math.atan2(dy, dx) - q.g; d = Math.atan2(Math.sin(d), Math.cos(d)); q.g += Math.max(-giro, Math.min(giro, d)); q.x += Math.cos(q.g) * q.vel * dt; q.y += Math.sin(q.g) * q.vel * dt; q.rumbo = q.g;
+      q.vuelco += Math.max(-5 * dt, Math.min(5 * dt, q.va - q.vuelco));
+    } else {
+      q.lado += Math.max(-0.9 * dt, Math.min(0.9 * dt, q.va - q.lado)); q.g += Math.max(-giro, Math.min(giro, Math.min(1.25, Math.atan2(dy, Math.max(0, dx * q.va))) - q.g));
+      const a = q.lado * Math.cos(q.g), b = Math.sin(q.g); q.x += a * q.vel * dt; q.y += b * q.vel * dt; q.rumbo = Math.atan2(b, a);
+    }
+    q.lejos = lim((q.y - q.y0) / (y - q.y0 || 1)); if (q.y < y) return; q.fuera = 1;
+    B.luces.push({ x: q.x, y, t: 0, d: 1.7, r: caza ? azar(2.2, 3.2) : azar(3.6, 4.6), brillo: q.b ? "#ff7a6b" : Escena.COLORES[Math.floor(Math.random() * Escena.COLORES.length)], g: azar(-0.2, 0.2) });
+  }
+
   const vivas = b => B.naves.filter(q => q.b === b && !q.rota), cerca = (q, l) => { let m = null, d = 1e9; for (let i = 0; i < 6; i++) { const r = l[Math.floor(Math.random() * l.length)], k = Math.hypot(r.x - q.x, r.y - q.y); if (k < d) { d = k; m = r; } } return m; };   // la más próxima de seis al azar
 
   function vuela(q, dt, otras) {
@@ -65,6 +87,7 @@
     if (q.rota) {   // averiada: cae despacio hacia el planeta, echando humo
       q.rota += dt; const a = Math.PI / 2 - q.va * 0.5; q.x += Math.cos(a) * B.h * 0.09 * dt; q.y += Math.sin(a) * B.h * 0.09 * dt; q.g += (a - q.g) * dt * 0.8; if (Math.random() < dt * 7) B.luces.push({ x: q.x, y: q.y, t: 0, d: 1.1, r: B.largo * 0.16, humo: 1 }); return;
     }
+    if (B.posa && (q.turno -= dt) < 0) { baja(q, dt); return; }
     q.vence -= dt;
     if (!q.meta || q.vence < 0 || Math.hypot(q.meta[0] - q.x, q.meta[1] - q.y) < B.largo * 1.5) {
       const r = otras.length && Math.random() < 0.6 ? cerca(q, otras) : null, s = B.largo * 3; q.vence = caza ? azar(1.2, 4) : azar(10, 24);   // a por un rival o a un punto cualquiera
@@ -94,18 +117,18 @@
   }
 
   function paso(dt) {
-    const e = B.info.estado(), meta = quedan(B.info.log, B.info.n, B.info.N, e.fin ? 1 : e.f), l = [vivas(0), vivas(1)]; B.t += dt;
+    const e = B.info.estado(), meta = quedan(B.info.log, B.info.n, B.info.N, e.fin ? 1 : e.f), l = [vivas(0), vivas(1)]; B.t += dt; if (e.fin && !B.posa && l.every((x, b) => x.length <= meta[b])) repliegue(); B.quedan = e.fin ? meta : null;
     [0, 1].forEach(b => {   // las bajas que tocan, de una en una; si van muy atrasadas (la pantalla estuvo apagada), de golpe
       const sobran = l[b].length - l[b].filter(q => q.cae).length - meta[b]; if (sobran > 14) { l[b].filter(q => !q.cae).slice(0, sobran).forEach(q => B.naves.splice(B.naves.indexOf(q), 1)); return; }
       B.baja[b] -= dt; if (sobran > 0 && B.baja[b] <= 0) { B.baja[b] = 0.25; const q = l[b].filter(x => !x.cae && x.x > 0 && x.x < B.w), v = q[Math.floor(Math.random() * q.length)], o = v && l[1 - b].length ? cerca(v, l[1 - b]) : null; if (o) dispara(o, v, 1); else if (v) cae(v); }
     });
     B.naves.forEach(q => {
-      const r = l[1 - q.b]; vuela(q, dt, r); if (q.rota || !r.length || (q.carga -= dt) > 0) return; const T = TIPOS[B.info.nave], o = cerca(q, r); q.carga = azar(...T.cada);
+      const r = l[1 - q.b]; vuela(q, dt, r); if (q.rota || B.posa || !r.length || (q.carga -= dt) > 0) return; const T = TIPOS[B.info.nave], o = cerca(q, r); q.carga = azar(...T.cada);
       if (o.x < 0 || o.x > B.w || q.x < 0 || q.x > B.w || B.rayos.length > 90) return;
       if (B.info.nave === "caza") { const a = Math.atan2(o.y - q.y, o.x - q.x) - q.g; if (Math.cos(a) < 0.8) { q.carga = 0.15; return; } }   // los cazas solo disparan hacia delante
       dispara(q, o); if (B.info.nave !== "caza") { q.carga = q.salva ? azar(...T.cada) : 0.22; q.salva = !q.salva; }   // los acorazados, en salvas de dos
     });
-    B.naves = B.naves.filter(q => !(q.rota && q.y > B.h - B.suelo * 0.45));
+    B.naves = B.naves.filter(q => !q.fuera && !(q.rota && q.y > B.h - B.suelo * 0.45));
     B.rayos = B.rayos.filter(r => { r.t += dt; if (r.t < r.d) return true; if (r.mortal) cae(r.r); else if (Math.random() < 0.6) B.luces.push({ x: r.r.x + r.dx, y: r.r.y + r.dy, t: 0, d: 0.18, r: 2.2, toque: r.b + 1 }); return false; });
     B.luces = B.luces.filter(k => { k.t += dt; if (k.vx) { k.x += k.vx * dt; k.y += k.vy * dt; } return k.t < k.d; });
     letrero(e);
@@ -114,7 +137,12 @@
   function pinta() {
     const x = $("#lucha-naves").getContext("2d"), { dpr, w, h } = B, G = TIPOS[B.info.nave].rayo; x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h); x.lineCap = "round";
     B.naves.forEach(q => {
-      const c = B.spr[q.rota ? 2 : q.b], a = B.info.nave === "caza", k = q.e, l = Math.abs(q.lado) < 0.14 ? 0.14 * (Math.sign(q.lado) || 1) : q.lado; x.save(); x.translate(q.x, q.y); if (q.rota) x.globalAlpha = lim((h - B.suelo * 0.45 - q.y) / (h * 0.12));
+      const c = B.spr[q.rota ? 2 : q.b], a = B.info.nave === "caza", k = q.e * (1 - 0.6 * (q.lejos || 0)), l = Math.abs(q.lado) < 0.14 ? 0.14 * (Math.sign(q.lado) || 1) : q.lado;
+      if (q.vel) {   // estela, más larga cuanto más corre
+        const L = Math.min(h * 0.16, q.vel * 0.24) * lim((q.lejos || 0) * 3), X = q.x - Math.cos(q.rumbo) * L, Y = q.y - Math.sin(q.rumbo) * L, s = x.createLinearGradient(X, Y, q.x, q.y); s.addColorStop(0, B.luz[q.b] + "00"); s.addColorStop(1, B.luz[q.b]);
+        x.globalAlpha = 0.8; x.strokeStyle = s; x.lineWidth = B.largo * (a ? 0.13 : 0.1) * k; x.beginPath(); x.moveTo(X, Y); x.lineTo(q.x, q.y); x.stroke(); x.globalAlpha = 1;
+      }
+      x.save(); x.translate(q.x, q.y); if (q.rota) x.globalAlpha = lim((h - B.suelo * 0.45 - q.y) / (h * 0.12));
       if (a) { x.rotate(q.g); x.scale(k, k * (Math.abs(q.vuelco) < 0.2 ? 0.2 : q.vuelco)); } else { x.scale(l * k, k); x.rotate(q.g); } x.drawImage(c, -c.width / dpr / 2, -c.height / dpr / 2, c.width / dpr, c.height / dpr); x.restore();
     });
     B.rayos.forEach(r => {   // va hacia donde está ahora su blanco
@@ -123,15 +151,19 @@
     });
     B.luces.forEach(k => {
       if (k.t < 0) return; const p = k.t / k.d; x.beginPath();
-      if (k.chispa) { x.globalAlpha = 1 - p; x.fillStyle = "#ffb066"; x.arc(k.x, k.y, k.r, 0, 7); x.fill(); } else if (k.humo) { x.globalAlpha = 0.28 * (1 - p); x.fillStyle = "#b9b2c8"; x.arc(k.x, k.y, k.r * (0.6 + p), 0, 7); x.fill(); }
+      if (k.brillo) {   // halo, cuatro puntas y centro, como los destellos del cielo (escena.js)
+        const f = p < 0.35 ? p / 0.35 : 1 - Math.max(0, p - 0.45) / 0.55, R = k.r * (0.3 + 0.7 * f), n = R * 0.55, L = R * 4.6; x.save(); x.translate(k.x, k.y); x.rotate(k.g + p * 0.5); x.fillStyle = k.brillo;
+        [[3, 0.22], [1.8, 0.35]].forEach(([m, o]) => { x.globalAlpha = o * f; x.beginPath(); x.arc(0, 0, R * m, 0, 7); x.fill(); }); x.globalAlpha = f; x.beginPath(); for (let i = 0; i < 4; i++) { const [c, s] = [[0, -1], [1, 0], [0, 1], [-1, 0]][i]; x.lineTo(c * L, s * L); x.lineTo((c - s) * n, (s + c) * n); } x.fill();
+        x.fillStyle = "#ffffff"; x.globalAlpha = 0.8 * f; x.beginPath(); x.arc(0, 0, R * 0.8, 0, 7); x.fill(); x.restore();
+      } else if (k.chispa) { x.globalAlpha = 1 - p; x.fillStyle = "#ffb066"; x.arc(k.x, k.y, k.r, 0, 7); x.fill(); } else if (k.humo) { x.globalAlpha = 0.28 * (1 - p); x.fillStyle = "#b9b2c8"; x.arc(k.x, k.y, k.r * (0.6 + p), 0, 7); x.fill(); }
       else if (k.toque) { x.globalAlpha = 1 - p; x.fillStyle = B.luz[k.toque - 1]; x.arc(k.x, k.y, k.r * (1 + p), 0, 7); x.fill(); }
       else { x.globalAlpha = 0.8 * (1 - p); x.fillStyle = "#ff8a4c"; x.arc(k.x, k.y, k.r * (0.3 + 0.9 * p), 0, 7); x.fill(); x.beginPath(); x.globalAlpha = (1 - p) ** 2; x.fillStyle = "#fff1c9"; x.arc(k.x, k.y, k.r * (0.25 + 0.35 * p), 0, 7); x.fill(); }
     }); x.globalAlpha = 1;
   }
 
   const pon = (q, t) => { const e = $(q); if (e.textContent !== t) e.textContent = t; };
-  function letrero(e) {
-    pon("#lucha-tu", String(vivas(0).length)); pon("#lucha-el", String(vivas(1).length)); pon("#lucha-que", e.fin ? e.win ? "🏆 Victoria" : "💥 Derrota" : e.queda); $("#lucha").classList.toggle("fin", !!e.fin);
+  function letrero(e) {   // las que bajan al planeta siguen contando
+    const [a, b] = B.posa ? B.quedan : [vivas(0).length, vivas(1).length]; pon("#lucha-tu", String(a)); pon("#lucha-el", String(b)); pon("#lucha-que", e.fin ? e.win ? "🏆 Victoria" : "💥 Derrota" : e.queda); $("#lucha").classList.toggle("fin", !!e.fin);
   }
 
   function cuadro(t) {
