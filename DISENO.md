@@ -17,7 +17,7 @@ Los puntos marcados como **propuesta** aún no están confirmados.
 - **Laboratorio:** se conserva y tendrá más bonificaciones.
 - **🏗️ Planificación:** los edificios no tienen niveles ni obras. Los mejoran tus piezas de un tipo, y hacen falta 5 (ver «Edificios y piezas»).
 - **Puesto de mando:** no necesita piezas y no limita las misiones a la vez.
-- **Escudo planetario:** encendido, frena cualquier ataque y gasta 100 de plasma por hora. El almacén es de 10.000 y se empieza con él lleno. Las alas refuerzan la vida y el ataque de las naves que defienden sin escudo: 5% de base y 1% por nivel.
+- **Escudo planetario:** encendido, frena cualquier ataque y gasta 100 de plasma por hora y por nivel (mínimo 100). El almacén es de 100.000 y se empieza con él lleno. Las alas refuerzan la vida y el ataque de las naves que defienden sin escudo: 5% de base y 1% por nivel.
 - **Vegetación:** el suelo pasa de rojo a verde y brotan plantas según el nivel medio de los edificios.
 - **Nombres:** cada nave lleva el número de su puesto por poder entre las de su tipo (cargueros, por carga; exploradores, por escaneo). Un nombre propio la acompaña siempre; uno por posición es del puesto.
 - **Menú inferior:** tocar la sección en la que ya estás baja hasta el final, y otra vez sube al principio.
@@ -33,7 +33,7 @@ Los puntos marcados como **propuesta** aún no están confirmados.
 - **Inicio:** un caza, un carguero, un explorador y un acorazado de nivel 1 y 3★, sin misiones en marcha.
 - **Fusión de cargueros, exploradores y acorazados:** mismo tipo y nivel dan una nave de un nivel más. Se necesitan 2 en los niveles 1-5, 3 en los 6-10 y 4 en los 11-14; el 15 es el máximo.
 - **Bahías:** 100 naves por tipo.
-- **⚙️ Taller:** las naves averiadas se reparan solas y gratis, de una en una: 1 minuto en los niveles 1-5, 2 en los 6-10 y 3 en los 11-15, empezando por la más fuerte. Cada nivel de chasis lo acorta un 2%. Al instante, 100 aleaciones por nave, una a una o con «Reparar todas». El almacén admite 10.000 aleaciones: las 100 naves.
+- **⚙️ Taller:** las naves averiadas se reparan solas y gratis, de una en una: un minuto por nivel de la nave, empezando por la más fuerte. Cada nivel de chasis lo acorta un 2%. Al instante, 100 aleaciones por nivel de la nave, una a una o con «Reparar todas». El almacén admite 100.000 aleaciones; 100 naves de nivel 15 cuestan 150.000.
 - **Tiempos de misión:** los cazas, como en Fusion Fleet: ida de 5 minutos como máximo (5 × velocidad del sector / velocidad de la nave más lenta, con potenciador), 10 de acción y la vuelta. El transporte sigue los mismos tiempos. Investigación y asedio duran una hora: 5 + 50 + 5.
 - **Plasma y aleaciones:** los traen los cargueros.
 
@@ -96,7 +96,7 @@ Cada edificio usa tus mejores piezas de un tipo, sueltas o montadas, sin gastarl
 | Planta | Motores | 5 motores de nivel 1-5, 6-10 u 11-15 (o superior) permiten crear naves de ese grupo. No cuentan las estrellas |
 | Puesto de mando | Ninguna | Misiones sin límite |
 
-Almacenes fijos: 100.000.000 de escombros (el de Fusion Fleet), 20.000, 100.000 y 500.000 de materia base, avanzada y divina, 10.000 aleaciones y 10.000 de plasma. Al tocar los recursos de la cabecera se abre una ventana con lo que hay y sus límites.
+Almacenes fijos: 100.000.000 de escombros (el de Fusion Fleet), 20.000, 100.000 y 500.000 de materia base, avanzada y divina, 100.000 aleaciones y 100.000 de plasma. Al tocar los recursos de la cabecera se abre una ventana con lo que hay y sus límites.
 
 ## Contenedores de naves
 

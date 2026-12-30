@@ -3,8 +3,8 @@ const R = require("./reglas.js"), ok = require("assert");
 const con = (n, k, l, s) => Array.from({ length: n }, (_, i) => ({ i: 1000 + i, k, l, s }));
 let S;
 // Inicio: una nave de nivel 1 y 3★ de cada tipo, sin misiones y con el plasma lleno
-S = R.nuevo(); ok.deepEqual(S.naves.map(h => [h.k, h.l, h.s]), Object.keys(R.NAVES).map(k => [k, 1, 3])); ok.equal(S.mis.length, 0); ok.equal(S.plasma, 10000);
-S.ola.n = 1e9; R.avanzar(S, 60); ok(Math.abs(S.plasma - 9900) < 1e-6); R.avanzar(S, 99 * 60 - 1); ok(R.escudoActivo(S)); R.avanzar(S, 1); ok(!R.escudoActivo(S) && !S.escudoOn);
+S = R.nuevo(); ok.deepEqual(S.naves.map(h => [h.k, h.l, h.s]), Object.keys(R.NAVES).map(k => [k, 1, 3])); ok.equal(S.mis.length, 0); ok.equal(S.plasma, 100000);
+S.ola.n = 1e9; S.plasma = 10000; ok.equal(R.gastoEscudo(S), 100); R.avanzar(S, 60); ok(Math.abs(S.plasma - 9900) < 1e-6); R.avanzar(S, 99 * 60 - 1); ok(R.escudoActivo(S)); R.avanzar(S, 1); ok(!R.escudoActivo(S) && !S.escudoOn);
 // Acorazado: un caza con diez veces la vida y el ataque
 { const [v, a, h, d, e] = R.unidad({ k: "acorazado", l: 7, s: 2 }), c = R.unidad({ k: "caza", p: R.PIEZAS.map(() => [7, 2]) }); ok.deepEqual([v, a, h, d, e], [R.velocidad(7), c[1] * 10, c[2] * 10, c[3], c[4]]); }
 // Carguero: 5 por nivel y por las estrellas; igual en plasma que en aleaciones y en cualquier sector
@@ -59,21 +59,24 @@ for (let l = 1; l <= 14; l++) {
 }
 S.naves = con(8, "carguero", 15, 3); ok.equal(R.fusionar(S, "carguero", 15), null);
 S.naves = con(2, "carguero", 1, 3); S.naves[0].rota = 1; ok.equal(R.fusionar(S, "carguero", 1), null);
-// Taller: de una en una y sin pulsar nada. 1, 2 o 3 minutos según el nivel
-for (const [l, m] of [[1, 1], [5, 1], [6, 2], [10, 2], [11, 3], [15, 3]]) {
+// Escudo: 100 de plasma por hora y por nivel. Una partida anterior conserva su almacén igual de lleno
+for (const l of [1, 8, 15]) { S = R.nuevo(); S.ola.n = 1e9; S.naves = con(10, "caza", l, 3).map(h => ({ ...h, p: R.PIEZAS.map(() => [l, 3]) })); S.plasma = 5000; ok.equal(R.gastoEscudo(S), 100 * l); R.avanzar(S, 60); ok(Math.abs(S.plasma - 5000 + 100 * l) < 1e-6); }
+S = R.nuevo(); S.plasma = 4200; R.completar(S); ok.equal(S.plasma, 4200); delete S.pl7; R.completar(S); R.completar(S); ok.equal(S.plasma, 42000);
+// Taller: de una en una y sin pulsar nada. Un minuto por nivel
+for (const [l, m] of [[1, 1], [5, 5], [6, 6], [10, 10], [11, 11], [15, 15]]) {
   S = R.nuevo(); S.rd = { taller: 0 }; S.mis = []; S.naves = con(4, "acorazado", l, 3); S.naves.forEach(h => { h.rota = 1; });
   R.avanzar(S, m - 0.01); ok.equal(R.averiadas(S).length, 4); ok.equal(S.naves.filter(h => h.rep).length, 1);
   R.avanzar(S, 0.02); ok.equal(R.averiadas(S).length, 3); ok(Math.abs(R.colaTaller(S)[2].t - 4 * m) < 1e-6); R.avanzar(S, 3 * m); ok.equal(R.averiadas(S).length, 0);
 }
-S.rd = { taller: 18 }; S.naves.forEach(h => { h.rota = 1; }); R.avanzar(S, 0); ok(Math.abs(R.colaTaller(S)[3].t - S.t - 4 * 3 * 0.64) < 1e-6);
-// Una ausencia larga vacía toda la cola: 400 naves de nivel 5 son 400 minutos
-S = R.nuevo(); S.rd = { taller: 0 }; S.mis = []; S.naves = con(400, "carguero", 5, 3); S.naves.forEach(h => { h.rota = 1; }); R.avanzar(S, 399.5); ok.equal(R.averiadas(S).length, 1); R.avanzar(S, 1); ok.equal(R.averiadas(S).length, 0);
-// Al instante: 100 aleaciones por nave; si no alcanza, las más fuertes primero
-S.naves = con(5, "carguero", 5, 3); S.naves[4].l = 9; S.naves.forEach(h => { h.rota = 1; }); S.ale = 299; ok.equal(R.repararYaTodas(S), 2); ok(S.ale === 99 && !S.naves[4].rota && R.averiadas(S).length === 3);
-ok(!R.repararYa(S, S.naves[1].i)); S.ale = 450; ok.equal(R.repararYaTodas(S), 3); ok.equal(S.ale, 150);
-S.naves = con(100, "carguero", 15, 3); S.naves.forEach(h => { h.rota = 1; }); S.ale = 10000; ok.equal(R.repararYaTodas(S), 100); ok.equal(S.ale, 0);
+S.rd = { taller: 18 }; S.naves.forEach(h => { h.rota = 1; }); R.avanzar(S, 0); ok(Math.abs(R.colaTaller(S)[3].t - S.t - 4 * 15 * 0.64) < 1e-6);
+// Una ausencia larga vacía toda la cola: 400 naves de nivel 5 son 2.000 minutos
+S = R.nuevo(); S.rd = { taller: 0 }; S.mis = []; S.naves = con(400, "carguero", 5, 3); S.naves.forEach(h => { h.rota = 1; }); R.avanzar(S, 1999.5); ok.equal(R.averiadas(S).length, 1); R.avanzar(S, 1); ok.equal(R.averiadas(S).length, 0);
+// Al instante: 100 aleaciones por nivel; si no alcanza, las más fuertes primero
+S.naves = con(5, "carguero", 5, 3); S.naves[4].l = 9; S.naves.forEach(h => { h.rota = 1; }); S.ale = 1450; ok.equal(R.repararYaTodas(S), 2); ok(S.ale === 50 && !S.naves[4].rota && R.averiadas(S).length === 3);
+ok(!R.repararYa(S, S.naves[1].i)); S.ale = 1550; ok.equal(R.repararYaTodas(S), 3); ok.equal(S.ale, 50);
+S.naves = con(100, "carguero", 15, 3); S.naves.forEach(h => { h.rota = 1; }); S.ale = 100000; ok.equal(R.repararYaTodas(S), 66); ok.equal(S.ale, 1000);
 delete S.al2; S.ale = 60000; R.completar(S); R.completar(S); ok.equal(S.ale, 6000);
-ok.equal(R.topes(S).ale, 10000);
+ok.equal(R.topes(S).ale, 100000);
 // Partida antigua con todas en reparación a la vez: pasa a la cola
 S.naves.forEach(h => { h.rota = 1; h.rep = { t0: S.t, t1: S.t + 40 }; }); R.completar(S); R.avanzar(S, 1); ok.equal(S.naves.filter(h => h.rep).length, 1);
 // Contenedores al momento, hasta llenar la bahía o agotar la materia
@@ -203,8 +206,8 @@ for (let j = 0; j < 200; j++) {
   S.ola.n = 1e9; R.avanzar(S, 300); ok(S.naves.every(h => !h.rota));
 }
 // Partida anterior: almacén lleno y escudo encendido
-S = R.nuevo(); delete S.ola; S.plasma = 0; S.escudoOn = false; S.atq = 5; R.completar(S); ok(S.plasma === 10000 && S.escudoOn && S.ola.n > S.t);
-delete S.pl6; S.plasma = 60000; S.mis = [{ gan: { plasma: 800 } }]; R.completar(S); R.completar(S); ok(S.plasma === 6000 && S.mis[0].gan.plasma === 400);
+S = R.nuevo(); delete S.ola; S.plasma = 0; S.escudoOn = false; S.atq = 5; R.completar(S); ok(S.plasma === 100000 && S.escudoOn && S.ola.n > S.t);
+delete S.pl6; delete S.pl7; S.plasma = 60000; S.mis = [{ gan: { plasma: 800 } }]; R.completar(S); R.completar(S); ok(S.plasma === 60000 && S.mis[0].gan.plasma === 400);
 // La flota enemiga se escanea con la mejor electrónica, montada o suelta
 { let v = 0, N = 0; for (let j = 0; j < 300; j++) {
     S = flota(20, 5); S.escudoOn = false; if (j % 2) { S.naves[7].p[4] = [12, 4]; } else R.TABLA && (S.piezas[4 * 75 + 11 * 5 + 3] = 1);

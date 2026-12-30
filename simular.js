@@ -9,7 +9,7 @@ function jugar(S) {
   if (!S.escudoOn && S.plasma > 30) R.escudo(S, true);
   // Paga las reparaciones que pueda con la mitad de sus aleaciones; el resto espera su turno
   const nr = R.averiadas(S).length, ale0 = S.ale; S.nr = (S.nr || 0) + nr;
-  if (nr) { S.ale = Math.floor(ale0 / 2); const n = R.repararYaTodas(S); S.ale += ale0 - Math.floor(ale0 / 2); S.gRep = (S.gRep || 0) + n * R.REPARAR; S.nYa = (S.nYa || 0) + n; }
+  if (nr) { S.ale = Math.floor(ale0 / 2); const q = R.pagables(S).coste, n = R.repararYaTodas(S); S.ale += ale0 - Math.floor(ale0 / 2); S.gRep = (S.gRep || 0) + q; S.nYa = (S.nYa || 0) + n; }
   // Con menos de 20 naves de un tipo no fusiona: cada misión pide 10
   const TRES = ["carguero", "explorador", "acorazado"]; S.d10 = S.d10 || {}; TRES.forEach(k => { if (!S.d10[k] && R.ocupadas(S, k) >= 10) S.d10[k] = S.t / 1440; });
   for (const k of TRES) if (R.ocupadas(S, k) >= 20) S.fus = (S.fus || 0) + R.fusionarTodo(S, k);
@@ -41,7 +41,7 @@ function jugar(S) {
     }
   };
   const todo = k => sn => R.mejores(S, k, sn), dos = k => sn => R.flotilla(S, k, sn, R.flotilla(S, k, sn, []));
-  probar("transporte", todo("transporte"), S.plasma < 4000 ? "plasma" : "ale");
+  probar("transporte", todo("transporte"), S.plasma < 40 * R.gastoEscudo(S) ? "plasma" : "ale");
   // Investigación: el sector que más compensa entre nivel y número de exploradores
   const vale = sn => { const q = R.previsto(S, "investigacion", sn, R.mejores(S, "investigacion", sn)); return q.av ? 0 : sn * (q.gan.pz + 5 * q.naves); };
   probar("investigacion", todo("investigacion"), "", Array.from({ length: 15 }, (_, i) => i + 1).reduce((a, b) => vale(b) >= vale(a) ? b : a));
