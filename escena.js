@@ -583,13 +583,25 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
       e.setAttribute("transform", `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${(f.s * f.e).toFixed(3)} ${f.e.toFixed(3)})`); return true;
     });
   }
-  /* Pista de visitantes, en primer plano y a todo lo ancho, con 10 plazas en dos filas. Los que llegan mientras se mira el planeta bajan de uno en uno: entran en diagonal, frenan con
-     el morro alto y se posan rectos sobre los chorros. e: tamaño en la pista; b: de la nave al suelo; seg: lo que tarda desde que frena */
-  const FONDO = 650, PLAZA = j => j < 5 ? [58 + 117 * j, 611] : [115 + 117 * (j - 5), 639], POSADA = { caza: { e: 1, b: 14, seg: 6 }, explorador: { e: 1, b: 13, seg: 6 }, carguero: { e: 0.78, b: 13.5, seg: 8 }, acorazado: { e: 0.74, b: 18.5, seg: 10 } }, bajan = new Map();
+  /* Pista de visitantes, en primer plano y a todo lo ancho, con 10 plazas en dos filas. Los que llegan mientras se mira el planeta, o hasta un minuto antes, bajan de uno en uno (bajada). e: tamaño en la pista; b: de la nave al suelo; seg: lo que tarda desde que frena */
+  const FONDO = 650, PLAZA = j => j < 5 ? [58 + 117 * j, 611] : [115 + 117 * (j - 5), 639], POSADA = { caza: { e: 1, b: 14, seg: 8 }, explorador: { e: 1, b: 13, seg: 8 }, carguero: { e: 0.78, b: 13.5, seg: 10 }, acorazado: { e: 0.74, b: 18.5, seg: 12 } }, bajan = new Map(), posados = new Set();
+  /* Dónde está, a los s segundos, quien baja a la plaza X (y1: altura ya posado; seg: lo que tarda desde que frena; H: cielo de más). Cruza el cielo en zigzag, girando en cada extremo,
+     llega desde el centro de la pista, frena con el morro alto, se vuelve hacia la derecha y se posa recto sobre los chorros. gira: hacia dónde mira, de -1 a 1; ang: grados, morro abajo */
+  const TRAMO = 7, ANCHO = 200, CADA = 3500;
+  function bajada(X, y1, seg, s, H) {
+    const d = X < 320 ? -1 : 1, vx = ANCHO * Math.PI / TRAMO, Dx = seg * 0.6, X0 = X - d * vx * Dx / 2.5, Q = y1 - 170, y0 = -H - 80, tramos = Math.max(3, Math.round((Q - y0) / 170)), ida = tramos * TRAMO, vy = (Q - y0) / ida, sua = q => q * q * (3 - 2 * q);
+    if (s < ida) {
+      const o = Math.PI * (ida - s) / TRAMO, pos = o => X0 + (320 - X0) * sua(Math.min(1, o / (0.62 * Math.PI))) - d * ANCHO * Math.sin(o), v = (pos(o - 0.02) - pos(o + 0.02)) / 0.04 * Math.PI / TRAMO;
+      return { px: pos(o), py: y0 + s * vy, ang: Math.atan2(vy, Math.abs(v) + 45) * 180 / Math.PI, ch: 0, gira: Math.max(-1, Math.min(1, v / (0.4 * vx))) };
+    }
+    const k = Math.min(1, (s - ida) / seg), kx = Math.min(1, k / 0.6), h = (k, a, va, b, D) => (2 * k ** 3 - 3 * k * k + 1) * a + (k ** 3 - 2 * k * k + k) * va * D + (3 * k * k - 2 * k ** 3) * b;
+    return { px: h(kx, X0, d * vx, X, Dx), py: h(k, Q, vy, y1, seg), ang: k < 1 ? Math.atan2(vy, vx + 45) * 180 / Math.PI * (1 - sua(Math.min(1, k / 0.3))) - 10 * Math.sin(Math.PI * Math.min(1, k / 0.6)) : 0,
+      ch: lim((k - 0.1) / 0.2) * lim((1 - k) / 0.04), gira: d > 0 ? 1 : -Math.cos(Math.PI * sua(lim((k - 0.5) / 0.3))), fin: k >= 1 };
+  }
   const tono = c => { const f = n => { const k = (n + c * 12) % 12; return Math.round(255 * (0.55 - 0.4 * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, "0"); }; return "#" + f(0) + f(8) + f(4); };
   const PATAS = { caza: [[-9, 4], [9, 5]], explorador: [[-8, 4], [8, 5]], carguero: [[-42, 13], [36, 11]], acorazado: [[-45, 15], [28, 15]] };
   function pista(S, h, A) {
-    const l = S.hue ? S.hue.l : [], n = Date.now(), nuevos = l.filter(x => !bajan.has(x.i) && (S.t - x.lle) * 60 < 4); nuevos.forEach((x, j) => bajan.set(x.i, n + 600 + j * 1700)); bajan.forEach((_, i) => { if (!l.some(x => x.i === i)) bajan.delete(i); });
+    const l = S.hue ? S.hue.l : [], n = Date.now(), nuevos = l.filter(x => !posados.has(x.i) && (S.t - x.lle) * 60 < 60); l.forEach(x => posados.add(x.i)); nuevos.forEach((x, j) => bajan.set(x.i, n + 600 + j * CADA)); bajan.forEach((_, i) => { if (!l.some(x => x.i === i)) bajan.delete(i); });
     const asfalto = mezcla("#b3a6b4", "#e6ecf6", 0.6 * nieva(A, 3)), raya = "#fff6ea", orden = l.slice().sort((a, b) => a.pl - b.pl);
     const suelo = `<path d="M-600 592H1240V${FONDO + 1}H-600Z" fill="${asfalto}"/><path d="M-600 592H1240" stroke="${raya}" stroke-width="2" opacity=".6"/>` + Array.from({ length: PLAZAS }, (_, j) => { const [x, y] = PLAZA(j); return `<ellipse cx="${x}" cy="${y}" rx="50" ry="7" fill="#7d7088" opacity=".45"/><ellipse cx="${x}" cy="${y}" rx="50" ry="7" fill="none" stroke="${raya}" stroke-width="1.6" opacity=".7"/>`; }).join("")
       + `<path d="${Array.from({ length: 47 }, (_, j) => j * 39 - 594).filter(x => x < -10 || x > 645).map(x => `M${x} 622h20`).join("")}" stroke="${raya}" stroke-width="2.6" opacity=".7"/>` + Array.from({ length: 47 }, (_, j) => `<rect x="${j * 39 - 596}" y="589" width="4" height="4" rx="1.5" fill="#5b2740"/>`).join("");
@@ -602,15 +614,10 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     const g = bajan.size && document.querySelector("[data-pista]"), m = g && g.ownerSVGElement.getScreenCTM(); if (!m || !m.a) return; const t = Date.now(), H = hueco(m), S = dibujada.S;
     bajan.forEach((t0, i) => {
       const c = g.querySelector(`[data-h="${i}"]`), x = S.hue.l.find(y => y.i === i); if (!c || !x) return; if (quieto.matches) { bajan.delete(i); return; }
-      const [X, Y] = PLAZA(x.pl), T = POSADA[x.k], y1 = Y - T.b, s = (t - t0) / 1000, y0 = -H - 110, Q = y1 - 260, V = 150, ida = (Q - y0) / V, nave = c.lastElementChild, sombra = c.firstElementChild; if (s < 0) return;
-      c.removeAttribute("display"); let px, py, ang, ch;
-      if (s < ida) { px = X - 95 - (ida - s) * V * 0.45; py = y0 + s * V; ang = 66; ch = 0; }                              // baja en diagonal
-      else {                                                                                                               // frena y se posa: [posición, velocidad] de un extremo al otro
-        const k = Math.min(1, (s - ida) / T.seg), D = T.seg, h1 = 2 * k ** 3 - 3 * k * k + 1, h2 = k ** 3 - 2 * k * k + k, sua = q => q * q * (3 - 2 * q), kx = Math.min(1, k / 0.6), Dx = D * 0.6, vy = Math.min(V, 2.9 * 260 / D);
-        px = (2 * kx ** 3 - 3 * kx * kx + 1) * (X - 95) + (kx ** 3 - 2 * kx * kx + kx) * V * 0.45 * Dx + (3 * kx * kx - 2 * kx ** 3) * X; py = h1 * Q + h2 * vy * D + (1 - h1) * y1; ang = 66 * (1 - sua(Math.min(1, k / 0.38))) - 9 * Math.sin(Math.PI * Math.min(1, k / 0.75)); ch = lim((k - 0.12) / 0.2) * lim((1 - k) / 0.04);
-        if (k >= 1) { bajan.delete(i); c.setAttribute("class", "posada"); ang = 0; }
-      }
-      nave.setAttribute("transform", `translate(${px.toFixed(2)} ${py.toFixed(2)}) rotate(${ang.toFixed(2)}) scale(${T.e})`); sombra.setAttribute("opacity", (0.5 * lim(1 - (y1 - py) / 160)).toFixed(2));
+      const [X, Y] = PLAZA(x.pl), T = POSADA[x.k], y1 = Y - T.b, s = (t - t0) / 1000, nave = c.lastElementChild, sombra = c.firstElementChild; if (s < 0) return;
+      c.removeAttribute("display"); const { px, py, ang, ch, gira, fin } = bajada(X, y1, T.seg, s, H);
+      if (fin) { bajan.delete(i); c.setAttribute("class", "posada"); }
+      nave.setAttribute("transform", `translate(${px.toFixed(2)} ${py.toFixed(2)}) scale(${(Math.abs(gira) < 0.14 ? 0.14 * (Math.sign(gira) || 1) : gira).toFixed(3)} 1) rotate(${ang.toFixed(2)}) scale(${T.e})`); sombra.setAttribute("opacity", (0.5 * lim(1 - (y1 - py) / 160)).toFixed(2));
       const a = nave.firstElementChild; if (ch) { a.removeAttribute("display"); a.setAttribute("opacity", ch.toFixed(2)); [...a.children].forEach((z, j) => z.lastElementChild.setAttribute("transform", `scale(1 ${(ch * (0.88 + 0.12 * Math.sin(t / 45 + i * 2 + j))).toFixed(3)})`)); } else a.setAttribute("display", "none");
       nave.querySelectorAll("[data-llama]").forEach(z => z.setAttribute("opacity", (0.95 * (1 - ch)).toFixed(2)));
     });
@@ -704,5 +711,5 @@ ${on ? `<path d="M-40 480A360 330 0 0 1 680 480" fill="#74e3d0" opacity=".1"/><p
 </svg>`.replace('fill="#74e3d0" opacity=".1"/>', 'fill="#74e3d0" opacity=".1" pointer-events="none"/>') + `<div class="hojas" aria-hidden="true" data-n="${clima().viento && clima().agua ? clima().tipo : ""}" style="opacity:${Math.min(1, clima().agua * 6).toFixed(2)}">${hojarasca(clima(), h)}</div><div class="lluvia${clima().nieve ? " copos" : clima().sol ? " brilla" : ""}" aria-hidden="true" style="${estiloLluvia(clima())}" ${clima().agua ? "" : "hidden"}><i></i><i></i><i></i></div>`;
   }
 
-  window.Escena = { jornada, SILUETAS, COLORES, PLANETAS, estrellas, brillar, viraje, BAHIAS, puestos, escuadras, seVen, planeta, fase, girar, eclipse, estacion, estrellaFugaz, clima, lluviaDe, caeRayo, posicion, volar, despegar, trayecto, silueta, asediar, encuentro, ASALTO, trafico, sitioIda, IDAS, formacion, pasaViajero };
+  window.Escena = { jornada, SILUETAS, COLORES, PLANETAS, estrellas, brillar, viraje, BAHIAS, puestos, escuadras, seVen, planeta, fase, girar, eclipse, estacion, estrellaFugaz, clima, lluviaDe, caeRayo, posicion, volar, despegar, trayecto, silueta, asediar, encuentro, ASALTO, trafico, bajada, sitioIda, IDAS, formacion, pasaViajero };
 })();

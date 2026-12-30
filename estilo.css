@@ -170,5 +170,5 @@ textarea{font:13px/1.4 monospace;width:100%;border:0;border-radius:8px;padding:8
 .llama{transform-box:fill-box;transform-origin:100% 50%;animation:llama .1415s ease-in-out infinite alternate}@keyframes llama{from{transform:scaleX(.7)}to{transform:scaleX(1)}}
 /* Naves de visitantes ya posadas: motores apagados */
 .posada .llama{display:none}
-.tj .ops button.p{background:var(--luz)}.tj .ops button:disabled{color:inherit}
+.tj .ops button.p{background:var(--sol)}.tj .ops button:disabled{color:inherit}
 @media(max-width:400px){.sub{gap:6px}.sub button{padding-inline:9px;font-size:15px}}
