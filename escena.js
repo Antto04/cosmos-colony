@@ -316,14 +316,15 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
      cogen altura y se pierden de vista. Si la frena el escudo, da media vuelta; si nadie defiende, pasa por encima. */
   const ASALTO = 75; let asalto = null;
   const suave = p => { p = Math.max(0, Math.min(1, p)); return p * p * (3 - 2 * p); };
+  // Cuántas naves representan a cada bando. Cazas rivales: uno por flotilla completa; acorazados de ambos: uno por cada 20 y hasta 5; siempre uno al menos. Tus cazas, hasta 10
+  const seVen = (nave, n, rival) => nave === "acorazado" ? Math.max(1, Math.min(5, Math.floor(n / 20))) : rival ? Math.max(1, Math.min(10, Math.floor(n / 10))) : Math.min(10, n);
   // info: { id, faltan (segundos), N (rivales), n (tus cazas), modo: "lucha", "frena" o "robo" }, o null si no hay ninguna cerca
   function asediar(info) {
     const t = Date.now(); if (quieto.matches) { asalto = null; return; }
     if (!info) { if (asalto && t < asalto.t1 - 2000) asalto = null; return; }
     if (!asalto || asalto.id !== info.id) asalto = { id: info.id, t1: t + info.faltan * 1000, ult: t, alza: info.modo === "lucha" ? Math.max(0, Math.min(1, (45 - info.faltan) / 25)) : 0 };
     if (Math.abs(asalto.t1 - t - info.faltan * 1000) > 1500) asalto.t1 = t + info.faltan * 1000;
-    Object.assign(asalto, { modo: info.modo, N: Math.min(10, Math.max(3, 2 + Math.round(info.N / 8))) }); if (info.n) asalto.n = Math.min(10, info.n);
-    asalto.nave = info.nave || "caza"; if (asalto.nave === "acorazado") { asalto.N = Math.min(5, asalto.N); asalto.n = Math.min(5, asalto.n || 0); }   // cinco por bando
+    const nave = info.nave || "caza"; Object.assign(asalto, { modo: info.modo, nave, N: seVen(nave, info.N, true) }); if (info.n) asalto.n = seVen(nave, info.n);
   }
   // Al observar a pantalla completa puede haber cielo de más por encima (hueco): las naves que suben lo recorren entero antes de perderse
   const hueco = m => document.body.classList.contains("mirar") ? Math.max(0, m.f / m.a) : 0;
@@ -504,5 +505,5 @@ ${on ? `<path d="M-40 480A360 330 0 0 1 680 480" fill="#74e3d0" opacity=".1"/><p
 </svg>`.replace('fill="#74e3d0" opacity=".1"/>', 'fill="#74e3d0" opacity=".1" pointer-events="none"/>') + `<div class="hojas" aria-hidden="true" data-n="${clima().viento && clima().agua ? clima().tipo : ""}" style="opacity:${Math.min(1, clima().agua * 6).toFixed(2)}">${hojarasca(clima(), h)}</div><div class="lluvia${clima().nieve ? " copos" : clima().sol ? " brilla" : ""}" aria-hidden="true" style="${estiloLluvia(clima())}" ${clima().agua ? "" : "hidden"}><i></i><i></i><i></i></div>`;
   }
 
-  window.Escena = { planeta, fase, girar, eclipse, estacion, estrellaFugaz, clima, lluviaDe, caeRayo, posicion, volar, despegar, trayecto, silueta, asediar, encuentro, ASALTO, trafico, sitioIda, IDAS, formacion, pasaViajero };
+  window.Escena = { seVen, planeta, fase, girar, eclipse, estacion, estrellaFugaz, clima, lluviaDe, caeRayo, posicion, volar, despegar, trayecto, silueta, asediar, encuentro, ASALTO, trafico, sitioIda, IDAS, formacion, pasaViajero };
 })();
