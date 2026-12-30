@@ -165,6 +165,7 @@ ${V.crl ? fijo(`<div class="fpt"><b>Fusión: ${V.cr.length} de ${need} piezas</b
     obs() {
       const m = R.tanda(S), c = m.cur, act = c && S.t < c.t1, f = Math.round(R.fallo(S) * 100);
       return `<h2>Observatorio</h2><p class="mu">Cada tanda trae 10 planetas y solo puedes escanear uno. Durante 12 horas, tus misiones dan un 5% más de escombros por cada estrella del planeta, y su flota abandonada pasa a ser tuya.</p>
+<div class="ops">${btn("pronostico", "", "🌦️ Pronóstico del tiempo")}</div>
 <div class="zona"><h3>Escáner: ${F(R.escaneoObs(S))}%</h3><p>${mejora("observatorio")} ${f ? `Cada informe tiene un ${f}% de probabilidad de equivocarse; con un escáner del 120% es exacto. Uno mejor también encuentra mejores planetas.` : "Tus informes son exactos."}</p></div>
 ${c ? `<div class="zona caja"><img class="mundo" src="img/mundo-${c.d}.webp" alt="" width="150" height="150"><div><h3>${R.MUNDOS[c.d]}</h3><p>${est(c.s)}</p><p>${act ? `<b class="bien">+${5 * c.s}% de escombros</b> en las misiones que regresen. <span data-q="${c.t1}"></span>.` : "Su bonus ha terminado."}</p>${c.tr ? "<small>Flota transferida: sus piezas están en Piezas.</small>" : `<div class="ops">${btn("transferir", "", `Desmontar y transferir (${F(c.fl.length * 5)} piezas)`, { p: 1 })}${btn("inv", "", V.inv ? "Ocultar inventario" : `Inventario (${c.fl.length} naves)`)}</div>`}</div></div>${V.inv && !c.tr ? `<div class="scroll inventario">${c.fl.map((h, i) => `<p><b>Nave ${i + 1}:</b> ${h.map(([l, s], t) => `${R.PIEZAS[t]} N${l} ${s}★`).join(" · ")}</p>`).join("")}</div>` : ""}` : ""}
 ${m.b ? `<h3>Planetas disponibles <small>Caducan en <span data-r="${m.bt}"></span></small></h3><div class="planetas">${m.b.map((p, i) => { const q = R.calidad(S, p); return `<div class="nv"><div class="ignoto" aria-hidden="true">?</div>Calidad ${f ? "estimada" : ""}<br><b>${R.CALIDAD[q - 1]}</b> (${q})${btn("escanear", i, "Escanear", { p: 1 })}</div>`; }).join("")}</div>` : m.cad ? `<div class="zona"><h3>Los planetas han caducado</h3><p>Pasaron 12 horas sin escanear ninguno.</p>${btn("restablecer", "", "Restablecer hora de escaneo", { p: 1 })}</div>` : `<p>La próxima tanda aparecerá cuando termine el bonus actual.</p>`}`;
@@ -303,6 +304,16 @@ ${porTipo(x => {
       A.vaciar(); V.tab = v; pintar(); scrollTo(0, 0); return 1;
     },
     almacen() { almacen.h = almacen(); dialogo(`<h2>Recursos</h2><p class="mu">Si un almacén se llena, lo que no cabe se pierde.</p><div id="almacen">${almacen.h}</div><div class="ops pegado">${btn("cerrar", "", "Cerrar", { p: 1 })}</div>`); $("#dlg").className = "menu"; return 1; },
+    // Pronóstico: hoy y los 6 días siguientes, en 4 tramos. El tiempo sale de la fecha (escena.js), así que siempre acierta
+    pronostico() {
+      const n = new Date(), TIPO = { suave: ["🌦️", "Suave"], fuerte: ["🌧️", "Fuerte"], tormenta: ["⛈️", "Tormenta"] }, dias = [0, 1, 2, 3, 4, 5, 6].map(i => new Date(n.getFullYear(), n.getMonth(), n.getDate() + i));
+      const nom = (d, i) => i ? i > 1 ? d.toLocaleDateString("es-ES", { weekday: "short", day: "numeric" }).replace(",", "") : "Mañana" : "Hoy", min = n.getHours() * 60 + n.getMinutes(), w = Escena.clima(); let prox = "";
+      const filas = dias.map((d, i) => `<tr><th>${nom(d, i)}</th>${[0, 1, 2, 3].map(k => {
+        const L = Escena.lluviaDe(new Date(d.getFullYear(), d.getMonth(), d.getDate(), k * 6)), a = k * 360 + L.a, b = k * 360 + L.b, ido = !i && min >= (L.tipo ? b : k * 360 + 360), h = Math.round(a / 60) % 24;
+        if (L.tipo && !prox && (i || min < a)) prox = `${i > 1 ? "el " + d.toLocaleDateString("es-ES", { weekday: "long", day: "numeric" }).replace(",", "") : nom(d, i).toLowerCase()}, hacia las ${h}:00 (${L.tipo === "tormenta" ? "tormenta" : "lluvia " + L.tipo})`;
+        return `<td class="${ido ? "ido" : ""}${L.tipo ? " moja" : ""}"><span aria-hidden="true">${L.tipo ? TIPO[L.tipo][0] : k % 3 ? "☀️" : "🌙"}</span><small>${L.tipo ? `${TIPO[L.tipo][1]}<br>${h}:00` : "Seco"}</small></td>`; }).join("")}</tr>`).join("");
+      dialogo(`<h2>Pronóstico del tiempo</h2><p><b>Ahora:</b> ${w.agua ? w.tipo === "tormenta" ? "tormenta" : "lluvia " + w.tipo : w.cubre ? min % 360 < Escena.lluviaDe(n).a ? "se está nublando" : "se está despejando" : "sin lluvia"}. <b>Próxima lluvia:</b> ${prox || "ninguna en 7 días"}.</p><table class="tpo"><thead><tr><th></th><th>0-6 h</th><th>6-12 h</th><th>12-18 h</th><th>18-24 h</th></tr></thead><tbody>${filas}</tbody></table><div class="ops pegado">${btn("cerrar", "", "Cerrar", { p: 1 })}</div>`); $("#dlg").className = "menu"; return 1;
+    },
     observar() { mirar(true); return 1; },
     edificio(k) { A.ir({ mando: "exp", escudo: "plan", planta: "planta", astillero: "flota", taller: "taller", observatorio: "obs" }[k]); return 1; },
     veralerta() { return A.ir("planeta"); },

@@ -65,7 +65,7 @@
   let tramo = { id: "" };
   function lluviaDe(d) {
     const k = Math.floor(d.getHours() / 6), id = [d.getFullYear(), d.getMonth(), d.getDate(), k].join("-"); if (tramo.id === id) return tramo;
-    let z = 2166136261; for (const c of "cosmos781-" + id) z = Math.imul(z ^ c.charCodeAt(0), 16777619);
+    let z = 2166136261; for (const c of "25d8c245a618" + id) z = Math.imul(z ^ c.charCodeAt(0), 16777619);
     const az = () => { z = (z + 0x6d2b79f5) | 0; let t = Math.imul(z ^ (z >>> 15), 1 | z); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
     tramo = { id, k }; if (az() >= 0.25) return tramo;
     const r = az(), tipo = r < 0.5 ? "suave" : r < 0.75 ? "fuerte" : "tormenta", dura = 40 + 60 * az(), a = CUBRE + 5 + (360 - CUBRE - DESPEJA - 10 - dura) * az();   // de 40 a 100 minutos
