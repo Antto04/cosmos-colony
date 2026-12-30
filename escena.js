@@ -315,7 +315,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   const CASCO = ["#46304f", "#120e26"], ROJIZO = ["#6b2238", "#2c0b1a"], BAHIAS = [undefined, { mia: ["#8f7636", "#332a12"], luz: "#ffd9a0", mot: "#fff1c9", ven: "#ffdc82" }, { mia: ROJIZO, luz: "#ff2d20", mot: "#ff9d90", ven: "#ff4a3a" }];
   function silueta(k, h, rival) {
     const s = SILUETAS[k], n = momento(h).est, propia = rival && rival.mia, ajena = rival && rival.luz && !propia, c = mezcla(...(propia || (rival && !ajena ? ROJIZO : CASCO)), n), [luz, brillo, borde, vent] = ajena ? [rival.luz, rival.mot, "#b9b2e0", rival.ven] : propia ? [rival.luz, rival.mot, "#b9b2e0", rival.ven] : rival ? ["#ff7a6b", "#ffd2c4", "#ff9aa6", "#ff6a5e"] : ["var(--nluz,#ffd9a0)", "var(--nmot,#fff1c9)", "#b9b2e0", "var(--nven,#ffdc82)"];
-    const g = s.m.map(([x, y, a]) => `<path d="M${x} ${y - a / 2}L${x - a * 4} ${y}L${x} ${y + a / 2}Z" style="fill:${luz}" opacity="${ajena ? 0.95 : 0.55}"/><ellipse cx="${x}" cy="${y}" rx="${a * 0.7}" ry="${a / 2}" style="fill:${brillo}"/>`).join("") + `<path d="${s.d}" fill="${c}" stroke="${borde}" stroke-width="${ajena ? 2.2 : 1.2}" stroke-opacity="${(0.75 * (ajena ? Math.max(n, rival.osc) : n)).toFixed(2)}" stroke-linejoin="round" paint-order="stroke"/><path d="${s.l}" fill="none" style="stroke:${vent}" stroke-width="1.8" stroke-dasharray="${k === "acorazado" ? "3 5" : "none"}" opacity="${ajena ? 1 : (0.55 + 0.45 * n).toFixed(2)}"/>`;
+    const g = s.m.map(([x, y, a]) => `<path d="M${x} ${y - a / 2}L${x - a * 4} ${y}L${x} ${y + a / 2}Z" style="fill:${luz}" data-llama opacity="${ajena ? 0.95 : 0.55}"/><ellipse cx="${x}" cy="${y}" rx="${a * 0.7}" ry="${a / 2}" style="fill:${brillo}"/>`).join("") + `<path d="${s.d}" fill="${c}" stroke="${borde}" stroke-width="${ajena ? 2.2 : 1.2}" stroke-opacity="${(0.75 * (ajena ? Math.max(n, rival.osc) : n)).toFixed(2)}" stroke-linejoin="round" paint-order="stroke"/><path d="${s.l}" fill="none" style="stroke:${vent}" stroke-width="1.8" stroke-dasharray="${k === "acorazado" ? "3 5" : "none"}" opacity="${ajena ? 1 : (0.55 + 0.45 * n).toFixed(2)}"/>`;
     return s.e ? `<g transform="scale(${s.e})">${g}</g>` : g;
   }
   let vuelos = [], toca = 0, cuadro = 0, serie = 0; const quieto = matchMedia("(prefers-reduced-motion:reduce)");
@@ -486,21 +486,41 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     const via = q => q < 0 ? [0, 1].map(k => A[k] + (A1[k] - A[k]) / D * q) : q > 1 ? [0, 1].map(k => B[k] + (B[k] - B1[k]) / D * (q - 1)) : P(q);
     const U = [0]; let a = via(-2); for (let i = 1; i <= PASOS; i++) { const q = -2 + 5 * i / PASOS, b = via(q); U.push(U[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1]) / tam(q)); a = b; }
     const c = f.carril = { h0, via, U, lado: B[0] < A[0] ? -1 : 1, fin: 9 };
-    for (let p = 0.3; p < 3; p += 0.01) if (f.sitios.every(s => { const y = sitioIda(f, p, s, h0).y; return f.vuelve ? y > 330 : y < -h0 - 70; })) { c.fin = p; break; }
+    for (let p = 0.3; p < 4; p += 0.01) if (f.sitios.every(s => { const y = sitioIda(f, p, s, h0).y; return f.vuelve ? y > 330 : y < -h0 - 70; })) { c.fin = p; break; }
     return c;
   }
   // Dónde está la nave que ocupa el puesto [x, y] cuando la puntera va por p: { x, y, g: grados, e: escala, l: hacia qué lado mira }
-  function sitioIda(f, p, [px, py] = [0, 0], h0 = 0) {
+  function rutaIda(f, p, [px, py] = [0, 0], h0 = 0) {
     const { via, U, lado } = carril(f, h0), v = f.vuelve ? -1 : 1, n = Math.max(0, Math.min(PASOS - 0.001, ((f.vuelve ? 1 - p : p) + 2) / 5 * PASOS)), i = Math.floor(n), u = U[i] + (U[i + 1] - U[i]) * (n - i) + v * px;
     let a = 0, b = PASOS; while (b - a > 1) { const m = (a + b) >> 1; if (U[m] <= u) a = m; else b = m; }
     const q = -2 + 5 * (a + (u - U[a]) / (U[b] - U[a])) / PASOS, A = via(q - 0.01), B = via(q + 0.01), g = Math.atan2(v * (B[1] - A[1]), v * (B[0] - A[0])), e = tam(q), l = lado * v, [x, y] = via(q);
     const X = x - Math.sin(g) * l * py * e; return { x: f.s > 0 ? X : 640 - X, y: y + Math.cos(g) * l * py * e, g: g * 180 / Math.PI, e, l };
   }
+  /* Aterrizaje vertical, como un F-35. Al bajar de la altura TOMA, cada nave deja el recorrido: frena levantando el morro, se queda en horizontal y desciende recta tras las
+     montañas sobre los chorros de su panza. seg: lo que tarda en frenar; cae: velocidad al descender; abre: cuánto se separan las que llegan a la par. chorro: fuerza, de 0 a 1 */
+  const TOMA = 70, POSAR = 188, VERTICAL = { caza: { seg: 4.6, cae: 36, abre: 1.45 }, explorador: { seg: 5.4, cae: 32, abre: 1.45 }, carguero: { seg: 7.5, cae: 25, abre: 2.7 }, acorazado: { seg: 9, cae: 22, abre: 2 } };
+  function sitioIda(f, p, s = [0, 0], h0 = 0) {
+    if (!f.vuelve) return rutaIda(f, p, s, h0);
+    const c = carril(f, h0), [nave, dura] = IDAS[f.k], V = VERTICAL[nave], id = s[0] + "," + s[1]; let m = (c.toma = c.toma || {})[id];
+    if (!m) {   // dónde y a qué velocidad deja el recorrido, y sobre qué punto se posa
+      let a = 0, b = 4; for (let i = 0; i < 17; i++) { const n = (a + b) / 2; if (rutaIda(f, n, s, h0).y < TOMA) a = n; else b = n; }
+      const q = rutaIda(f, b, s, h0), d = 0.05 / dura, r = rutaIda(f, b - d, s, h0), eje = rutaIda(f, b, [s[0], 0], h0), vx = (q.x - r.x) / 0.05, vy = (q.y - r.y) / 0.05;
+      m = c.toma[id] = { p: b, q, vx, vy, x: q.x + f.s * q.l * (12 + 0.2 * V.seg * Math.hypot(vx, vy)) + (V.abre - 1) * (q.x - eje.x) };
+    }
+    if (p <= m.p) return rutaIda(f, p, s, h0);
+    const t = (p - m.p) * dura, T = V.seg, k = Math.min(1, t / T), { q } = m, e = q.e + (0.85 - q.e) * k, recto = q.l > 0 ? 0 : 180, sua = k * k * (3 - 2 * k), g0 = q.l < 0 && q.g < 0 ? q.g + 360 : q.g;
+    const cur = (a, va, b, vb) => (2 * k ** 3 - 3 * k * k + 1) * a + (k ** 3 - 2 * k * k + k) * va * T + (3 * k * k - 2 * k ** 3) * b + (k ** 3 - k * k) * vb * T;
+    return { x: cur(q.x, m.vx, m.x, 0), y: cur(q.y, m.vy, POSAR, V.cae) + V.cae * Math.max(0, t - T), g: g0 + (recto - g0) * sua - q.l * 11 * Math.sin(Math.PI * k ** 1.6), e, l: q.l, chorro: lim((k - 0.35) / 0.4) };
+  }
+  // Chorros de aire hacia abajo de cada tipo: [x, y, ancho, largo] en el dibujo de la nave
+  const PANZA = { caza: [[-13, 4, 5, 24], [7, 4, 5, 22]], explorador: [[-13, 4, 5, 24], [7, 4, 5, 22]], carguero: [[-44, 13, 9, 34], [-4, 13, 9, 34], [38, 10, 8, 32]], acorazado: [[-76, 17, 13, 46], [-30, 21, 13, 46], [22, 21, 13, 46], [62, 15, 11, 42]] };
+  const chorros = k => { const E = SILUETAS[k].e || 1; return `<g display="none">${PANZA[k].map(([x, y, a, L]) => `<g transform="translate(${x * E} ${y * E})"><path fill="#eaf6ff" opacity=".3" d="M${-a * 0.5 * E} 0L${-a * 1.1 * E} ${L * E}Q0 ${L * 1.25 * E} ${a * 1.1 * E} ${L * E}L${a * 0.5 * E} 0Z"/><path fill="#ffffff" opacity=".75" d="M${-a * 0.38 * E} 0L0 ${L * 0.72 * E}L${a * 0.38 * E} 0Z"/></g>`).join("")}</g>`; };
+
   // Punto y lado de una oleada que aparece: el camino que pasa más lejos de las que ya están en el aire; entre los despejados, al azar. Los de fuera se inclinan hacia dentro.
-  // Si todos se cruzan con alguna, espera un segundo y vuelve a mirar, hasta 15 veces. Devuelve si ya sale
+  // Si todos se cruzan con alguna, espera un segundo y vuelve a mirar, hasta 15 veces (45 si aterriza). Devuelve si ya sale
   const RADIO = { caza: 21, explorador: 21, carguero: 38, acorazado: 52 };
   function elegirPunto(f, h, t) {
-    const otras = idas.filter(o => o !== f && o.lista), [nave, dura] = IDAS[f.k], r = RADIO[nave], dt = dura * 30; let mejor = -1e9, elegido, hueca = -1e9;   // una muestra cada 3% del recorrido
+    const otras = idas.filter(o => o !== f && o.lista), [nave, dura] = IDAS[f.k], r = RADIO[nave], dt = dura * (f.vuelve ? 1000 * carril({ ...f, punto: 2, s: 1, carril: null }, h).fin / 36 : 30); let mejor = -1e9, elegido, hueca = -1e9;   // 36 muestras del recorrido; las que vuelven, hasta que se posa la última
     const visible = q => q.y > -h - 60 && q.y < 330, fotos = otras.length ? Array.from({ length: 36 }, (_, n) => otras.flatMap(o => { const p = (t + n * dt - o.t0) / 1000 / IDAS[o.k][1], R = RADIO[IDAS[o.k][0]]; return o.sitios.map(s => ({ ...sitioIda(o, p, s, h), R })).filter(visible); })) : [];
     [[0, 1], [1, 1], [2, 1], [2, -1], [3, -1], [4, -1]].forEach(([punto, s]) => {
       const c = { ...f, punto, s, t0: f.ini, carril: null };
@@ -508,7 +528,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
       let libre = 80; fotos.forEach((l, n) => { if (l.length) c.sitios.forEach(x => { const q = sitioIda(c, (t + n * dt - c.t0) / 1000 / dura, x, h); if (visible(q)) l.forEach(o => { libre = Math.min(libre, Math.hypot(q.x - o.x, q.y - o.y) - r * q.e - o.R * o.e); }); }); });
       hueca = Math.max(hueca, libre); const nota = libre + Math.random() * 20; if (nota > mejor) { mejor = nota; elegido = c; }
     });
-    if (hueca < 0 && (f.espera = (f.espera || 0) + 1) <= 15) { f.ini = t + 1000; return false; }
+    if (hueca < 0 && (f.espera = (f.espera || 0) + 1) <= (f.vuelve ? 45 : 15)) { f.ini = t + 1000; return false; }
     Object.assign(f, elegido, { lista: 1 }); return true;
   }
   function moverIdas() {
@@ -519,11 +539,15 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
       if (t < f.ini || !f.lista && !elegirPunto(f, h, t)) return;   // ini: cuándo le toca salir
       const [nave, dura] = IDAS[f.k]; let e = g.querySelector(`[data-f="${f.i}"]`);
       if (!e) {
-        g.insertAdjacentHTML("beforeend", `<g data-f="${f.i}" data-k="${f.k}">${f.sitios.map(([, , , b]) => `<g>${silueta(nave, horaLocal(), BAHIAS[b])}</g>`).join("")}</g>`); e = g.lastElementChild;
+        g.insertAdjacentHTML("beforeend", `<g data-f="${f.i}" data-k="${f.k}">${f.sitios.map(([, , , b]) => `<g>${f.vuelve ? chorros(nave) : ""}${silueta(nave, horaLocal(), BAHIAS[b])}</g>`).join("")}</g>`); e = g.lastElementChild;
       }
       f.sitios.forEach((s, i) => {
         const q = sitioIda(f, paso(f), s, h), se = q.y > -h - 90 && q.y < 440, c = e.children[i]; if (c.hasAttribute("display") === se) { if (se) c.removeAttribute("display"); else c.setAttribute("display", "none"); }
         if (se) c.setAttribute("transform", `translate(${q.x.toFixed(2)} ${q.y.toFixed(2)}) scale(${f.s} 1) rotate(${q.g.toFixed(2)}) scale(${q.e.toFixed(3)} ${(q.l * q.e).toFixed(3)})`);
+        if (se && q.chorro) {   // los chorros tiemblan un poco, y la llama de los motores se apaga
+          const a = c.firstElementChild; a.removeAttribute("display"); a.setAttribute("opacity", Math.min(1, q.chorro * 1.5).toFixed(2)); [...a.children].forEach((x, j) => x.lastElementChild.setAttribute("transform", `scale(1 ${(q.chorro * (0.88 + 0.12 * Math.sin(t / 45 + i * 2 + j))).toFixed(3)})`));
+          c.querySelectorAll("[data-llama]").forEach(x => x.setAttribute("opacity", (0.55 * (1 - q.chorro)).toFixed(2)));
+        }
       });
     });
   }
