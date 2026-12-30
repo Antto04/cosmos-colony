@@ -427,7 +427,7 @@ ${porTipo(x => {
     document.addEventListener("click", actuar);
     document.addEventListener("change", e => { const x = e.target.dataset; if (e.target.id === "sector" && V.L) { V.L.sn = +e.target.value; pintar(); guardar(); return; } if (x.ins !== undefined) { V.L.fl[+x.ins].f = +e.target.value; pintar(); return; } if (x.mt !== undefined) { V.mt[+x.mt] = e.target.value; pintar(); return; } if (x.nom !== undefined) { R.nombrePuesto(S, +x.nom, e.target.value); pintar(); guardar(); return; } if (!x.caza || !e.target.value) return; const [l, s] = e.target.value.split("-").map(Number); R.cambiarPieza(S, +x.caza, +x.t, l, s); const h = S.naves.find(n => n.i === +x.caza); if (h) verCaza(h); pintar(); guardar(); });
     document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches("g[data-a]")) { e.preventDefault(); actuar(e); } });
-    $("#dlg").addEventListener("click", e => { if (e.target === e.currentTarget && e.target.className === "menu") e.target.close(); });
+    $("#dlg").addEventListener("click", e => { const d = e.currentTarget, r = d.getBoundingClientRect(); if (e.target === d && d.className === "menu" && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) d.close(); });
     $("#dlg").addEventListener("cancel", e => { if (S.online && S.t >= S.fin) e.preventDefault(); });
     setInterval(latido, 1000); setInterval(guardar, 10000);
   }

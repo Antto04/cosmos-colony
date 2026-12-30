@@ -41,15 +41,16 @@
     const clave = () => "ff-planeta-tema-" + g.modo(), tema = () => { const t = leer(clave(), {}); return t && typeof t === "object" ? t : {}; };
     const tinte = t => Number.isFinite(t.tn) ? Math.max(0, Math.min(100, t.tn)) : HEX(t.ac) ? 100 : 0;
     function aplicar() {
-      const t = tema(), e = document.documentElement.style, ac = HEX(t.ac), ln = HEX(t.ln), n = tinte(t), c = ac || "#ff9b73", v = {};
+      const t = tema(), e = document.documentElement.style, ac = HEX(t.ac), ln = HEX(t.ln), nv = HEX(t.nv), n = tinte(t), c = ac || "#ff9b73", v = {};
       if (ac) {
         const [r, a, b] = [1, 3, 5].map(i => parseInt(ac.slice(i, i + 2), 16));
         v.sol = ac; v.sobre = .299 * r + .587 * a + .114 * b > 140 ? "#14101a" : "#ffffff"; v.luz = `color-mix(in srgb,${ac} 45%,#fff)`; v.est = `color-mix(in srgb,${ac} 60%,#fff)`;
       }
+      if (nv) { v.nluz = nv; v.nmot = `color-mix(in srgb,${nv} 35%,#fff)`; v.nven = `color-mix(in srgb,${nv} 75%,#fff)`; }
       // El tinte lleva los fondos hacia el color elegido, sin perder contraste con el texto
       if (n) [["bg", "#21131f", 9], ["pan", "#33202f", 17], ["pan2", "#452c3e", 27], ["pista", "#5e4055", 38]].forEach(([k, base, m]) => { v[k] = `color-mix(in srgb,color-mix(in srgb,${c} ${m}%,#14141b) ${n}%,${base})`; });
       if (n) v.mu = `color-mix(in srgb,color-mix(in srgb,${c} 18%,#d6d6de) ${n}%,#d3b3b6)`;
-      ["sol", "sobre", "luz", "est", "bg", "pan", "pan2", "pista", "mu"].forEach(k => v[k] ? e.setProperty("--" + k, v[k]) : e.removeProperty("--" + k));
+      ["sol", "sobre", "luz", "est", "bg", "pan", "pan2", "pista", "mu", "nluz", "nmot", "nven"].forEach(k => v[k] ? e.setProperty("--" + k, v[k]) : e.removeProperty("--" + k));
       if (ln) e.setProperty("--lin", ln); else e.removeProperty("--lin");
       document.documentElement.toggleAttribute("data-lineas", !!ln);
     }
@@ -62,9 +63,11 @@
         const c = HEX(t[k]), propio = c && !COLORES.some(x => x[1] === c);
         return `<div class="muestras">${btn("tema", k + "-", "Por defecto", { on: !c })}${COLORES.map(([m, x]) => `<button class="mc" data-a="tema" data-v="${k}-${x}" style="background:${x}" aria-label="${m}" aria-pressed="${c === x}"></button>`).join("")}<button class="mc arco" data-a="propio" data-v="${k}" aria-label="Color personalizado" aria-pressed="${!!propio || libre === k}"></button></div>` + (libre === k ? `<div class="cuadro" id="sv"><i></i></div><div class="tono" id="hu"><i></i></div><p class="mu">Arrastra con el dedo para elegir el color. <b id="hx"></b></p>` : "");
       };
-      abrir(`<h2>⚙️ Ajustes</h2><p class="mu">Colores del modo ${g.modo()}. Cada modo guarda los suyos, solo en este dispositivo.</p>
+      abrir(`<h2>🎨 Personalización</h2><p class="mu">Colores del modo ${g.modo()}. Cada modo guarda los suyos, solo en este dispositivo.</p>
 <h3>Color de la interfaz</h3><p class="mu">Botones principales, pestaña activa y detalles.</p>${fila("ac")}
 <h3>Líneas de los bloques</h3><p class="mu">Una línea en el lado izquierdo de cada bloque. Por defecto, sin línea.</p>${fila("ln")}
+<h3>Luces de las naves</h3><p class="mu">Cabina, ventanas y estela del propulsor. Las flotas enemigas conservan su color rojizo.</p>${fila("nv")}
+<svg class="hangar" viewBox="0 0 360 84" role="img" aria-label="Muestra de tus naves con las luces elegidas"><g transform="translate(42 24)">${Escena.silueta("caza", 1)}</g><g transform="translate(42 62)">${Escena.silueta("explorador", 1)}</g><g transform="translate(130 46) scale(.7)">${Escena.silueta("carguero", 1)}</g><g transform="translate(278 52) scale(.66)">${Escena.silueta("acorazado", 1)}</g></svg>
 <h3><label for="tinte">Tinte de bloques y fondo</label></h3><p class="mu">Lleva los fondos hacia el color de la interfaz.</p><input type="range" id="tinte" min="0" max="100" value="${n}"><p class="mu" id="tinten"></p>${pie(btn("temacero", "", "Restaurar colores"))}`);
       const ver = v => { $("#tinten").textContent = v ? v + "%" : "Sin tinte"; }; ver(n);
       $("#tinte").addEventListener("input", e => { cambiar("tn", +e.target.value); ver(+e.target.value); });
@@ -142,7 +145,7 @@ ${!n || editar ? `<label for="pfn" class="mu">Tu nombre, de 3 a 16 caracteres</l
       perfil() { perfil(); return 1; }, editarnombre() { perfil(1); $("#pfn").focus(); return 1; },
       nombre() { const n = $("#pfn").value.replace(/[^\p{L}\p{N} _-]/gu, "").replace(/\s+/g, " ").trim().slice(0, 16); if (n.length < 3) { $("#pfe").textContent = "Escribe entre 3 y 16 letras, números, espacios o guiones."; return 1; } if (!poner("ff-planeta-nombre", n)) { $("#pfe").textContent = "Este navegador no permite guardar datos."; return 1; } perfil(); return 1; },
       tema(v) { const [k, c] = [v.slice(0, 2), HEX(v.slice(3))]; libre = null; cambiar(k, c); ajustes(); return 1; },
-      propio(k) { libre = libre === k ? null : k; if (libre) hsv = aHsv(HEX(tema()[k]) || "#ff9b73"); ajustes(); return 1; },
+      propio(k) { libre = libre === k ? null : k; if (libre) hsv = aHsv(HEX(tema()[k]) || (k === "nv" ? "#ffd9a0" : "#ff9b73")); ajustes(); return 1; },
       temacero() { try { localStorage.removeItem(clave()); } catch (e) { /* sin almacenamiento */ } libre = null; aplicar(); ajustes(); return 1; },
       exportar() { exportar(); return 1; }, elegir() { $("#gfi").click(); return 1; },
       codigo() {
