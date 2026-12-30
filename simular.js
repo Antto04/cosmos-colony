@@ -10,9 +10,11 @@ function jugar(S) {
   // Paga las reparaciones que pueda con la mitad de sus aleaciones; el resto espera su turno
   const nr = R.averiadas(S).length, ale0 = S.ale; S.nr = (S.nr || 0) + nr;
   if (nr) { S.ale = Math.floor(ale0 / 2); const n = R.repararYaTodas(S); S.ale += ale0 - Math.floor(ale0 / 2); S.gRep = (S.gRep || 0) + n * R.REPARAR; S.nYa = (S.nYa || 0) + n; }
-  for (const k of ["carguero", "explorador", "acorazado"]) S.fus = (S.fus || 0) + R.fusionarTodo(S, k);
+  // Con menos de 20 naves de un tipo no fusiona: cada misión pide 10
+  const TRES = ["carguero", "explorador", "acorazado"]; S.d10 = S.d10 || {}; TRES.forEach(k => { if (!S.d10[k] && R.ocupadas(S, k) >= 10) S.d10[k] = S.t / 1440; });
+  for (const k of TRES) if (R.ocupadas(S, k) >= 20) S.fus = (S.fus || 0) + R.fusionarTodo(S, k);
   for (let n = 0; n < 6; n++) for (let g = 2; g >= 0; g--) {
-    const k = ["carguero", "explorador", "acorazado"].sort((a, b) => R.ocupadas(S, a) - R.ocupadas(S, b))[0];
+    const k = TRES.find(x => R.ocupadas(S, x) < 10) || TRES.slice().sort((a, b) => R.ocupadas(S, a) - R.ocupadas(S, b))[0];
     if (R.crear(S, k, g, 5)) S.cont.slice().forEach(c => { R.abrir(S, c.i); S.cre = (S.cre || 0) + 1; });
   }
   // Renovar flota: si la bahía está llena, retira las naves más flojas
@@ -64,6 +66,7 @@ for (const d of hitos) { const f = tabla[d], m = i => (f.reduce((a, x) => a + x[
 const md = f => (todas.reduce((a, S) => a + f(S), 0) / partidas).toFixed(0);
 console.log("aleaciones gastadas en reparar:", md(S => S.gRep || 0), "| averías:", md(S => S.nr), "| pagadas al instante:", md(S => S.nYa || 0), "| contenedores:", md(S => S.cre || 0), "| ciclos automáticos:", md(S => S.cic || 0), "| fusiones:", md(S => S.fus));
 console.log("misiones:", ["exploracion", "combate", "hallazgo", "transporte", "investigacion", "asedio"].map(k => k + " " + md(S => (S.lz || {})[k] || 0) + " (sector " + (todas.reduce((a, S) => a + ((S.sec || {})[k] || 0), 0) / Math.max(1, todas.reduce((a, S) => a + ((S.lz || {})[k] || 0), 0))).toFixed(1) + ")").join(", "), "| informes:", md(S => S.dec || 0), "retiradas:", md(S => S.ret || 0), "| bahías:", md(S => R.enBahia(S, 1).length), md(S => R.enBahia(S, 2).length));
-console.log("investigación, por misión: " + [0, 1].map(j => (todas.reduce((a, S) => a + S.iv[j], 0) / todas.reduce((a, S) => a + S.lz.investigacion, 0)).toFixed(1)).join(" piezas y ") + " naves");
+console.log("día en que reúne 10: " + ["carguero", "explorador", "acorazado"].map(k => k + " " + todas.map(S => S.d10[k] ? S.d10[k].toFixed(1) : "nunca").join("/")).join(", "));
+console.log("investigación, por misión: " + [0, 1].map(j => (todas.reduce((a, S) => a + ((S.iv || [0, 0])[j]), 0) / todas.reduce((a, S) => a + ((S.lz || {}).investigacion || 0), 0)).toFixed(1)).join(" piezas y ") + " naves");
 console.log("flotas enemigas frenadas por el escudo: " + md(S => S.ola.fr || 0) + " | plasma final: " + md(S => S.plasma));
 console.log("partidas con más de un turno bloqueado al día:", atascos, "de", partidas);

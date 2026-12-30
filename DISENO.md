@@ -64,7 +64,7 @@ Como en Fusion Fleet (`menu.js`): ayuda de la pantalla actual, consejos, guardad
 
 ## Misiones
 
-Cada una admite solo un tipo de nave, en flotillas de 10 y con 100 naves como máximo. Todas deben alcanzar la velocidad del sector; los exploradores y los acorazados, su nivel, sin importar las estrellas. Las misiones de cazas piden 10 naves como mínimo (la exploración, una flotilla completa), como en Fusion Fleet; las demás, una. Posible ampliación del mínimo a los asedios, por decidir.
+Cada una admite solo un tipo de nave, en flotillas de 10 y con 100 naves como máximo. Todas deben alcanzar la velocidad del sector; los exploradores y los acorazados, su nivel, sin importar las estrellas. Todas las misiones, en los dos modos, piden 10 naves como mínimo (la exploración, una flotilla completa). Una automatización con menos se detiene al volver.
 
 | Misión | Nave | Rival | Recompensa |
 |---|---|---|---|

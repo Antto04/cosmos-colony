@@ -502,7 +502,7 @@
     if (k === "investigacion") { gan.pz = hs.reduce((a, h) => a + seguro(explora(h)), 0); naves = hs.reduce((a, h) => a + seguro(escaneo(h)), 0); }
     if (k === "exploracion") gan.pz = Math.round(fl.filter(f => f.s.length === FLOTILLA).reduce((a, f) => a + Math.min(1, explora(hs.find(h => h.i === insigniaDe(S, k, f)) || hs[0]) / 100), 0));
     const av = !hs.length ? "Elige naves" : hs.length > MAX_NAVES ? "Máximo 100 naves" : hs.length !== ids.length || hs.some(h => !lista(S, h) || M.nave !== h.k) ? "Hay naves no disponibles"
-      : vel < rq ? "Alguna nave no alcanza la velocidad" : k === "exploracion" && !llenas ? "Necesitas una flotilla de 10 naves" : (k === "combate" || k === "hallazgo") && hs.length < FLOTILLA ? "Necesitas al menos 10 naves"
+      : vel < rq ? "Alguna nave no alcanza la velocidad" : k === "exploracion" && !llenas ? "Necesitas una flotilla de 10 naves" : hs.length < FLOTILLA ? "Necesitas al menos 10 naves"
       : k === "hallazgo" && S.pi < costePartes(sn) ? "Faltan partes de hallazgo" : "";
     return { av, min, gan, mat, naves, vel, vp, rq, llenas, n: hs.length, prob: probRival(k, sn) };
   }
