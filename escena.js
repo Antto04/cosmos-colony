@@ -316,15 +316,15 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
      cogen altura y se pierden de vista. Si la frena el escudo, da media vuelta; si nadie defiende, pasa por encima. */
   const ASALTO = 75; let asalto = null;
   const suave = p => { p = Math.max(0, Math.min(1, p)); return p * p * (3 - 2 * p); };
-  // Cuántas naves representan a cada bando. Cazas rivales: uno por flotilla completa; acorazados de ambos: uno por cada 20 y hasta 5; siempre uno al menos. Tus cazas, hasta 10
-  const seVen = (nave, n, rival) => nave === "acorazado" ? Math.max(1, Math.min(5, Math.floor(n / 20))) : rival ? Math.max(1, Math.min(10, Math.floor(n / 10))) : Math.min(10, n);
+  // Cuántas naves representan a cada bando: un caza por flotilla completa, hasta 10; un acorazado por cada 20, hasta 5; siempre uno al menos
+  const seVen = (nave, n) => Math.max(1, nave === "acorazado" ? Math.min(5, Math.floor(n / 20)) : Math.min(10, Math.floor(n / 10)));
   // info: { id, faltan (segundos), N (rivales), n (tus cazas), modo: "lucha", "frena" o "robo" }, o null si no hay ninguna cerca
   function asediar(info) {
     const t = Date.now(); if (quieto.matches) { asalto = null; return; }
     if (!info) { if (asalto && t < asalto.t1 - 2000) asalto = null; return; }
     if (!asalto || asalto.id !== info.id) asalto = { id: info.id, t1: t + info.faltan * 1000, ult: t, alza: info.modo === "lucha" ? Math.max(0, Math.min(1, (45 - info.faltan) / 25)) : 0 };
     if (Math.abs(asalto.t1 - t - info.faltan * 1000) > 1500) asalto.t1 = t + info.faltan * 1000;
-    const nave = info.nave || "caza"; Object.assign(asalto, { modo: info.modo, nave, N: seVen(nave, info.N, true) }); if (info.n) asalto.n = seVen(nave, info.n);
+    const nave = info.nave || "caza"; Object.assign(asalto, { modo: info.modo, nave, N: seVen(nave, info.N) }); if (info.n) asalto.n = seVen(nave, info.n);
   }
   // Al observar a pantalla completa puede haber cielo de más por encima (hueco): las naves que suben lo recorren entero antes de perderse
   const hueco = m => document.body.classList.contains("mirar") ? Math.max(0, m.f / m.a) : 0;
