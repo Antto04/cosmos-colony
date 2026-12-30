@@ -41,7 +41,29 @@
      Cada momento: hora, cielo con polvo, a medias y limpio (arriba y abajo), color de la luz, su fuerza y estrellas visibles */
   const NOCHE = [["#1d1230", "#4d2745"], ["#141232", "#3a3160"], ["#0a1030", "#2a3f78"], "#10163c", 0.58, 1], DIA = [["#a05a58", "#f2b78f"], ["#7d86c4", "#ffe0c6"], ["#3a93da", "#d3f0fb"], "#ffffff", 0, 0];
   const MOMENTOS = [[0, ...NOCHE], [5.2, ...NOCHE], [6.8, ["#6a3a62", "#f0a083"], ["#5f5796", "#ffbf9f"], ["#4c74b8", "#ffd3b0"], "#ff9a78", 0.14, 0.25], [8.8, ...DIA], [17.6, ...DIA], [19.6, ["#713558", "#ffb48a"], ["#59438a", "#ffae88"], ["#3d4f9e", "#ffac7c"], "#e0705a", 0.18, 0.3], [21.4, ...NOCHE], [24, ...NOCHE]];
+  /* Eclipses: qué parte del sol tapan el planeta, su anillo y la luna, medida en unos 600 puntos de su disco. La oscuridad crece poco a poco
+     mientras queda sol y solo es completa (como de noche) al cubrirse del todo */
+  const SOL = 19, LUNA = 23, PUNTOS = (() => { const l = []; for (let x = -SOL; x <= SOL; x += 1.35) for (let y = -SOL; y <= SOL; y += 1.35) if (x * x + y * y <= SOL * SOL) l.push([x, y]); return l; })();
+  let ultimo = { h: -1 };
+  function eclipse(h) {
+    if (ultimo.h === h) return ultimo;
+    const r = { h, d: 0, total: 0, gigante: 0, luna: 0 }, s = posicion("sol", h), g = posicion("gigante", h), l = posicion("luna", h);
+    ultimo = r; if (!s.on) return r;
+    const c = Math.cos(16 * Math.PI / 180), n = Math.sin(16 * Math.PI / 180); let tapa = 0;
+    PUNTOS.forEach(([a, b]) => {
+      const x = s.x + a - g.x, y = s.y + b - g.y, u = x * c - y * n, v = x * n + y * c, e = g.on && Math.hypot(x, y) < 84, k = l.on && Math.hypot(s.x + a - l.x, s.y + b - l.y) < LUNA;
+      const anillo = g.on && Math.hypot(u / 156, v / 36) < 1 && Math.hypot(u / 144, v / 24) > 1;
+      if (e) r.gigante++; if (k) r.luna++; if (e || k || anillo) tapa++;
+    });
+    const N = PUNTOS.length, q = tapa / N, f = Math.max(0, (q - 0.85) / 0.15); r.gigante /= N; r.luna /= N;
+    r.total = f * f * (3 - 2 * f); r.d = 0.55 * Math.pow(q, 1.5) + 0.45 * r.total; return r;
+  }
   function momento(h) {
+    const m = momentoSolar(h), { d } = eclipse(h); if (!d) return m;
+    const [a, b, c, luz, f, est] = NOCHE;
+    return { cielos: m.cielos.map((x, k) => x.map((y, z) => mezcla(y, [a, b, c][k][z], d))), luz: mezcla(m.luz, luz, d), f: m.f + (f - m.f) * d, est: m.est + (est - m.est) * d };
+  }
+  function momentoSolar(h) {
     const i = MOMENTOS.findIndex((m, j) => h < MOMENTOS[j + 1][0]), a = MOMENTOS[i], b = MOMENTOS[i + 1], p = (h - a[0]) / (b[0] - a[0]);
     return { cielos: [1, 2, 3].map(k => [0, 1].map(z => mezcla(a[k][z], b[k][z], p))), luz: mezcla(a[4], b[4], p), f: a[5] + (b[5] - a[5]) * p, est: a[6] + (b[6] - a[6]) * p };
   }
@@ -59,24 +81,33 @@
   const nube = (x, y, e) => `<path transform="translate(${x} ${y}) scale(${e})" d="M-60 0a16 16 0 0 1 6 -30a26 26 0 0 1 46 -14a20 20 0 0 1 34 8a18 18 0 0 1 24 36z" fill="#ffffff"/>`;
   /* Órbitas: elipses que se recorren con la hora del dispositivo. La mitad del ciclo pasa sobre el horizonte y la otra media, tras las montañas.
      ciclo y sale en horas (sale: primera salida del día); centro, radios y sentido (1: de izquierda a derecha). El ciclo divide 24 para no saltar a medianoche. */
-  const ORBITAS = { gigante: { ciclo: 4, sale: 0, x: 320, y: 372, rx: 330, ry: 252, s: 1 }, luna: { ciclo: 2, sale: 0.5, x: 320, y: 322, rx: 370, ry: 262, s: -1 } };
+  const ORBITAS = { gigante: { ciclo: 4, sale: 0, x: 320, y: 372, rx: 330, ry: 252, s: 1 }, luna: { ciclo: 2, sale: 0.5, x: 320, y: 322, rx: 370, ry: 245, s: -1 } };
   function posicion(k, h) {
+    if (k === "sol") { const d = (h - 6) / 14; return { x: -20 + d * 680, y: 330 - Math.sin(d * Math.PI) * 270, on: d > 0 && d < 1 }; }
     const o = ORBITAS[k], p = (((h - o.sale) / o.ciclo) % 1 + 1) % 1, a = p * 2 * Math.PI;
     return { x: o.x - o.s * o.rx * Math.cos(a), y: o.y - o.ry * Math.sin(a), on: p < 0.5 };
   }
   const orbita = (k, h) => { const p = posicion(k, h); return `transform="translate(${p.x.toFixed(2)} ${p.y.toFixed(2)})" visibility="${p.on ? "visible" : "hidden"}"`; };
-  // Mueve los astros sin redibujar la escena
+  // Mueve los astros sin redibujar la escena. Durante un eclipse retoca además los colores, sin sustituir nada: así no se pierde un toque
+  let dibujada = null;
+  function igualar(a, b) {
+    if (a.matches("[data-vuelos],[data-idas],[data-asalto]")) return;
+    for (const { name, value } of b.attributes) if (a.getAttribute(name) !== value) a.setAttribute(name, value);
+    if (a.children.length === b.children.length) for (let i = 0; i < a.children.length; i++) igualar(a.children[i], b.children[i]);
+  }
   function girar(h = horaLocal()) {
+    const e = eclipse(h), svg = dibujada && document.querySelector(".escena svg");
+    if (svg && e.d !== dibujada.d && (Math.abs(e.d - dibujada.d) > 0.004 || !e.d || e.d === 1)) { const t = document.createElement("template"); t.innerHTML = planeta(dibujada.S, dibujada.on, h); igualar(svg, t.content.firstElementChild); }
     document.querySelectorAll("[data-astro]").forEach(e => { const p = posicion(e.dataset.astro, h); e.setAttribute("transform", `translate(${p.x.toFixed(2)} ${p.y.toFixed(2)})`); e.setAttribute("visibility", p.on ? "visible" : "hidden"); });
   }
   function cielo(L, h) {
-    const q = L / 15, m = momento(h), [, abajo] = aire(L, h), dia = (h - 6) / 14, polvo = 1 - q, claro = 1 - m.est;
-    const sol = dia > 0 && dia < 1 ? `<g transform="translate(${Math.round(-20 + dia * 680)} ${Math.round(330 - Math.sin(dia * Math.PI) * 270)})"><circle r="60" fill="#fff1c9" opacity=".16"/><circle r="38" fill="#fff1c9" opacity=".28"/><circle r="22" fill="#fff6dc"/></g>` : "";
+    const q = L / 15, m = momento(h), [, abajo] = aire(L, h), polvo = 1 - q, ec = eclipse(h), claro = 1 - m.est;
+    const sol = `<g data-astro="sol" ${orbita("sol", h)}><circle r="60" fill="#fff1c9" opacity=".16"/><circle r="38" fill="#fff1c9" opacity=".28"/><circle r="33" fill="#ffffff" opacity="${(0.55 * ec.total).toFixed(2)}"/><circle r="${SOL}" fill="#fff6dc"/></g>`, contraluz = (k, r, f) => `<circle r="${r}" fill="#0b0a1c" opacity="${(f * ec[k] * ec.d).toFixed(3)}"/>`;   // el astro que tapa el sol se ve a contraluz
     return `<path fill="${ESPACIO}" d="M-600 -3000h1840v2300h-1840z"/><path fill="url(#espacio)" d="M-600 -701h1840v702h-1840z"/><path fill="url(#cielo)" d="M-600 0h1840v400h-1840z"/>
 <g stroke="url(#altas)" stroke-linecap="round">${ALTAS}</g>
 <g fill="#fff1e8" opacity="${(m.est * (0.45 + 0.55 * q)).toFixed(2)}">${ESTRELLAS.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join("")}</g>
-${sol}<g data-astro="gigante" ${orbita("gigante", h)}><g transform="rotate(-16)"><circle r="100" fill="#ffe3c4" opacity="${(0.06 * q).toFixed(2)}"/><path d="M-150 0a150 30 0 0 1 300 0" fill="none" stroke="#ffd3ad" stroke-width="12"/><circle r="84" fill="url(#gig)"/><path d="M-82 -18q82 26 164 0M-78 30q78 24 156 0" stroke="#d96a68" stroke-width="9" fill="none" opacity=".55"/><g fill="none" opacity="${q.toFixed(2)}"><path d="M-70 -46q70 22 140 0M-60 58q60 18 120 0" stroke="#fff1e8" stroke-width="5" opacity=".55"/><path d="M-84 6q84 26 168 0" stroke="#c95a62" stroke-width="4" opacity=".5"/><ellipse cx="-34" cy="42" rx="15" ry="7" fill="#c95a62" opacity=".6"/></g><path d="M40 -74a84 84 0 0 1 -30 157q70 -60 30 -157z" fill="#8c3f5b" opacity=".45"/><path d="M-150 0a150 30 0 0 0 300 0" fill="none" stroke="#fff1e8" stroke-width="12"/><path d="M-150 0a150 30 0 0 0 300 0" fill="none" stroke="#c98f7f" stroke-width="2" opacity="${q.toFixed(2)}"/></g></g>
-<g data-astro="luna" ${orbita("luna", h)} opacity="${(0.82 + 0.18 * m.est).toFixed(2)}"><circle r="34" fill="#f4ecff" opacity="${(0.12 * m.est).toFixed(2)}"/><circle r="20" fill="#ece6f2"/><g fill="#b9aecb" opacity=".75"><circle cx="-7" cy="-6" r="4.5"/><circle cx="5" cy="4" r="3.2"/><circle cx="-5" cy="9" r="2.4"/><circle cx="4" cy="-11" r="2"/></g><path d="M9 -17.9a20 20 0 0 1 -9 37.9q19 -14 9 -37.9z" fill="#5d4f7c" opacity=".5"/></g>
+${sol}<g data-astro="gigante" ${orbita("gigante", h)}><g transform="rotate(-16)"><circle r="100" fill="#ffe3c4" opacity="${(0.06 * q).toFixed(2)}"/><path d="M-150 0a150 30 0 0 1 300 0" fill="none" stroke="#ffd3ad" stroke-width="12"/><circle r="84" fill="url(#gig)"/><path d="M-82 -18q82 26 164 0M-78 30q78 24 156 0" stroke="#d96a68" stroke-width="9" fill="none" opacity=".55"/><g fill="none" opacity="${q.toFixed(2)}"><path d="M-70 -46q70 22 140 0M-60 58q60 18 120 0" stroke="#fff1e8" stroke-width="5" opacity=".55"/><path d="M-84 6q84 26 168 0" stroke="#c95a62" stroke-width="4" opacity=".5"/><ellipse cx="-34" cy="42" rx="15" ry="7" fill="#c95a62" opacity=".6"/></g><path d="M40 -74a84 84 0 0 1 -30 157q70 -60 30 -157z" fill="#8c3f5b" opacity=".45"/>${contraluz("gigante", 84, 0.62)}<path d="M-150 0a150 30 0 0 0 300 0" fill="none" stroke="#fff1e8" stroke-width="12"/><path d="M-150 0a150 30 0 0 0 300 0" fill="none" stroke="#c98f7f" stroke-width="2" opacity="${q.toFixed(2)}"/></g></g>
+<g data-astro="luna" ${orbita("luna", h)} opacity="${Math.min(1, 0.82 + 0.18 * m.est + ec.luna).toFixed(2)}"><g transform="scale(${LUNA / 20})"><circle r="34" fill="#f4ecff" opacity="${(0.12 * m.est).toFixed(2)}"/><circle r="20" fill="#ece6f2"/><g fill="#b9aecb" opacity=".75"><circle cx="-7" cy="-6" r="4.5"/><circle cx="5" cy="4" r="3.2"/><circle cx="-5" cy="9" r="2.4"/><circle cx="4" cy="-11" r="2"/></g><path d="M9 -17.9a20 20 0 0 1 -9 37.9q19 -14 9 -37.9z" fill="#5d4f7c" opacity=".5"/>${contraluz("luna", 20, 0.9)}</g></g>
 <path fill="${abajo}" opacity="${(0.5 * polvo).toFixed(2)}" d="M-600 0h1840v400h-1840z"/>
 <g fill="${mezcla(abajo, "#fff1e8", 0.25)}" opacity="${(0.3 * polvo).toFixed(2)}"><path d="M-600 150q460 -40 920 0t920 0v34q-460 40 -920 0t-920 0z"/><path d="M-600 236q460 36 920 0t920 0v30q-460 -36 -920 0t-920 0z"/></g>
 <g opacity="${(Math.max(0, q - 0.4) * 1.3 * (0.25 + 0.75 * claro)).toFixed(2)}">${tinte(nube(110, 96, 0.9) + nube(236, 218, 0.6) + nube(-260, 130, 1.2) + nube(900, 110, 1.3) + nube(1120, 210, 0.8) + nube(-480, 220, 0.8) + nube(470, -90, 1) + nube(130, -210, 1.3) + nube(540, -300, 0.7), h)}</g>`;
@@ -235,6 +266,7 @@ ${sol}<g data-astro="gigante" ${orbita("gigante", h)}><g transform="rotate(-16)"
 
   const horaLocal = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600 + d.getMilliseconds() / 3.6e6; };
   function planeta(S, on, h = horaLocal()) {
+    dibujada = { S, on, d: eclipse(h).d };
     const b = k => {
       const [x, y] = POS[k], ast = !Reglas.EDIFICIOS[k], nv = ast ? [1, 3, 6, 10][Math.min(3, Math.floor(S.naves.length / 40))] : Reglas.piezaDe(S, k)[0], t = ast ? CORTO[k] : `${CORTO[k]}${nv ? " N" + nv : ""}`, w = t.length * 12.5 + 22;
       return `<g role="button" tabindex="0" data-a="edificio" data-v="${k}" aria-label="${ast ? { mando: "Puesto de mando", astillero: "Astillero" }[k] : `${Reglas.EDIFICIOS[k].n}, ${Reglas.PIEZAS[Reglas.EDIFICIOS[k].t].toLowerCase()} de nivel ${Reglas.piezaDe(S, k)[0]}`}" transform="translate(${x} ${y})"><rect x="-90" y="-120" width="180" height="160" fill="transparent"/>${tinte(E[k](nv, on), h, true)}<rect class="et" x="${-w / 2}" y="8" width="${w}" height="32" rx="8"/><text y="32">${t}</text></g>`;
@@ -256,5 +288,5 @@ ${on ? `<path d="M-40 480A360 330 0 0 1 680 480" fill="#74e3d0" opacity=".1"/><p
 </svg>`.replace('fill="#74e3d0" opacity=".1"/>', 'fill="#74e3d0" opacity=".1" pointer-events="none"/>');
   }
 
-  window.Escena = { planeta, fase, girar, posicion, volar, despegar, trayecto, silueta, asediar, encuentro, ASALTO, trafico, sitioIda, IDAS };
+  window.Escena = { planeta, fase, girar, eclipse, posicion, volar, despegar, trayecto, silueta, asediar, encuentro, ASALTO, trafico, sitioIda, IDAS };
 })();
