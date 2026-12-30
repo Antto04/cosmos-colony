@@ -282,7 +282,7 @@ ${porTipo(x => {
     return { id: o + a.t1, nave: R.FLOTAS[o].nave, faltan, N: a.en.length, n, modo: n ? "lucha" : on ? "frena" : "robo" };
   }
   const libresPorTipo = () => S.naves.reduce((a, h) => { if (R.lista(S, h)) { a[h.k] = (a[h.k] || 0) + 1; if (h.r) a["r" + h.r]++; } return a; }, { r1: 0, r2: 0 });
-  function relojes() { Escena.girar(); vigilarCielo(); Escena.asediar(cerca()); Escena.volar(libresPorTipo);
+  function relojes() { Escena.girar(); franja(); vigilarCielo(); Escena.asediar(cerca()); Escena.volar(libresPorTipo);
     document.querySelectorAll("[data-t1]").forEach(e => { e.style.width = Math.min(100, 100 * (S.t - e.dataset.t0) / (e.dataset.t1 - e.dataset.t0)) + "%"; });
     document.querySelectorAll("[data-q]").forEach(e => { e.textContent = "Quedan " + Ts(e.dataset.q - S.t); });
     document.querySelectorAll("[data-r]").forEach(e => { e.textContent = Ts(e.dataset.r - S.t); });
@@ -350,7 +350,7 @@ ${porTipo(x => {
       const b = R.enBatalla(S, o); if (!b) return;
       visor.y = scrollY; document.body.classList.add("luchar"); velar();
       Batalla.abrir({ nave: R.FLOTAS[o].nave, n: b.ids.length, N: b.en.length, log: b.r.log, estado: () => { const a = S.t + (Date.now() - ultimo) / 60000; return R.enBatalla(S, o) === b ? { f: (a - b.t1) / (b.t2 - b.t1), queda: Ts(Math.max(0, b.t2 - a)) } : { fin: 1, win: b.r.win }; } });
-      $("#lucha-salir").focus({ preventScroll: true }); return 1;
+      franja(); $("#lucha-salir").focus({ preventScroll: true }); return 1;
     },
     escudo() { R.escudo(S, !S.escudoOn); },
     tipo(k) { V.k = k; }, crear(v) { const [g, n] = v.split("-").map(Number), c = R.crear(S, V.k, g, n); if (c) avisar(c === 1 ? "Contenedor listo para abrir." : `${c} contenedores listos para abrir.`); },
@@ -425,14 +425,19 @@ ${porTipo(x => {
   const mirando = () => document.body.classList.contains("mirar");
   const velar = () => { if (navigator.wakeLock && !document.hidden) navigator.wakeLock.request("screen").then(w => { if (vela) vela.release(); vela = w; if (!mirando() && !Batalla.abierta()) { w.release(); vela = null; } }).catch(() => {}); };
   const asomar = () => { const b = $("#salir"); b.classList.add("on"); clearTimeout(asomar.t); asomar.t = setTimeout(() => b.classList.remove("on"), 3000); };
+  // Color de la franja de la hora del móvil. Safari solo lo toma al aparecer el elemento: en cada cambio se pone uno nuevo
+  function franja() {
+    const v = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), c = Batalla.abierta() ? "#05040f" : mirando() ? v("--cima") || "#060512" : v("--bg"); if (franja.c === c) return;
+    franja.c = c; $("meta[name=theme-color]").content = c; const e = $("#techo"), n = e.cloneNode(); n.style.backgroundColor = c; e.replaceWith(n);
+  }
   function mirar(si) {
     if (si === mirando()) return; const raiz = document.documentElement; if (si) mirar.y = scrollY;
-    document.body.classList.toggle("mirar", si); ["header", "#main", "#nav"].forEach(x => { $(x).inert = si; }); $("#salir").hidden = !si; scrollTo(0, si ? 0 : mirar.y);
+    document.body.classList.toggle("mirar", si); ["header", "#main", "#nav"].forEach(x => { $(x).inert = si; }); $("#salir").hidden = !si; scrollTo(0, si ? 0 : mirar.y); franja();
     if (si) { asomar(); velar(); $("#salir").focus({ preventScroll: true }); if (raiz.requestFullscreen) raiz.requestFullscreen({ navigationUI: "hide" }).catch(() => {}); }
     else { if (vela) vela.release(); vela = null; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); const b = $("[data-a=observar]"); if (b) b.focus({ preventScroll: true }); }
   }
   const visor = { y: 0 };   // desplazamiento al abrir la batalla
-  function dejarBatalla() { if (!Batalla.abierta()) return; Batalla.cerrar(); document.body.classList.remove("luchar"); if (vela) vela.release(); vela = null; pintar(); scrollTo(0, visor.y); }
+  function dejarBatalla() { if (!Batalla.abierta()) return; Batalla.cerrar(); document.body.classList.remove("luchar"); franja(); if (vela) vela.release(); vela = null; pintar(); scrollTo(0, visor.y); }
   const actuar = e => { const b = e.target.closest("[data-a]"); if (!b || b.disabled) return; if (!A[b.dataset.a](b.dataset.v)) pintar(); guardar(); };
 
   const enHora = () => { const d = new Date(); R.ajustarReparto(S, d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60); };
