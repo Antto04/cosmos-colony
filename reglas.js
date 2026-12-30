@@ -154,7 +154,7 @@
   }
   const rend = (S, k) => S.rd && S.rd[k] !== undefined ? S.rd[k] : piezaDe(S, k)[2];   // S.rd fuerza un valor en comparaciones y pruebas
 
-  const TOPE_MAT = [20000, 100000, 500000], TOPES = { esc: 1e8, ale: 100000, plasma: 100000, mat: TOPE_MAT };   // escombros, como en Fusion Fleet; materias, diez veces más
+  const TOPE_MAT = [20000, 100000, 500000], TOPES = { esc: 1e8, ale: 150000, plasma: 100000, mat: TOPE_MAT };   // escombros, como en Fusion Fleet; materias, diez veces más
   const topes = () => TOPES;
   function sumar(S, k, n) {
     const t = topes(S);

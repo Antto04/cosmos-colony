@@ -33,7 +33,7 @@ Los puntos marcados como **propuesta** aún no están confirmados.
 - **Inicio:** un caza, un carguero, un explorador y un acorazado de nivel 1 y 3★, sin misiones en marcha.
 - **Fusión de cargueros, exploradores y acorazados:** mismo tipo y nivel dan una nave de un nivel más. Se necesitan 2 en los niveles 1-5, 3 en los 6-10 y 4 en los 11-14; el 15 es el máximo.
 - **Bahías:** 100 naves por tipo.
-- **⚙️ Taller:** las naves averiadas se reparan solas y gratis, de una en una: un minuto por nivel de la nave, empezando por la más fuerte. Cada nivel de chasis lo acorta un 2%. Al instante, 100 aleaciones por nivel de la nave, una a una o con «Reparar todas». El almacén admite 100.000 aleaciones; 100 naves de nivel 15 cuestan 150.000.
+- **⚙️ Taller:** las naves averiadas se reparan solas y gratis, de una en una: un minuto por nivel de la nave, empezando por la más fuerte. Cada nivel de chasis lo acorta un 2%. Al instante, 100 aleaciones por nivel de la nave, una a una o con «Reparar todas». El almacén admite 150.000 aleaciones: justo las 100 naves de nivel 15.
 - **Tiempos de misión:** los cazas, como en Fusion Fleet: ida de 5 minutos como máximo (5 × velocidad del sector / velocidad de la nave más lenta, con potenciador), 10 de acción y la vuelta. El transporte sigue los mismos tiempos. Investigación y asedio duran una hora: 5 + 50 + 5.
 - **Plasma y aleaciones:** los traen los cargueros.
 
@@ -96,7 +96,7 @@ Cada edificio usa tus mejores piezas de un tipo, sueltas o montadas, sin gastarl
 | Planta | Motores | 5 motores de nivel 1-5, 6-10 u 11-15 (o superior) permiten crear naves de ese grupo. No cuentan las estrellas |
 | Puesto de mando | Ninguna | Misiones sin límite |
 
-Almacenes fijos: 100.000.000 de escombros (el de Fusion Fleet), 20.000, 100.000 y 500.000 de materia base, avanzada y divina, 100.000 aleaciones y 100.000 de plasma. Al tocar los recursos de la cabecera se abre una ventana con lo que hay y sus límites.
+Almacenes fijos: 100.000.000 de escombros (el de Fusion Fleet), 20.000, 100.000 y 500.000 de materia base, avanzada y divina, 150.000 aleaciones y 100.000 de plasma. Al tocar los recursos de la cabecera se abre una ventana con lo que hay y sus límites.
 
 ## Contenedores de naves
 
