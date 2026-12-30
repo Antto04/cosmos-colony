@@ -102,7 +102,7 @@ ${fijo(`<div class="ops">${btn("combatir", m.i, "Combatir ⚔️", { p: 1 })}${b
   const OLAS = Object.keys(R.FLOTAS), naveDe = k => R.NAVES[R.FLOTAS[k].nave], olaDe = m => OLAS.find(k => R.FLOTAS[k].nave === R.MISIONES[m.k].nave), nd = (k, n) => uno(n, naveDe(k).n.toLowerCase(), naveDe(k).pl.toLowerCase());
   function ataque(k, on) {
     const w = R.enemigo(S, k), bt = R.enBatalla(S, k), ac = k === "ola2" ? " de acorazados" : "", rivales = n => ac ? uno(n, "acorazado", "acorazados") : uno(n, "nave", "naves"); if (!w) return "";
-    if (bt) return `<div class="zona aviso"><h3>⚔️ Batalla${ac} en el planeta</h3><p>${nd(k, bt.ids.length)} ${bt.ids.length === 1 ? "combate" : "combaten"} contra ${rivales(bt.en.length)} de nivel ${bt.sn} (sector ${R.SECTORES[bt.sn - 1]}).${bt.ab ? " El escudo está abierto y se cerrará al terminar." : ""} ${queda(bt.t2)}</p>${pend(bt.t1, bt.t2)}<p data-ronda="${k}">${ronda(k)}</p></div>`;
+    if (bt) return `<div class="zona aviso"><h3>⚔️ Batalla${ac} en el planeta</h3><p>${nd(k, bt.ids.length)} ${bt.ids.length === 1 ? "combate" : "combaten"} contra ${rivales(bt.en.length)} de nivel ${bt.sn} (sector ${R.SECTORES[bt.sn - 1]}).${bt.ab ? " El escudo está abierto y se cerrará al terminar." : ""} ${queda(bt.t2)}</p>${pend(bt.t1, bt.t2)}<p data-ronda="${k}">${ronda(k)}</p>${btn("visualizar", k, "👁️ Visualizar", { p: 1 })}</div>`;
     const iw = R.informeOla(S, k), sale = on && R.salida(S, k);
     return `<div class="zona aviso"><h3>🚨 Flota enemiga${ac} en camino</h3><p>${rivales(w.en.length)} de nivel ${w.sn} (sector ${R.SECTORES[w.sn - 1]}). Llega en <b data-r="${w.t1}"></b>. ${sale ? `Tu flota es superior: el escudo se abrirá para que ${nd(k, iw.n)} ${iw.n === 1 ? "la combata" : "la combatan"} y volverá a cerrarse.` : on ? "El escudo la frenará." : iw.n ? `${iw.n === 1 ? "Defenderá" : "Defenderán"} ${nd(k, iw.n)}.` : ac ? "No tienes acorazados libres para defender." : "No tienes cazas libres en la flota principal para defender."}</p>${w.rv ? `${on && !sale ? "" : riesgo(iw)}<details data-d="${k}"><summary>Informe de escaneo</summary><p>${iw.k} de ${uno(iw.N, "nave escaneada", "naves escaneadas")}${w.sc[0] ? ` con tu mejor electrónica (N${w.sc[0]} ${w.sc[1]}★, ${F(w.sc[2])}%)` : ""}.</p>${on && !sale ? `<p>Si el escudo estuviera apagado:</p>${riesgo(iw)}` : ""}${cotejo(iw, w)}</details>` : ""}</div>`;
   }
@@ -345,6 +345,13 @@ ${porTipo(x => {
     edificio(k) { A.ir({ mando: "exp", escudo: "plan", planta: "planta", astillero: "flota", taller: "taller", observatorio: "obs" }[k]); return 1; },
     veralerta() { return A.ir("planeta"); },
     filtro(k) { V.fi = k; },
+    // Batalla en directo (batalla.js). Como en el modo observador, el resto de la página se retira
+    visualizar(o) {
+      const b = R.enBatalla(S, o); if (!b) return; const t = $("meta[name=theme-color]");
+      visor.y = scrollY; visor.tema = t.content; t.content = "#05040f"; document.body.classList.add("luchar"); velar();
+      Batalla.abrir({ nave: R.FLOTAS[o].nave, n: b.ids.length, N: b.en.length, log: b.r.log, estado: () => { const a = S.t + (Date.now() - ultimo) / 60000; return R.enBatalla(S, o) === b ? { f: (a - b.t1) / (b.t2 - b.t1), queda: Ts(Math.max(0, b.t2 - a)) } : { fin: 1, win: b.r.win }; } });
+      $("#lucha-salir").focus({ preventScroll: true }); return 1;
+    },
     escudo() { R.escudo(S, !S.escudoOn); },
     tipo(k) { V.k = k; }, crear(v) { const [g, n] = v.split("-").map(Number), c = R.crear(S, V.k, g, n); if (c) avisar(c === 1 ? "Contenedor listo para abrir." : `${c} contenedores listos para abrir.`); },
     abrir() {
@@ -416,7 +423,7 @@ ${porTipo(x => {
      con desplazamiento, al girar el iPhone los toques no coincidirían con lo que se ve. Dos toques seguidos también salen. La pantalla no se apaga mientras se observa. */
   let vela = null;
   const mirando = () => document.body.classList.contains("mirar");
-  const velar = () => { if (navigator.wakeLock && !document.hidden) navigator.wakeLock.request("screen").then(w => { if (vela) vela.release(); vela = w; if (!mirando()) { w.release(); vela = null; } }).catch(() => {}); };
+  const velar = () => { if (navigator.wakeLock && !document.hidden) navigator.wakeLock.request("screen").then(w => { if (vela) vela.release(); vela = w; if (!mirando() && !Batalla.abierta()) { w.release(); vela = null; } }).catch(() => {}); };
   const asomar = () => { const b = $("#salir"); b.classList.add("on"); clearTimeout(asomar.t); asomar.t = setTimeout(() => b.classList.remove("on"), 3000); };
   // La franja de la hora del móvil toma el color de lo más alto del cielo: el del espacio, o gris si está nublado
   function franja() { const t = $("meta[name=theme-color]"), c = document.documentElement.style.getPropertyValue("--cima") || "#060512"; if (mirando() && t.content !== c) t.content = c; }
@@ -427,6 +434,8 @@ ${porTipo(x => {
     if (si) { asomar(); velar(); $("#salir").focus({ preventScroll: true }); if (raiz.requestFullscreen) raiz.requestFullscreen({ navigationUI: "hide" }).catch(() => {}); }
     else { if (vela) vela.release(); vela = null; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); const b = $("[data-a=observar]"); if (b) b.focus({ preventScroll: true }); }
   }
+  const visor = { y: 0, tema: "" };   // desplazamiento y color de la franja del móvil al abrir la batalla
+  function dejarBatalla() { if (!Batalla.abierta()) return; Batalla.cerrar(); document.body.classList.remove("luchar"); $("meta[name=theme-color]").content = visor.tema; if (vela) vela.release(); vela = null; pintar(); scrollTo(0, visor.y); }
   const actuar = e => { const b = e.target.closest("[data-a]"); if (!b || b.disabled) return; if (!A[b.dataset.a](b.dataset.v)) pintar(); guardar(); };
 
   const enHora = () => { const d = new Date(); R.ajustarReparto(S, d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60); };
@@ -460,15 +469,16 @@ ${porTipo(x => {
     let m = d && d.modo; if (!m) try { m = localStorage.getItem("ff-planeta-modo"); } catch (e) { /* sin almacenamiento */ }
     cargar(CLAVES[m] ? m : "libre", d);
     document.addEventListener("click", e => { if (e.target.closest("button,select,summary,input,[data-a]")) $("#aviso").classList.remove("on"); }, true);   // los avisos se van al tocar cualquier botón
+    $("#lucha-salir").addEventListener("click", e => { e.stopPropagation(); dejarBatalla(); });
     $("#salir").addEventListener("click", e => { e.stopPropagation(); mirar(false); });
     document.addEventListener("click", e => {
       if (!mirando() || e.target.closest("dialog,[data-a]")) return; const n = Date.now(), visto = $("#salir").classList.contains("on"), esquina = visto && e.clientX > innerWidth * 0.6 && e.clientY < 110;
       if (esquina || n - (mirar.toque || 0) < 450) { mirar.toque = 0; mirar(false); } else { mirar.toque = n; asomar(); }
     });
     addEventListener("resize", () => { if (mirando()) scrollTo(0, 0); });
-    document.addEventListener("keydown", e => { if (e.key === "Escape" && mirando() && !$("#dlg").open) mirar(false); });
+    document.addEventListener("keydown", e => { if (e.key === "Escape") dejarBatalla(); if (e.key === "Escape" && mirando() && !$("#dlg").open) mirar(false); });
     document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) mirar(false); });
-    document.addEventListener("visibilitychange", () => { if (mirando()) velar(); });
+    document.addEventListener("visibilitychange", () => { if (mirando() || Batalla.abierta()) velar(); });
     // Sin zoom accidental: ni pellizcando ni con dos toques (touch-action en estilo.css). Safari necesita además estos dos avisos
     document.addEventListener("gesturestart", e => e.preventDefault());
     document.addEventListener("touchmove", e => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });

@@ -136,6 +136,10 @@ textarea{font:13px/1.4 monospace;width:100%;border:0;border-radius:8px;padding:8
 .foco{outline:0}
 #alerta.calma{background:var(--esc);color:#0d2b28}
 
+#lucha{position:fixed;inset:0;z-index:22;background:#05040f}#lucha[hidden]{display:none}#lucha canvas{position:absolute;inset:0;width:100%;height:100%}
+#lucha p{position:absolute;top:calc(12px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));margin:0;padding:8px 14px;border-radius:12px;background:#21131fcc;color:#fff1e8;display:flex;gap:14px;align-items:baseline;font-variant-numeric:tabular-nums}#lucha p span:first-child b{color:var(--nluz,#ffd9a0)}#lucha p span:last-child b{color:#ff8a7c}#lucha p span b{font-size:20px}#lucha.fin #lucha-que{font-size:20px}
+#lucha-salir{position:absolute;top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));background:#21131fcc;color:#fff1e8}
+.luchar{overflow:hidden;background:#05040f}.luchar header,.luchar nav,.luchar main,.luchar #aviso{display:none}.luchar,.luchar *{touch-action:pan-x pan-y;-webkit-user-select:none;user-select:none}
 #salir{position:fixed;top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));z-index:21;background:#21131fcc;color:#fff1e8;opacity:0;pointer-events:none;transition:opacity .3s}#salir.on,#salir:focus-visible{opacity:1;pointer-events:auto}
 .mirar{overflow:hidden}.mirar,.mirar .escena{background:var(--cima,#060512)}.mirar .et,.mirar .escena text{visibility:hidden}.mirar header,.mirar nav,.mirar #aviso,.mirar main>:not(.escena){display:none}.mirar main{padding:0}.mirar,.mirar *{touch-action:pan-x pan-y;-webkit-user-select:none;user-select:none}
 .mirar .escena{position:fixed;inset:0;z-index:20;margin:0;display:flex;align-items:flex-end}.mirar .escena svg{max-height:100%}
