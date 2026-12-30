@@ -142,10 +142,11 @@
   }
   // cubre: 0 a 1, cuánto se ha tapado; g: gris; agua: lluvia que cae ahora; f: fuerza del tipo
   function clima(ms = Date.now()) {
-    const d = new Date(ms), L = lluviaDe(d), nada = { cubre: 0, g: 0, agua: 0, f: 0, tipo: "", nieve: false, viento: false, sol: false }; if (!L.tipo) return nada;
+    const d = new Date(ms), L = lluviaDe(d), nada = { cubre: 0, g: 0, agua: 0, f: 0, tipo: "", nieve: false, viento: false, sol: false, arco: 0, lado: 1 }; if (!L.tipo) return nada;
     const m = (d.getHours() % 6) * 60 + d.getMinutes() + d.getSeconds() / 60, lim = x => Math.max(0, Math.min(1, x)), c = lim(Math.min((m - L.a + CUBRE) / CUBRE, (L.b + DESPEJA - m) / DESPEJA)); if (!c) return nada;
     const [f, w] = LLUVIAS[L.tipo], cubre = c * c * (3 - 2 * c);
-    return { cubre, g: cubre * f * (L.sol ? 0.12 : 1), agua: w * L.x * lim(Math.min((m - L.a) / 3, (L.b - m) / 3)), f, tipo: L.tipo, nieve: L.nieve, viento: L.viento, sol: L.sol };
+    return { cubre, g: cubre * f * (L.sol ? 0.12 : 1), agua: w * L.x * lim(Math.min((m - L.a) / 3, (L.b - m) / 3)), f, tipo: L.tipo, nieve: L.nieve, viento: L.viento, sol: L.sol,
+      arco: L.sol ? lim(Math.min((m - L.a - 3) / 6, (L.b + 15 - m) / 8)) : 0, lado: L.k * 360 + (L.a + L.b) / 2 < 780 ? 1 : -1 };   // arcoíris: enfrente del sol, desde poco después de empezar hasta un cuarto de hora después de escampar
   }
   const gris = (c, o) => { const [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), l = 0.3 * r + 0.59 * g + 0.11 * b; return "#" + [0.82, 0.85, 0.9].map(k => Math.round(14 * k + l * k * (1 - 0.5 * o) * 0.95).toString(16).padStart(2, "0")).join(""); };
   // Luz del momento con el eclipse y las nubes de lluvia. ast: estrellas visibles; ven: ventanas encendidas
@@ -179,6 +180,9 @@
      Las mueve estilo.css (@keyframes viento) a saltos imperceptibles, 10 por segundo, para gastar poco. El retraso sale del reloj: al redibujar siguen donde iban */
   const VIENTO = 2100, NUBES = [[110, 96, 0.9, 4.6], [236, 218, 0.6, 2.7], [-260, 130, 1.2, 6.1], [900, 110, 1.3, 5.2], [1120, 210, 0.8, 3.3], [-480, 220, 0.8, 3.9], [470, -90, 1, 4.2], [130, -210, 1.3, 6.6], [540, -300, 0.7, 2.9], [-330, -150, 0.8, 3.5], [1010, -250, 1.1, 5.6]];
   const BLANCA = "M-60 0a16 16 0 0 1 6 -30a26 26 0 0 1 46 -14a20 20 0 0 1 34 8a18 18 0 0 1 24 36z", NEGRA = "M-62 -8a17 17 0 0 1 8 -28a26 26 0 0 1 46 -12a20 20 0 0 1 34 8a19 19 0 0 1 24 34a17 13 0 0 1 -26 9a22 13 0 0 1 -38 2a21 12 0 0 1 -34 -4a11 9 0 0 1 -14 -9z";
+  const colorArco = (w, h) => (0.62 * w.arco * (1 - eclipse(h).d)).toFixed(3);   // en un eclipse se apaga con el sol
+  // Arcoíris de los chubascos con sol, por detrás de las montañas. lado 1: a la derecha (el sol está a la izquierda)
+  const arcoiris = (w, h) => `<g data-arco opacity="${colorArco(w, h)}" fill="none" stroke-width="5.4">${w.sol ? ["#e8564f", "#f2914a", "#f6d857", "#6cc56a", "#4aa8dc", "#5566c4", "#9560b8"].map((c, i) => { const r = 238 - i * 5, x = 320 + w.lado * 190; return `<path d="M${x - r} 340A${r} ${r} 0 0 1 ${x + r} 340" stroke="${c}"/>`; }).join("") : ""}</g>`;
   // Nubarrones que van tapando el cielo antes de llover, también el de más arriba
   const NUBARRONES = [[-643,35,2.02,6.6], [-393,38,1.71,4.9], [-131,33,2.06,3.6], [36,25,1.92,5.3], [205,24,1.81,6.5], [544,23,2.02,3.7], [756,23,1.7,6.3], [933,24,2.09,6.3], [1177,39,1.92,5.6], [-701,75,1.58,6.7], [-372,59,1.44,3.8], [-243,54,1.42,5.4], [-30,68,1.44,4.3], [318,64,1.43,4.9], [535,53,1.69,3.3], [775,72,1.31,6.0], [955,66,1.3,3.4], [1162,75,1.38,5.9], [-535,116,1.0,4.5], [-270,112,0.93,5.9], [137,114,0.91,6.6], [339,101,1.08,6.5], [741,116,1.06,4.3], [1087,97,0.92,3.7], [-556,-10,1.81,3.4], [-61,-57,1.98,4.1], [260,-27,2.02,4.7], [544,-18,1.72,5.0], [1161,-97,2.21,6.6], [-571,-161,1.77,4.8], [-272,-156,1.91,4.8], [362,-155,2.38,4.8], [653,-167,2.04,4.2], [1052,-225,1.96,6.8], [-488,-317,2.05,4.4], [-288,-353,2.25,6.3], [201,-301,2.24,5.7], [697,-304,1.95,5.7], [1021,-331,2.24,5.7], [-656,-435,2.15,5.3], [-307,-475,1.88,5.6], [227,-448,2.15,6.1], [618,-466,2.22,6.2], [1038,-446,2.31,5.7], [-484,-584,2.06,5.1], [-268,-596,2.36,4.9], [284,-608,2.21,3.8], [727,-622,2.17,4.7], [1107,-603,2.15,5.8]];
   const nubarrones = (h, w) => w.cubre ? tinte(NUBARRONES.map((n, i) => `<g opacity="${(Math.max(0, Math.min(1, w.cubre * (w.sol ? 1.25 : 2) - (i * 11 % NUBARRONES.length) / NUBARRONES.length)) * (0.5 + 0.45 * w.f)).toFixed(3)}">${nube(n, w.sol ? mezcla("#ffffff", "#c3cede", (i % 4) / 4) : mezcla(mezcla("#c9ced8", w.nieve ? "#959daa" : "#5d6473", w.f), w.nieve ? "#7d8593" : "#3f4552", (i % 4) / 6), NEGRA)}</g>`).join(""), h) : "";
@@ -214,6 +218,7 @@
     const e = eclipse(h), w = clima(), agua = document.querySelector(".lluvia"), svg = dibujada && document.querySelector(".escena svg");
     if (agua) { const x = estiloLluvia(w); if (agua.getAttribute("style") !== x) agua.setAttribute("style", x); agua.hidden = !w.agua; agua.classList.toggle("copos", w.nieve); agua.classList.toggle("brilla", w.sol);
       const v = document.querySelector(".hojas"), n = w.viento && w.agua ? w.tipo : ""; if (v) { if (v.dataset.n !== n) { v.dataset.n = n; v.innerHTML = hojarasca(w, h); } v.style.opacity = Math.min(1, w.agua * 6).toFixed(2); }
+      const y = document.querySelector("[data-arco]"), z = colorArco(w, h); if (y && y.getAttribute("opacity") !== z) y.setAttribute("opacity", z);
       const o = document.querySelector("[data-ondas]"); if (o) o.setAttribute("display", w.agua && !w.nieve ? "inline" : "none"); }
     if (svg && e.d !== dibujada.d && (Math.abs(e.d - dibujada.d) > 0.004 || !e.d || e.d === 1) || svg && w.cubre !== dibujada.w && (Math.abs(w.cubre - dibujada.w) > 0.008 || !w.cubre || w.cubre === 1)) { const t = document.createElement("template"); t.innerHTML = planeta(dibujada.S, dibujada.on, h); igualar(svg, t.content.firstElementChild); }
     document.querySelectorAll("[data-astro]").forEach(e => { const p = posicion(e.dataset.astro, h); e.setAttribute("transform", `translate(${p.x.toFixed(2)} ${p.y.toFixed(2)})`); e.setAttribute("visibility", p.on ? "visible" : "hidden"); });
@@ -231,7 +236,7 @@ ${sol}<g data-astro="gigante" ${orbita("gigante", h)}><g transform="rotate(-16)"
 <g fill="${mezcla(abajo, "#fff1e8", 0.25)}" opacity="${(0.3 * polvo).toFixed(2)}"><path d="M-600 150q460 -40 920 0t920 0v34q-460 40 -920 0t-920 0z"/><path d="M-600 236q460 36 920 0t920 0v30q-460 -36 -920 0t-920 0z"/></g>
 <g opacity="${(Math.max(0, q - 0.4) * 1.3 * (0.25 + 0.75 * claro)).toFixed(2)}">${tinte(NUBES.map(n => nube(n, mezcla("#ffffff", "#8d96a6", w.g))).join(""), h)}</g>
 <path fill="url(#cielo)" opacity="${(0.9 * w.g).toFixed(3)}" d="M-600 0h1840v400h-1840z"/><path fill="url(#espacio)" opacity="${(0.9 * w.g).toFixed(3)}" d="M-600 -701h1840v702h-1840z"/>
-<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
+${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   }
 
   /* Naves libres que sobrevuelan el planeta, entre el cielo y las montañas. Tres siluetas de perfil, con el morro a la derecha:
