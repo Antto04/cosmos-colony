@@ -362,6 +362,27 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     const sitios = puestos(k, n - r - e, r, e), ala = Math.max(...sitios.map(p => p[1])), y0 = Math.max(a, 27 + 1.15 * (ala + techo)), y1 = Math.max(y0, b - Math.max(0, ala - 21));   // no se salen por arriba ni se esconden tras las montañas; las formaciones largas tardan más en cruzar
     return { i: ++serie, k, y0, y1, e: 0.85 + 0.3 * az(), v: v * (0.9 + 0.2 * az()) * (COLUMNAS[k] ? 1 + 0.05 * (n - 1) : 1), y: y0 + (y1 - y0) * az(), sube: (az() - 0.5) * 36, s: az() < 0.5 ? 1 : -1, sitios };
   }
+  /* Carreras: una de cada cuatro veces que salen dos o más cazas libres, de cualquier bahía, compiten. Gana siempre el de propulsor más rápido; con velocidades iguales, cualquiera.
+     El 80% de las carreras son entre naves de velocidad parecida; las demás, al azar. cazas: [{ v: velocidad, b: bahía }]. pistas: v; b; T, segundos que tarda en cruzar; f, tamaño de la llama; y, altura; el resto, su vaivén */
+  const CARRERA = 0.25, PAREJAS = 0.8, META = 13;
+  function carrera(cazas, n, az = Math.random) {
+    const l = cazas.map(c => [az(), c]).sort((a, b) => a[0] - b[0]).map(x => x[1]), v0 = l[0].v; if (az() < PAREJAS) l.sort((a, b) => Math.abs(a.v - v0) - Math.abs(b.v - v0));
+    const c = l.slice(0, n).sort((a, b) => b.v - a.v), tope = c[0].v, hueco = Math.min(36, 180 / Math.max(1, n - 1)), alto = hueco * (n - 1), y0 = 32 + (180 - alto) * az(), calles = c.map((_, i) => [az(), i]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+    let T = 0; const pistas = c.map((x, i) => { T = Math.max(i ? T + 0.12 + 0.16 * az() : 0, META / Math.max(0.55, (x.v / tope) ** 0.3)); return { ...x, T, f: 1.5 + 0.9 * (x.v / tope) ** 0.5, y: y0 + calles[i] * hueco, a: Math.min(8, hueco * 0.24) * (0.8 + 0.4 * az()), w: 1.7 + 0.8 * az(), o: 7 * az(), d: 0.03 * (az() - 0.5) * 2, z: 7 * az() }; });
+    return { i: ++serie, k: "caza", s: az() < 0.5 ? 1 : -1, e: 0.95, en: 0, sitios: pistas.map(p => [0, 0, "caza", p.b]), pistas };
+  }
+  // Dónde va cada corredora a los t segundos: { x, y, g: grados, cola: por dónde ha pasado, para la estela }. Se adelantan unas a otras hasta el último tercio, en el que manda la velocidad. null: han llegado todas
+  function corren(f, t, izq, der) {
+    if (f.pistas.every(p => t > p.T)) return null; const largo = der - izq + 330;
+    return f.pistas.map(p => {
+      const X = u => { const q = u / p.T, k = lim(q / 0.7); return largo * (q + p.d * Math.sin(Math.PI * k) ** 2 * Math.sin(p.z + 5 * q)); }, Y = u => p.y + p.a * (Math.sin(u * p.w + p.o) + 0.45 * Math.sin(u * p.w * 2.3 + p.z));
+      const x = X(t), y = Y(t), at = Math.atan2(Y(t + 0.05) - Y(t - 0.05), X(t + 0.05) - X(t - 0.05)) * 180 / Math.PI;
+      return { x: f.s > 0 ? izq - 60 + x : der + 60 - x, y, g: at, cola: [0, 1, 2, 3, 4, 5].map(i => { const u = t - i * 0.2; return [(X(u) - x) / f.e, (Y(u) - y) / f.e]; }) };
+    });
+  }
+  // Estela: una cinta fina que se afila, desde la llama hacia atrás
+  const estela = l => { const g = l.map(([, y], i) => [y, 1.5 * (1 - i / (l.length - 1))]); return "M" + l.map(([x], i) => `${(x - 24).toFixed(1)} ${(g[i][0] - g[i][1]).toFixed(1)}`).concat(l.map(([x], i) => `${(x - 24).toFixed(1)} ${(g[i][0] + g[i][1] + 0.1).toFixed(1)}`).reverse()).join("L") + "Z"; };
+  const corredora = p => { const luz = p.b ? BAHIAS[p.b].luz : "var(--nluz,#ffd9a0)"; return `<g><linearGradient id="estela${p.b}"><stop offset="0" style="stop-color:${luz}" stop-opacity="0"/><stop offset="1" style="stop-color:${luz}" stop-opacity=".75"/></linearGradient><path data-estela fill="url(#estela${p.b})"/><g>${silueta("caza", horaLocal(), BAHIAS[p.b]).replace("M-20 -2.5L-40 0L-20 2.5Z", `M-20 -3.1L${(-20 - 20 * p.f).toFixed(1)} 0L-20 3.1Z`).replace('data-llama opacity="0.55"', 'data-llama opacity="0.85"')}</g></g>`; };
   /* Decide qué despega con las naves libres ({ tipo: cuántas }): casi siempre un grupo; 1 de cada 4 veces, dos o tres a la vez,
      de tipos distintos si se puede y a otras alturas; rara vez, un acorazado escoltado por cazas. Nunca más naves de las libres */
   function despegar(libres, az = Math.random) {
@@ -373,7 +394,8 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     }
     for (let n = d < ESCOLTA + VARIOS ? 2 + Math.floor(az() * 2) : 1; n; n--) {
       const hay = Object.keys(VUELOS).filter(k => q[k] > 0), otros = hay.filter(k => !r.some(f => f.k === k)), ks = otros.length ? otros : hay; if (!ks.length) break;
-      const f = grupo(ks[Math.floor(az() * ks.length)], q, az), { y0, y1 } = f;
+      const f = grupo(ks[Math.floor(az() * ks.length)], q, az), { y0, y1 } = f, N = f.sitios.length;
+      if (f.k === "caza" && N > 1 && (libres.cazas || []).length >= N && az() < CARRERA) return [carrera(libres.cazas, Math.min(8, N), az)];   // las carreras tienen el cielo para ellas solas
       // Altura separada de las demás: la mejor de varias
       const lejos = y => Math.min(...r.map(o => Math.abs(o.y - y))); if (r.length) for (let j = 0; j < 12; j++) { const y = y0 + (y1 - y0) * az(); if (lejos(y) > lejos(f.y)) f.y = y; }
       f.en = r.length * (1 + 3 * az()); r.push(f);
@@ -389,11 +411,13 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   function moverVuelos() {
     const g = vuelos.length && document.querySelector("[data-vuelos]"); if (!g) return;
     const m = medir(g); if (!m) return;
-    const t = Date.now(), pos = vuelos.map(f => trayecto(f, (t - f.t0) / 1000, m.izq, m.der));
+    const t = Date.now(), pos = vuelos.map(f => (f.pistas ? corren : trayecto)(f, (t - f.t0) / 1000, m.izq, m.der));
     vuelos = vuelos.filter((f, j) => { if (!pos[j]) { const e = g.querySelector(`[data-f="${f.i}"]`); if (e) e.remove(); } return pos[j]; });
     // Al redibujar la escena la capa queda vacía: se rellena y cada vuelo sigue por donde iba. Las grandes, detrás
-    if (vuelos.length && !g.firstChild) g.innerHTML = vuelos.slice().sort((a, b) => TALLA[a.k] - TALLA[b.k]).map(f => `<g data-f="${f.i}">${f.sitios.map(([x, y, s, b]) => `<g transform="translate(${x} ${y})">${silueta(s, horaLocal(), BAHIAS[b])}</g>`).join("")}</g>`).join("");
-    pos.filter(Boolean).forEach((q, j) => { const f = vuelos[j], e = g.querySelector(`[data-f="${f.i}"]`); if (e) e.setAttribute("transform", `translate(${q.x.toFixed(2)} ${q.y.toFixed(2)}) scale(${(f.s * f.e).toFixed(3)} ${f.e.toFixed(3)})`); });
+    if (vuelos.length && !g.firstChild) g.innerHTML = vuelos.slice().sort((a, b) => TALLA[a.k] - TALLA[b.k]).map(f => `<g data-f="${f.i}">${f.pistas ? f.pistas.map(corredora).join("") : f.sitios.map(([x, y, s, b]) => `<g transform="translate(${x} ${y})">${silueta(s, horaLocal(), BAHIAS[b])}</g>`).join("")}</g>`).join("");
+    pos.filter(Boolean).forEach((q, j) => { const f = vuelos[j], e = g.querySelector(`[data-f="${f.i}"]`);
+      if (e && f.pistas) q.forEach((c, i) => { const n = e.children[i]; n.setAttribute("transform", `translate(${c.x.toFixed(2)} ${c.y.toFixed(2)}) scale(${f.s * f.e} ${f.e})`); n.children[1].setAttribute("d", estela(c.cola)); n.lastElementChild.setAttribute("transform", `rotate(${c.g.toFixed(2)})`); });
+      else if (e) e.setAttribute("transform", `translate(${q.x.toFixed(2)} ${q.y.toFixed(2)}) scale(${(f.s * f.e).toFixed(3)} ${f.e.toFixed(3)})`); });
   }
 
   /* Llegada de una flota enemiga, según los segundos u que faltan (negativos) para el combate:
@@ -838,5 +862,5 @@ ${on ? `<path d="M-40 480A360 330 0 0 1 680 480" fill="#74e3d0" opacity=".1"/><p
 </svg>`.replace('fill="#74e3d0" opacity=".1"/>', 'fill="#74e3d0" opacity=".1" pointer-events="none"/>') + `<div class="hojas" aria-hidden="true" data-n="${clima().viento && clima().agua ? clima().tipo : ""}" style="opacity:${Math.min(1, clima().agua * 6).toFixed(2)}">${hojarasca(clima(), h)}</div><div class="lluvia${clima().nieve ? " copos" : clima().sol ? " brilla" : ""}" aria-hidden="true" style="${estiloLluvia(clima())}" ${clima().agua ? "" : "hidden"}><i></i><i></i><i></i></div>`;
   }
 
-  window.Escena = { deslizar, centrar, margen, jornada, SILUETAS, COLORES, PLANETAS, estrellas, brillar, viraje, BAHIAS, puestos, escuadras, seVen, planeta, fase, girar, eclipse, estacion, estrellaFugaz, clima, lluviaDe, caeRayo, posicion, volar, despegar, trayecto, silueta, asediar, encuentro, ASALTO, trafico, tarda, bajada, sitioIda, IDAS, formacion, pasaViajero };
+  window.Escena = { carrera, corren, deslizar, centrar, margen, jornada, SILUETAS, COLORES, PLANETAS, estrellas, brillar, viraje, BAHIAS, puestos, escuadras, seVen, planeta, fase, girar, eclipse, estacion, estrellaFugaz, clima, lluviaDe, caeRayo, posicion, volar, despegar, trayecto, silueta, asediar, encuentro, ASALTO, trafico, tarda, bajada, sitioIda, IDAS, formacion, pasaViajero };
 })();

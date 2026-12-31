@@ -304,7 +304,7 @@ ${porTipo(x => {
     const a = S[o].a, faltan = (a.t1 - S.t) * 60, sale = R.escudoActivo(S) ? R.salida(S, o) : null, on = !sale && R.puedeFrenar(S, o), n = on ? 0 : sale ? sale.length : R.informeOla(S, o).n;
     return { id: o + a.t1, nave: R.FLOTAS[o].nave, faltan, N: a.en.length, n, modo: n ? "lucha" : on ? "frena" : "robo" };
   }
-  const libresPorTipo = () => S.naves.reduce((a, h) => { if (R.lista(S, h)) { a[h.k] = (a[h.k] || 0) + 1; if (h.r) a["r" + h.r]++; } return a; }, { r1: 0, r2: 0 });
+  const libresPorTipo = () => S.naves.reduce((a, h) => { if (R.lista(S, h)) { a[h.k] = (a[h.k] || 0) + 1; if (h.r) a["r" + h.r]++; if (h.k === "caza") a.cazas.push({ v: R.unidad(h)[0], b: h.r || 0 }); } return a; }, { r1: 0, r2: 0, cazas: [] });   // cazas: velocidad y bahía de cada uno, para las carreras
   function relojes() { Escena.girar(); franja(); vigilarCielo(); Escena.asediar(cerca()); Escena.volar(libresPorTipo);
     document.querySelectorAll("[data-t1]").forEach(e => { e.style.width = Math.min(100, 100 * (S.t - e.dataset.t0) / (e.dataset.t1 - e.dataset.t0)) + "%"; });
     document.querySelectorAll("[data-q]").forEach(e => { e.textContent = "Quedan " + Ts(e.dataset.q - S.t); });
