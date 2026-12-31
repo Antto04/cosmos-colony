@@ -590,8 +590,10 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     const k = lim((t - tv) / T), H = hermite(k, T), y = k > 0 ? H(POSAR, -V.cae, q.y, m.vy) : y1 - altura(t, y1 - POSAR, V.cae);
     return { ...base, x: H(X, 0, q.x, m.vx), y, g: recto + (g0 - recto) * suave(k) - q.l * 6 * Math.sin(Math.PI * k), e: G.e + (q.e - G.e) * k, chorro: 1 - lim(k / 0.6), aire: y1 - y };
   }
-  function sitioIda(f, p, s = [0, 0], h0 = 0) {
-    if (f.llano) return sitioLlano(f, p, s, h0);
+  // Las que usan las pistas de detrás de las colinas están más lejos que las plataformas: cuanto más cerca del suelo, más pequeñas, hasta quedar por debajo de las posadas en los llanos (LEJOS)
+  const LEJOS = 0.82, alejar = (f, q) => { const k = suave(lim((q.y + 60) / 270)); return { ...q, e: q.e + (EN_SUELO[IDAS[f.k][0]].e * LEJOS - q.e) * k }; };
+  const sitioIda = (f, p, s = [0, 0], h0 = 0) => f.llano ? sitioLlano(f, p, s, h0) : alejar(f, sitioColinas(f, p, s, h0));
+  function sitioColinas(f, p, s, h0) {
     if (!f.vuelve) { const u = p - aguarda(f, s) / IDAS[f.k][1]; return abrirse(f, s, rutaIda(f, u, s, h0), u - 0.1); }
     const c = carril(f, h0), [, dura] = IDAS[f.k], V = ritmo(f, s), toma = tomaDe(f, s), id = s[0] + "," + s[1]; let m = (c.toma = c.toma || {})[id];
     if (!m) {   // dónde y a qué velocidad deja el recorrido, y sobre qué punto se posa
@@ -600,7 +602,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
       m = c.toma[id] = { p: b, q, vx, vy, x: q.x + f.s * q.l * (12 + 0.2 * V.seg * Math.hypot(vx, vy)) + (V.abre - 1) * (q.x - eje.x) + suyo(f, s)[3] * 45 };
     }
     if (p <= m.p) return rutaIda(f, p, s, h0);
-    const t = (p - m.p) * dura, T = V.seg, k = Math.min(1, t / T), { q } = m, e = q.e + (0.85 - q.e) * k, recto = q.l > 0 ? 0 : 180, sua = k * k * (3 - 2 * k), g0 = q.l < 0 && q.g < 0 ? q.g + 360 : q.g;
+    const t = (p - m.p) * dura, T = V.seg, k = Math.min(1, t / T), { q } = m, { e } = q, recto = q.l > 0 ? 0 : 180, sua = k * k * (3 - 2 * k), g0 = q.l < 0 && q.g < 0 ? q.g + 360 : q.g;
     const cur = (a, va, b, vb) => (2 * k ** 3 - 3 * k * k + 1) * a + (k ** 3 - 2 * k * k + k) * va * T + (3 * k * k - 2 * k ** 3) * b + (k ** 3 - k * k) * vb * T;
     return { x: cur(q.x, m.vx, m.x, 0), y: cur(q.y, m.vy, POSAR, V.cae) + V.cae * Math.max(0, t - T), g: g0 + (recto - g0) * sua - q.l * 11 * Math.sin(Math.PI * k ** 1.6), e, l: q.l, chorro: lim((k - 0.35) / 0.4) };
   }
