@@ -53,6 +53,12 @@ for (let sn = 1; sn <= 15; sn++) for (const w of ["ola", "ola2"]) for (const sob
   S = X(1, 1, 1); for (let l = 1; l <= 15; l++) for (let s = 1; s <= 5; s++) for (const k of ["carguero", "explorador", "acorazado"]) R.esperar(S, k, l, s, 3); const q = R.ordenarEspera(S); ok(R.cuantasEsperan(S) <= 300 && q.n >= 0 && v(S, "acorazado", 15, 5) >= 3, R.cuantasEsperan(S) + " " + q.n);
   S = X(100, 2, 1); S.naves[0].prop = "Lola"; R.esperar(S, "carguero", 9, 5, 2); R.esperar(S, "explorador", 5, 5, 1); let r = R.reforzar(S); ok(r.ca === 2 && r.en === 1 && S.naves.length === 101 && S.naves.filter(h => h.l === 9).length === 2 && S.naves.some(h => h.prop === "Lola")); ok(R.cuantasEsperan(S) <= 2);
   S = X(100, 6, 3); S.hue.l = [{ i: 5000, k: "carguero", l: 6, s: 3, pl: 0, lle: 0, c: 0 }]; ok(R.acoger(S, 5000) && S.naves.length === 100 && v(S, "carguero", 6, 3) === 1); S = R.completar(JSON.parse(JSON.stringify(S))); ok(v(S, "carguero", 6, 3) === 1); delete S.esp; R.completar(S); ok.deepEqual(S.esp, {}); }
+// Reincorporar: con 50 cargueros, la nave reparada espera a que se paguen 25 aleaciones por nivel; con menos, vuelve gratis
+{ const X = (c, ale) => { const s = R.nuevo(); s.ola.n = s.ola2.n = s.hue.n = 1e9; s.rd = { taller: 0 }; s.ale = ale; s.naves = con(c, "carguero", 1, 1).concat(con(3, "acorazado", 4, 3).map((h, j) => ({ ...h, i: 2000 + j, l: 4 + j, rota: 1 }))); R.avanzar(s, 0); return s; };
+  S = X(49, 0); R.avanzar(S, 15.1); ok(!R.averiadas(S).length && S.ale === 0);
+  S = X(50, 0); R.avanzar(S, 15.1); ok(R.reparadas(S).length === 3 && !R.porReparar(S).length && !S.naves.some(h => h.rep) && S.naves.filter(h => R.lista(S, h)).length === 50); ok(R.reincorporarTodas(S) === 0 && !R.repararYa(S, 2000));
+  S.ale = 260; ok.equal(R.reincorporarTodas(S), 2); ok(S.ale === 10 && R.reparadas(S)[0].l === 5 && !S.naves.find(h => h.i === 2002).rota && !S.naves.find(h => h.i === 2002).lis); S.ale = 125; ok(R.repararYa(S, 2001) && S.ale === 0 && !R.averiadas(S).length);
+  S = X(50, 1e4); ok(R.repararYa(S, 2002) && S.ale === 9400 && !R.reparadas(S).length); R.avanzar(S, 5.1); ok(R.reparadas(S).length === 1 && R.colaTaller(S).length === 1); S.naves = S.naves.filter((h, j) => j); R.avanzar(S, 0.1); ok(!R.reparadas(S).length); }   // al bajar de 50 cargueros, gratis
 // Flotas por ataque: de 1 a (16 - nivel), y todas las cantidades salen
 { const v = {}; for (let j = 0; j < 9000; j++) { const w = j % 2 ? "ola2" : "ola", a = R.oleada({ ...R.nuevo(), ola: {}, ola2: {} }, w); (v[a.sn] = v[a.sn] || new Set()).add(a.nf); } for (let n = 1; n <= 15; n++) ok(v[n].size === 16 - n && Math.max(...v[n]) === 16 - n && Math.min(...v[n]) === 1, n + ""); }
 // Escudo automático: encendido desde el primer instante de la ausencia y como estaba al volver
@@ -113,7 +119,7 @@ for (const [l, m] of [[1, 1], [5, 5], [6, 6], [10, 10], [11, 11], [15, 15]]) {
 }
 S.rd = { taller: 18 }; S.naves.forEach(h => { h.rota = 1; }); R.avanzar(S, 0); ok(Math.abs(R.colaTaller(S)[3].t - S.t - 4 * 15 * 0.64) < 1e-6);
 // Una ausencia larga vacía toda la cola: 400 naves de nivel 5 son 2.000 minutos
-S = R.nuevo(); S.rd = { taller: 0 }; S.mis = []; S.naves = con(400, "carguero", 5, 3); S.naves.forEach(h => { h.rota = 1; }); R.avanzar(S, 1999.5); ok.equal(R.averiadas(S).length, 1); R.avanzar(S, 1); ok.equal(R.averiadas(S).length, 0);
+S = R.nuevo(); S.rd = { taller: 0 }; S.mis = []; S.naves = con(400, "carguero", 5, 3); S.naves.forEach(h => { h.rota = 1; }); R.avanzar(S, 1999.5); ok.equal(R.porReparar(S).length, 1); R.avanzar(S, 1); ok.equal(R.porReparar(S).length, 0); ok(R.reparadas(S).length === 400 && !S.naves.some(h => R.lista(S, h)));
 // Al instante: 100 aleaciones por nivel; si no alcanza, las más fuertes primero
 S.naves = con(5, "carguero", 5, 3); S.naves[4].l = 9; S.naves.forEach(h => { h.rota = 1; }); S.ale = 1450; ok.equal(R.repararYaTodas(S), 2); ok(S.ale === 50 && !S.naves[4].rota && R.averiadas(S).length === 3);
 ok(!R.repararYa(S, S.naves[1].i)); S.ale = 1550; ok.equal(R.repararYaTodas(S), 3); ok.equal(S.ale, 50);

@@ -166,7 +166,7 @@
     if (typeof k === "number") S.mat[k] = Math.min(Math.max(TOPE_MAT[k], S.mat[k]), S.mat[k] + n);
     else S[k] = Math.min(Math.max(t[k], S[k]), S[k] + n);
   }
-  const BAHIA = 100, costeReparar = h => 100 * h.l;   // aleaciones por reparación al instante: 100 por nivel de la nave
+  const BAHIA = 100, REMATE = 25, costeReparar = h => (h.lis ? REMATE : 100) * h.l;   // aleaciones por nivel de la nave: al instante o, si ya está reparada (lis), para reincorporarla
   const bahia = () => BAHIA;
   const ocupadas = (S, k) => S.naves.filter(h => h.k === k && !h.r).length + S.cont.filter(c => c.k === k).length;
   const lista = (S, h) => !h.rota && !h.mis;
@@ -460,26 +460,33 @@
     funde(); sumar(S, "esc", ordenarEspera(S).esc); numerar(S); return r;
   }
 
-  // Taller: repara solo, de una en una y gratis, empezando por la más fuerte. Con aleaciones, al instante
+  // Taller: repara solo, de una en una, empezando por la más fuerte. Con aleaciones, al instante.
+  // Al terminar, la nave espera (h.lis, aún con h.rota) a que el jugador pague el remate para volver a la flota. Es gratis con menos de 50 cargueros:
+  // con 10 no se traen aleaciones para seguir el ritmo del taller, y los principiantes se quedaban con toda la flota parada (medido con simular.js)
+  const FLOTA_CARGA = 50, remateGratis = S => S.naves.filter(h => h.k === "carguero").length < FLOTA_CARGA;
+  const alta = h => { delete h.rota; delete h.rep; delete h.lis; };
   const minRep = (S, h) => h.l * (1 - 0.02 * rend(S, "taller"));   // un minuto por nivel de la nave, −2% por nivel de chasis
   const averiadas = S => S.naves.filter(h => h.rota).sort((a, b) => (b.rep ? 1 : 0) - (a.rep ? 1 : 0) || fuerza(b) - fuerza(a));
+  const porReparar = S => averiadas(S).filter(h => !h.lis), reparadas = S => averiadas(S).filter(h => h.lis);
   function taller(S) {
+    if (S.naves.some(h => h.lis) && remateGratis(S)) reparadas(S).forEach(alta);
     if (S.naves.some(h => h.rep)) return;
-    const h = averiadas(S)[0]; if (h) h.rep = { t0: S.t, t1: S.t + minRep(S, h) };
+    const h = porReparar(S)[0]; if (h) h.rep = { t0: S.t, t1: S.t + minRep(S, h) };
   }
   // Naves averiadas en orden, con la hora a la que saldrá cada una
-  function colaTaller(S) { const f = 1 - 0.02 * rend(S, "taller"); let t = S.t; return averiadas(S).map(h => { t = h.rep ? h.rep.t1 : t + h.l * f; return { h, t }; }); }
+  function colaTaller(S) { const f = 1 - 0.02 * rend(S, "taller"); let t = S.t; return porReparar(S).map(h => { t = h.rep ? h.rep.t1 : t + h.l * f; return { h, t }; }); }
   function repararYa(S, i) {
     const h = S.naves.find(x => x.i === i);
     if (!h || !h.rota || S.ale < costeReparar(h)) return false;
-    S.ale -= costeReparar(h); delete h.rota; delete h.rep; taller(S); return true;
+    S.ale -= costeReparar(h); alta(h); taller(S); return true;
   }
   // Si no alcanza para todas, empieza por las más fuertes
   // Lo que se puede pagar ahora, de la más fuerte a la más débil; las que no alcanzan se saltan
-  function pagables(S) { let q = S.ale; const hs = averiadas(S).filter(h => { const c = costeReparar(h); if (c > q) return false; q -= c; return true; }); return { hs, coste: S.ale - q }; }
+  function pagables(S, l = porReparar(S)) { let q = S.ale; const hs = l.filter(h => { const c = costeReparar(h); if (c > q) return false; q -= c; return true; }); return { hs, coste: S.ale - q }; }
   function repararYaTodas(S) {
-    const { hs, coste } = pagables(S); S.ale -= coste; hs.forEach(h => { delete h.rota; delete h.rep; }); taller(S); return hs.length;
+    const { hs, coste } = pagables(S); S.ale -= coste; hs.forEach(alta); taller(S); return hs.length;
   }
+  function reincorporarTodas(S) { const { hs, coste } = pagables(S, reparadas(S)); S.ale -= coste; hs.forEach(alta); return hs.length; }
 
   // Misiones por flotillas
   // Cazas, como en Fusion Fleet: hasta 5 minutos de ida, según el más lento, 10 de acción y otro tanto de vuelta.
@@ -872,7 +879,7 @@
       while (S.t >= S.hue.n) cambios += visita(S);
       if (ant < S.bloq && S.t >= S.bloq) { anotar(S, "Ya puedes volver a encender el escudo."); cambios++; }
       if (S.mun && S.mun.cur && ant < S.mun.cur.t1 && S.t >= S.mun.cur.t1) { anotar(S, "El observatorio ha encontrado una nueva tanda de planetas."); cambios++; }
-      S.naves.forEach(h => { if (h.rep && h.rep.t1 <= S.t) { delete h.rep; delete h.rota; cambios++; } });
+      S.naves.forEach(h => { if (h.rep && h.rep.t1 <= S.t) { if (remateGratis(S)) alta(h); else { delete h.rep; h.lis = 1; } cambios++; } });
       cambios += moverOla(S, "ola") + moverOla(S, "ola2") + moverMisiones(S); taller(S); contar(S);
       if (S.t >= fin) { if (cambios) registrar(S); return cambios; }
     }
@@ -892,6 +899,6 @@
     return { c, solo, fr: frena() - antes };
   }
 
-  raiz.Reglas = { ESPERA, enEspera, cuantasEsperan, esperar, mejorar, ordenarEspera, reforzar, ausencia, visita, acoger, despiezar, PLAZAS, especial, FRENAR, costeFrenar, puedeFrenar, FLOTAS, expuesto, FLOTILLA, MAX_NAVES, HUECOS, RIESGO, unidad, explora, velocidad, libresPara, mejores, flotilla, insigniaDe, batalla, maxFlotas, flotasRivales, flotaRival, riesgoPrevio, costePartes, pendiente, informe, combatir, retirarse, detener, montarCon, principales, nombrePuesto, enBahia, rescatar, incorporar, desmontarBahias, fusionMarcada, fusionesPosibles, verFusion, tablaPoder, tieneNave: suelta, SECTORES, MUNDOS, CALIDAD, tanda, fallo, calidad, escanear, transferir, bonusMundo, renombrar, numerar, porValia, NIVEL_MAX, NAVES, MATERIAS, EDIFICIOS, MISIONES, PESOS, nuevo, avanzar, topes, bahia, ocupadas, lista, JUEGO, restablecer, TOPE_MAT, motores, recuento, materiaDe, escombrosDe, rend, piezaDe, escaneoObs, costeReparar, pagables, gastoEscudo, escudoActivo, bonusEscudo, colaTaller, efectos, cuantas, estrellas, grupoFusion, fusionar, fusionarTodo, averiadas, repararYa, repararYaTodas, puedeCrear, maxCrear, crear, abrir, TABLA, PIEZAS, DATO, LIGAS, ATAQUES_DIA, PRECIO_CAJA, completar, valor, datos, cuantasHay, totalPiezas, abrirCajas, punteras, mejorAntes, comprarCajas, fusionarPiezas, fusionAuto, orden, montables, montar, desmontar, mejorFlota, cambiarPieza, precioDesguace, mejorPieza, potenciador, insignia, reparto, ajustarReparto, poder, liga, rivales, previstoAtaque, ataquesHoy, atacar, puedeEscudo, escudo, desguazar, previsto, lanzar, oleada, enemigo, informeOla, salida, enBatalla, BOTIN_OLA, vigilar, riesgoOla, ROBO, fuerza, carga, escaneo, grupo };
+  raiz.Reglas = { REMATE, FLOTA_CARGA, remateGratis, porReparar, reparadas, reincorporarTodas, ESPERA, enEspera, cuantasEsperan, esperar, mejorar, ordenarEspera, reforzar, ausencia, visita, acoger, despiezar, PLAZAS, especial, FRENAR, costeFrenar, puedeFrenar, FLOTAS, expuesto, FLOTILLA, MAX_NAVES, HUECOS, RIESGO, unidad, explora, velocidad, libresPara, mejores, flotilla, insigniaDe, batalla, maxFlotas, flotasRivales, flotaRival, riesgoPrevio, costePartes, pendiente, informe, combatir, retirarse, detener, montarCon, principales, nombrePuesto, enBahia, rescatar, incorporar, desmontarBahias, fusionMarcada, fusionesPosibles, verFusion, tablaPoder, tieneNave: suelta, SECTORES, MUNDOS, CALIDAD, tanda, fallo, calidad, escanear, transferir, bonusMundo, renombrar, numerar, porValia, NIVEL_MAX, NAVES, MATERIAS, EDIFICIOS, MISIONES, PESOS, nuevo, avanzar, topes, bahia, ocupadas, lista, JUEGO, restablecer, TOPE_MAT, motores, recuento, materiaDe, escombrosDe, rend, piezaDe, escaneoObs, costeReparar, pagables, gastoEscudo, escudoActivo, bonusEscudo, colaTaller, efectos, cuantas, estrellas, grupoFusion, fusionar, fusionarTodo, averiadas, repararYa, repararYaTodas, puedeCrear, maxCrear, crear, abrir, TABLA, PIEZAS, DATO, LIGAS, ATAQUES_DIA, PRECIO_CAJA, completar, valor, datos, cuantasHay, totalPiezas, abrirCajas, punteras, mejorAntes, comprarCajas, fusionarPiezas, fusionAuto, orden, montables, montar, desmontar, mejorFlota, cambiarPieza, precioDesguace, mejorPieza, potenciador, insignia, reparto, ajustarReparto, poder, liga, rivales, previstoAtaque, ataquesHoy, atacar, puedeEscudo, escudo, desguazar, previsto, lanzar, oleada, enemigo, informeOla, salida, enBatalla, BOTIN_OLA, vigilar, riesgoOla, ROBO, fuerza, carga, escaneo, grupo };
   if (typeof module !== "undefined") module.exports = raiz.Reglas;
 })(typeof window !== "undefined" ? window : globalThis);
