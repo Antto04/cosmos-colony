@@ -54,7 +54,7 @@
     return r.sort((a, b) => a.y - b.y);
   })();
   // Edificios con su sombra, al máximo nivel: [izquierda, derecha, suelo]. Se dibujan después del jardín: lo que nace detrás se deja tapar, pero lo que nacería delante se quita
-  const OBRAS = [[49, 156, 392], [242, 408, 372], [474, 634, 402], [288, 384, 536], [30, 224, 526], [474, 610, 526], [-395, -55, 362], [695, 1035, 362]], TALLO = { mata: [12, 21], flor: [15, 42], arbusto: [24, 28], arbol: [26, 67], pino: [23, 80] };   // medio ancho y alto
+  const OBRAS = [[49, 156, 392], [242, 408, 372], [474, 634, 402], [288, 384, 536], [30, 224, 526], [474, 610, 526], [-338, -26, 362], [666, 978, 362]], TALLO = { mata: [12, 21], flor: [15, 42], arbusto: [24, 28], arbol: [26, 67], pino: [23, 80] };   // medio ancho y alto
   const delante = (x, y, w = 2, a = 2) => OBRAS.some(([izq, der, suelo]) => y > suelo - 1 && y - a < suelo + 11 && x + w > izq && x - w < der);
   // Estanque: centro y radios. Lo que crecía encima o lo taparía se aparta; el resto del jardín no se mueve
   const AGUA = { x: 412, y: 453, rx: 58, ry: 16 }, enAgua = (x, y, m = 0) => Math.hypot((x - AGUA.x) / (AGUA.rx + 12 + m), (y - AGUA.y) / (AGUA.ry + 7)) < 1;
@@ -481,7 +481,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   const curva = (a, b, c) => p => [0, 1].map(k => (1 - p) * (1 - p) * a[k] + 2 * p * (1 - p) * b[k] + p * p * c[k]);
   // Cinco puntos de salida y llegada, repartidos tras las montañas. Cada oleada elige el suyo al aparecer (elegirPunto). x: el punto, visto desde el lado hacia el que se inclina
   // Los cuatro últimos llevan a las plataformas de los llanos (LLANOS), a los lados de las colinas. Enteras, solo se ven en horizontal
-  const PUNTOS_IDA = [50, 185, 320, 455, 590, -345, 985, -95, 735], CENTRO = [[0, 1], [1, 1], [2, 1], [2, -1], [3, -1], [4, -1]], FONDOS = [[5, 1], [6, -1], [7, -1], [8, 1]], HOLGURA = 12;   // FONDOS: tras el horizonte de los llanos, si no queda otro sitio
+  const PUNTOS_IDA = [50, 185, 320, 455, 590, -302, 942, -72, 712], CENTRO = [[0, 1], [1, 1], [2, 1], [2, -1], [3, -1], [4, -1]], FONDOS = [[5, 1], [6, -1], [7, -1], [8, 1]], HOLGURA = 12;   // FONDOS: tras el horizonte de los llanos, si no queda otro sitio
   const IDAS = {
     combate: ["caza", 14, 3.2, (p, i, x) => curva([x, 420], [x + 60, 150], [x + 200, -170])(p)],                                                                                     // todas las oleadas, una tras otra
     exploracion: ["caza", 15, 3.8, (p, i, x) => { const d = i ? (i * 0.618 + 0.5) % 1 : 0.6; return curva([x, 420], [x + d * 60, 170], [x + d * 420, -170])(p); }],   // cada oleada, hacia un lado
@@ -552,8 +552,9 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   const TOMA = 70, POSAR = 188, VERTICAL = { caza: { seg: 4.6, cae: 36, abre: 1.45 }, explorador: { seg: 5.4, cae: 32, abre: 1.45 }, carguero: { seg: 7.5, cae: 25, abre: 2.7 }, acorazado: { seg: 9, cae: 22, abre: 2 } };
   /* Plataformas de los llanos: una a cada lado (-1, izquierda; 1, derecha), con tres filas. Una oleada de cazas o exploradores ocupa una fila; una de naves grandes, toda la plataforma.
      Las naves bajan hasta el suelo, descargan DESCARGA segundos y un montacargas las lleva al hangar subterráneo, o las sube antes de despegar. e: tamaño en el suelo; b: de la nave al suelo */
-  const LLANOS = { "-1": -225, 1: 865 }, FILAS = [326, 345, 364], EN_SUELO = { caza: { e: 0.64, b: 9 }, explorador: { e: 0.66, b: 8.6 }, carguero: { e: 0.6, b: 10.4 }, acorazado: { e: 0.52, b: 13 } }, DESCARGA = 10, MONTA = 2.5, GRANDES = { carguero: 1, acorazado: 1 };
-  const huecos = f => { const x0 = LLANOS[f.llano.lado]; return GRANDES[f.sitios[0][2]] ? [[-98, 0], [0, 0], [98, 0], [-122, 1], [-41, 1], [41, 1], [122, 1], [-98, 2], [0, 2], [98, 2]].map(([x, j]) => [x0 + x, FILAS[j]]) : Array.from({ length: 10 }, (_, i) => [x0 + (i - 4.5) * 28, FILAS[f.llano.fila] + (i % 2 ? 4 : -4)]); };
+  // Entre el escudo y el borde de la pantalla en horizontal, con sitio para la muesca del móvil
+  const LLANOS = { "-1": -182, 1: 822 }, FILAS = [326, 345, 364], EN_SUELO = { caza: { e: 0.64, b: 9 }, explorador: { e: 0.66, b: 8.6 }, carguero: { e: 0.55, b: 9.5 }, acorazado: { e: 0.47, b: 11.8 } }, DESCARGA = 10, MONTA = 2.5, GRANDES = { carguero: 1, acorazado: 1 };
+  const huecos = f => { const x0 = LLANOS[f.llano.lado]; return GRANDES[f.sitios[0][2]] ? [[-88, 0], [0, 0], [88, 0], [-111, 1], [-37, 1], [37, 1], [111, 1], [-88, 2], [0, 2], [88, 2]].map(([x, j]) => [x0 + x, FILAS[j]]) : Array.from({ length: 10 }, (_, i) => [x0 + (i - 4.5) * 25, FILAS[f.llano.fila] + (i % 2 ? 4 : -4)]); };
   // Reparte los huecos sin que se crucen las naves: por orden de izquierda a derecha. Las oleadas incompletas ocupan los del medio
   function plazas(f, h0) {
     const c = carril(f, h0); if (c.plazas) return c.plazas; const l = huecos(f).sort((a, b) => Math.abs(a[0] - LLANOS[f.llano.lado]) - Math.abs(b[0] - LLANOS[f.llano.lado])).slice(0, f.sitios.length).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
@@ -631,7 +632,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     const [nave, dura] = IDAS[f.k], G = EN_SUELO[nave], t = Date.now(); let e = g.querySelector(`[data-f="${f.i}"]`); const Q = f.sitios.map(s => sitioIda(f, p, s, h));
     if (!e) {
       f.orden = Q.map((q, i) => i).sort((a, b) => Q[a].Y - Q[b].Y); const patas = `<path data-patas d="${PATAS[nave].map(([x, y]) => `M${x} ${y - 2}V${(G.b / G.e).toFixed(1)}m-3 0h6`).join("")}" stroke="#2a2340" stroke-width="2.4" fill="none"/>`;
-      g.insertAdjacentHTML("beforeend", `<g data-f="${f.i}" data-k="${f.k}">${f.orden.map(i => { const { Y } = Q[i], [X] = plazas(f, h)[f.sitios[i][0] + "," + f.sitios[i][1]]; return `<g><ellipse cx="${X}" cy="${Y}" rx="${{ caza: 13, explorador: 12, carguero: 33, acorazado: 40 }[nave]}" ry="3" fill="#1d1730" opacity="0"/><g><g>${chorros(nave)}${patas}${silueta(nave, horaLocal(), BAHIAS[f.sitios[i][3]])}</g></g></g>`; }).join("")}</g>`); e = g.lastElementChild;
+      g.insertAdjacentHTML("beforeend", `<g data-f="${f.i}" data-k="${f.k}">${f.orden.map(i => { const { Y } = Q[i], [X] = plazas(f, h)[f.sitios[i][0] + "," + f.sitios[i][1]]; return `<g><ellipse cx="${X}" cy="${Y}" rx="${{ caza: 13, explorador: 12, carguero: 30, acorazado: 36 }[nave]}" ry="3" fill="#1d1730" opacity="0"/><g><g>${chorros(nave)}${patas}${silueta(nave, horaLocal(), BAHIAS[f.sitios[i][3]])}</g></g></g>`; }).join("")}</g>`); e = g.lastElementChild;
     }
     f.orden.forEach((i, n) => {
       const q = Q[i]; if (q.y > -h - 60 && (!q.suelo || f.vuelve || q.antes > -4)) f.vista = 1;
@@ -649,7 +650,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   }
   // Las dos plataformas, con sus luces, y los recortes de sus montacargas
   const plataformas = (h, A) => { const c = mezcla("#b3a6b4", "#e6ecf6", 0.6 * nieva(A, 3));
-    return tinte(Object.values(LLANOS).map(x => `<ellipse cx="${x}" cy="348" rx="168" ry="33" fill="#7d7088" opacity=".5"/><ellipse cx="${x}" cy="345" rx="168" ry="32" fill="${c}"/><ellipse cx="${x}" cy="345" rx="158" ry="28" fill="none" stroke="#fff6ea" stroke-width="1.6" opacity=".7"/>${Array.from({ length: 18 }, (_, j) => { const a = j * Math.PI / 9; return `<rect x="${(x + 164 * Math.cos(a) - 1.6).toFixed(1)}" y="${(343 + 30.5 * Math.sin(a)).toFixed(1)}" width="3.2" height="3.2" rx="1.2" fill="#5b2740"/>`; }).join("")}`).join(""), h, true); };
+    return tinte(Object.values(LLANOS).map(x => `<ellipse cx="${x}" cy="348" rx="152" ry="33" fill="#7d7088" opacity=".5"/><ellipse cx="${x}" cy="345" rx="152" ry="32" fill="${c}"/><ellipse cx="${x}" cy="345" rx="143" ry="28" fill="none" stroke="#fff6ea" stroke-width="1.6" opacity=".7"/>${Array.from({ length: 18 }, (_, j) => { const a = j * Math.PI / 9; return `<rect x="${(x + 148 * Math.cos(a) - 1.6).toFixed(1)}" y="${(343 + 30.5 * Math.sin(a)).toFixed(1)}" width="3.2" height="3.2" rx="1.2" fill="#5b2740"/>`; }).join("")}`).join(""), h, true); };
   const FOSOS = `<defs>${FILAS.flatMap(y => [y - 4, y, y + 4]).map(y => `<clipPath id="foso${y}"><path d="M-600 -700H1240V${y + 1}H-600z"/></clipPath>`).join("")}</defs>`;
   function moverIdas() {
     const cieloG = document.querySelector("[data-idas]"), sueloG = document.querySelector("[data-llano]"), t = Date.now(), m = medir(cieloG); if (!m) return;
