@@ -63,7 +63,7 @@ Los puntos marcados como **propuesta** aún no están confirmados.
 
 ## Botones de la cabecera
 
-Como en Fusion Fleet (`menu.js`): ayuda de la pantalla actual, consejos, guardado, personalización y perfil.
+Como en Fusion Fleet (`menu.js`): ayuda de la pantalla actual (en secciones plegadas y con un índice de todos los temas), consejos, guardado, personalización y perfil.
 
 - **Guardado:** archivo con sello que detecta cambios, también como texto, y 3 copias automáticas, una por hora. A los 3 días sin guardar un archivo aparece un aviso.
 - **Personalización (🎨):** color de la interfaz, líneas de los bloques, luces de las naves (cabina, ventanas y estela) y tinte. Cada modo guarda los suyos.
