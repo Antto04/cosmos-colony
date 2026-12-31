@@ -8,8 +8,8 @@ S.ola.n = 1e9; S.plasma = 10000; ok.equal(R.gastoEscudo(S), 100); R.avanzar(S, 6
 // Acorazado: un caza con diez veces la vida y el ataque
 { const [v, a, h, d, e] = R.unidad({ k: "acorazado", l: 7, s: 2 }), c = R.unidad({ k: "caza", p: R.PIEZAS.map(() => [7, 2]) }); ok.deepEqual([v, a, h, d, e], [R.velocidad(7), c[1] * 10, c[2] * 10, c[3], c[4]]); }
 // Carguero: 5 por nivel y por las estrellas; igual en plasma que en aleaciones y en cualquier sector
-ok.equal(R.carga({ l: 1, s: 5 }), 5); ok.equal(R.carga({ l: 15, s: 5 }), 75); ok.equal(R.carga({ l: 15, s: 5 }, 1), 5); ok.equal(R.carga({ l: 1, s: 1 }), 2); ok.equal(R.carga({ l: 9, s: 3 }, 6), 25);
-for (const [sn, c, g] of [[1, "ale", 50], [6, "plasma", 280]]) { S = R.nuevo(); S.naves = con(10, "carguero", 6, 4); const e = R.previsto(S, "transporte", sn, R.mejores(S, "transporte", sn), c); ok.equal(e.gan[c], g); ok(e.min > 10 && e.min <= 20); }
+ok.equal(R.carga({ l: 1, s: 3 }), 5); ok.equal(R.carga({ l: 15, s: 3 }), 75); ok.equal(R.carga({ l: 15, s: 5 }), 90); ok.equal(R.carga({ l: 15, s: 5 }, 1), 6); ok.equal(R.carga({ l: 1, s: 1 }), 3); ok.equal(R.carga({ l: 9, s: 3 }, 6), 30);
+for (const [sn, c, g] of [[1, "ale", 60], [6, "plasma", 330]]) { S = R.nuevo(); S.naves = con(10, "carguero", 6, 4); const e = R.previsto(S, "transporte", sn, R.mejores(S, "transporte", sn), c); ok.equal(e.gan[c], g); ok(e.min > 10 && e.min <= 20); }
 // Contenedores: un reparto cada 4 horas, también en las ausencias
 S = R.nuevo(); R.avanzar(S, 239); ok.equal(S.cajas, 100); ok.equal(R.reparto(S), 240); R.avanzar(S, 1); ok.equal(S.cajas, 110); R.avanzar(S, 1440); ok.equal(S.cajas, 170);
 S = R.nuevo(); R.ajustarReparto(S, 13 * 60 + 50); ok.equal(R.reparto(S), 130); R.avanzar(S, 130); ok(S.cajas === 110 && R.reparto(S) === 370);

@@ -38,7 +38,7 @@
     lab: ["Laboratorio", "<p><b>Proyecto Insignia:</b> cinco piezas, una de cada tipo, con el mismo nivel y estrellas aumentan los contenedores de cada reparto, que llega cada 4 horas.</p><p><b>Potenciador de flota:</b> tu mejor pieza de cada tipo da un bonus a toda la flota. Todo se calcula solo y no gasta piezas.</p>"],
     exp: ["Misiones", "<p>Puedes tener todas las misiones que quieras a la vez. Se agrupan por tipo: las que esperan tu decisión salen primero y, después, por hora de salida. Cuando una misión automática vuelve a salir, pasa al final de la lista.</p>", [
       ["⚔️ Cazas", "<p>Exploración, combate y hallazgo: de 10 a 20 minutos.</p>"],
-      ["📦 Cargueros", "<p>Transportan aleaciones o plasma: de 10 a 20 minutos. Llegan hasta el sector de su nivel.</p><p>La carga depende del sector: con 5★, 5 por carguero en Alfa, 10 en Beta… y 75 en Omega. Con menos estrellas llevan menos.</p>"],
+      ["📦 Cargueros", "<p>Transportan aleaciones o plasma: de 10 a 20 minutos. Llegan hasta el sector de su nivel.</p><p>La carga depende del sector: 5 por carguero en Alfa, 10 en Beta… y 75 en Omega. A esa cantidad se le aplica el bonus de estrellas de cada carguero: 1★, −50%; 2★, −25%; 3★, sin cambios; 4★, +10%, y 5★, +20%.</p>"],
       ["🛰️ Exploradores", "<p>Investigan durante 1 hora y traen piezas y naves abandonadas. Llegan hasta el sector de su nivel, sin importar sus estrellas.</p>"],
       ["🏰 Acorazados", "<p>Asedian durante 1 hora. Llegan hasta el sector de su nivel, sin importar sus estrellas.</p><p>Un asedio se enfrenta a flotas de acorazados: tantas naves como en un combate de ese sector, pero con diez veces más vida y ataque. Si ganas, los escombros se multiplican por 10.</p>"]
     ]],

@@ -76,8 +76,8 @@
   }
   // Los dos escaneos de Fusion Fleet, por nivel y estrellas: en exploración (pieza) y en combate (nave abandonada)
   const explora = h => h.p ? ESCANEO[h.p[4][0] - 1] * MULT[h.p[4][1] - 1] : h.k === "explorador" ? ESCANEO[h.l - 1] * mult(h) : 0;
-  // Plasma o aleaciones por viaje, sin decimales. La marca el sector: 5 por nivel con 5★ (Alfa, 5; Omega, 75) y menos con menos estrellas. Sin sector, la del más alto al que llega
-  const carga = (h, sn = h.l) => Math.round(5 * sn * mult(h) / MULT[4] + 1e-9);
+  // Plasma o aleaciones por viaje, sin decimales. La marca el sector: 5 por nivel (Alfa, 5; Omega, 75), y encima se aplica el bonus de estrellas del carguero. Sin sector, la del más alto al que llega
+  const carga = (h, sn = h.l) => Math.round(5 * sn * mult(h) + 1e-9);
   const escaneo = h => TABLA[4][h.l - 1] * mult(h);
   const seguro = p => Math.min(1, p / 100);     // a partir del 100%, hallazgo asegurado
   const grupo = sector => sector <= 5 ? 0 : sector <= 10 ? 1 : 2;
