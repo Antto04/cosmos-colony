@@ -569,7 +569,7 @@ ${porTipo(tarjeta) || "<p>No hay misiones en curso. Elige una para preparar la f
     // En la batalla, igual: tras girar el móvil, Safari puede dibujar «Salir» en un sitio y atender los toques en otro. Vale toda la esquina, o dos toques seguidos en cualquier parte.
     // Se anula el clic que vendría después, para que no pulse lo que hay debajo
     const toque = { t: 0 };
-    document.addEventListener("touchend", e => { const c = e.changedTouches[0]; if (e.touches.length || $("#dlg").open || !Radar.esquina(c.clientX, c.clientY)) return; if (e.cancelable) e.preventDefault(); A.rsalir(); }, { passive: false });
+    document.addEventListener("touchend", e => { const c = e.changedTouches[0]; if (e.touches.length || $("#dlg").open || !Radar.abierto()) return; if (!Radar.esquina(c.clientX, c.clientY)) { Radar.enmendar(e); return; } if (e.cancelable) e.preventDefault(); A.rsalir(); }, { passive: false });
     document.addEventListener("touchend", e => {
       if (!Batalla.abierta() || e.touches.length || e.target.closest && e.target.closest("dialog")) return; const c = e.changedTouches[0], n = Date.now(), esquina = c.clientX > innerWidth * 0.6 && c.clientY < 130;
       if (esquina || n - toque.t < 450) { toque.t = 0; if (e.cancelable) e.preventDefault(); dejarBatalla(); } else toque.t = n;
@@ -587,7 +587,7 @@ ${porTipo(tarjeta) || "<p>No hay misiones en curso. Elige una para preparar la f
     document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches("g[data-a],#rec")) { e.preventDefault(); actuar(e); } });
     // Al cerrar una ventana, el foco vuelve a los recursos de la cabecera: su contorno solo hace falta con teclado
     let tecla = 0; addEventListener("keydown", () => { tecla = 1; }, true); addEventListener("pointerdown", () => { tecla = 0; }, true);
-    $("#dlg").addEventListener("close", () => { if (!tecla) $("#rec").blur(); });
+    $("#dlg").addEventListener("close", () => { setTimeout(Radar.rehacer, 350); if (!tecla) $("#rec").blur(); });
     $("#dlg").addEventListener("click", e => { const d = e.currentTarget, r = d.getBoundingClientRect(); if (e.target === d && d.className === "menu" && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) d.close(); });
     $("#dlg").addEventListener("cancel", e => { if (S.online && S.t >= S.fin) e.preventDefault(); });
     setInterval(latido, 1000); setInterval(guardar, 10000);

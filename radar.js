@@ -109,8 +109,16 @@
   // Tras girar el móvil, Safari puede dibujar los botones en un sitio y atender los toques en otro: se retira y se vuelve a poner el radar entero, también cuando acaba el giro
   const rehacer = gira => { if (!D) return; const r = $("#radar"); if (gira) { r.hidden = true; void r.offsetHeight; r.hidden = false; } scrollTo(0, 0); colocar(); pintar(); };
   addEventListener("resize", () => { if (!D) return; const gira = innerWidth > innerHeight !== G.tum; rehacer(gira); setTimeout(rehacer, 400, gira); if (gira) setTimeout(rehacer, 1000, true); });
+  // Segunda red: si el toque llega a un botón distinto del que está dibujado bajo el dedo, vale el dibujado
+  const dedo = { x: 0, y: 0, t: 0 };
+  document.addEventListener("touchstart", e => { const c = e.changedTouches[0]; dedo.x = c.clientX; dedo.y = c.clientY; dedo.t = e.touches.length > 1 ? 0 : Date.now(); }, { passive: true });
+  function enmendar(e) {
+    const c = e.changedTouches[0]; if (!D || e.touches.length || Date.now() - dedo.t > 600 || Math.hypot(c.clientX - dedo.x, c.clientY - dedo.y) > 10) return false;
+    const bajo = document.elementFromPoint(c.clientX, c.clientY), b = bajo && bajo.closest("#radar [data-a]"), a = e.target.closest && e.target.closest("[data-a]");
+    if (!b || b === a || b.disabled || !b.isConnected) return false; if (e.cancelable) e.preventDefault(); b.click(); return true;
+  }
   // Esquina de «Salir», con margen: vale tocarla aunque Safari crea que ahí hay otra cosa
   function esquina(x, y) { if (!D) return false; const e = getComputedStyle($("#radar")), b = $("#radar-salir"), n = k => parseFloat(e["padding" + k]) || 0, w = b.offsetWidth + 24; return y < n("Top") + b.offsetHeight + 18 && (innerWidth > innerHeight ? x < n("Left") + w : x > innerWidth - n("Right") - w); }
 
-  window.Radar = { esquina, abrir, cerrar, abierto: () => !!D, pintar, elegir, atras, tocar, tramo, sector: () => sel && sel.k === "sector" ? sel.v : 0 };
+  window.Radar = { esquina, enmendar, rehacer, abrir, cerrar, abierto: () => !!D, pintar, elegir, atras, tocar, tramo, sector: () => sel && sel.k === "sector" ? sel.v : 0 };
 }
