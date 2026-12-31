@@ -415,7 +415,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   }
   const TALLA = { acorazado: 0, escolta: 0, carguero: 1, explorador: 2, caza: 2 };
   // Las carreras van en su propia capa, por delante de todas las demás naves y por detrás de los edificios
-  const moverVuelos = () => { vuelos = moverCapa(vuelos, "[data-vuelos]"); carreras = moverCapa(carreras, "[data-carreras]"); };
+  const moverVuelos = () => { const t = Date.now(); vuelos.forEach(f => { if (!f.luz && t >= f.t0) { f.luz = 1; if (t < f.t0 + 900) senal("patrulla"); } }); vuelos = moverCapa(vuelos, "[data-vuelos]"); carreras = moverCapa(carreras, "[data-carreras]"); };
   function moverCapa(vuelos, capa) {
     const g = vuelos.length && document.querySelector(capa); if (!g) return vuelos;
     const m = medir(g); if (!m) return vuelos;
@@ -533,12 +533,12 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     const e = document.querySelector(".escena"), n = Date.now();
     Object.keys(obra).forEach(k => { if (obra[k] && !que[k]) cesa[k] = n; obra[k] = que[k] ? 1 : 0; if (!e) return; e.classList.toggle(k, !!obra[k]); const va = !obra[k] && n - (cesa[k] || 0) < 800; if (va && !e.classList.contains(k + "-cesa")) { e.style.setProperty("--cesa", `-${n - cesa[k]}ms`); e.classList.add(k + "-cesa"); } else if (!va) e.classList.remove(k + "-cesa"); });
   }
-  // Baliza del astillero: un destello de un segundo por flotilla, azul marino al despegar y verde al aterrizar. Si coinciden, uno detrás de otro
+  // Baliza del astillero: un destello de un segundo por flotilla, azul marino al despegar (sube), verde al aterrizar y amarillo si sale a patrullar (sube = "patrulla"). Si coinciden, uno detrás de otro
   let destellos = [];
   function senal(sube, t = Date.now()) { if (destellos.length < 4) destellos.push({ sube, t: Math.max(t, ...destellos.map(d => d.t + 1100)) }); }
   function balizar() {
     const t = Date.now(); destellos = destellos.filter(d => t < d.t + 1000); const d = destellos.find(d => t >= d.t), e = d && document.querySelector(".aviso-vuelo"); if (!e || d.e === e) return;
-    d.e = e; e.classList.toggle("sube", d.sube); e.animate([{ opacity: 0, transform: "scale(.5)" }, { opacity: 1, transform: "scale(1.15)", offset: 0.2 }, { opacity: 1, transform: "scale(1)", offset: 0.7 }, { opacity: 0, transform: "scale(.8)" }], { duration: 1000, easing: "ease-in-out" }).currentTime = t - d.t;
+    d.e = e; e.classList.toggle("sube", d.sube === true); e.classList.toggle("patrulla", d.sube === "patrulla"); e.animate([{ opacity: 0, transform: "scale(.5)" }, { opacity: 1, transform: "scale(1.15)", offset: 0.2 }, { opacity: 1, transform: "scale(1)", offset: 0.7 }, { opacity: 0, transform: "scale(.8)" }], { duration: 1000, easing: "ease-in-out" }).currentTime = t - d.t;
   }
   function trafico(plan, nuevo) {
     if (nuevo) { idas = []; vistos.clear(); }
