@@ -276,7 +276,7 @@
   // Mueve los astros sin redibujar la escena. Durante un eclipse retoca además los colores, sin sustituir nada: así no se pierde un toque
   let dibujada = null;
   function igualar(a, b) {
-    if (a.matches("[data-rayo],[data-fugaz],[data-vuelos],[data-idas],[data-llano],[data-asalto],[data-lejos],[data-brillos]")) return;
+    if (a.matches("[data-rayo],[data-fugaz],[data-vuelos],[data-carreras],[data-idas],[data-llano],[data-asalto],[data-lejos],[data-brillos]")) return;
     for (const { name, value } of b.attributes) if (a.getAttribute(name) !== value && !(name === "style" && a.matches("[data-nube]"))) a.setAttribute(name, value);
     if (a.children.length === b.children.length) for (let i = 0; i < a.children.length; i++) igualar(a.children[i], b.children[i]); else a.innerHTML = b.innerHTML;   // los nubarrones aparecen y desaparecen
   }
@@ -331,7 +331,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     const g = s.m.map(([x, y, a]) => `<path d="M${x} ${y - a / 2}L${x - a * 4} ${y}L${x} ${y + a / 2}Z" class="llama" style="fill:${luz};animation-delay:-${(Math.random() * 0.283).toFixed(3)}s" data-llama opacity="${ajena ? 0.95 : 0.55}"/><ellipse cx="${x}" cy="${y}" rx="${a * 0.7}" ry="${a / 2}" style="fill:${brillo}"/>`).join("") + `<path d="${s.d}" fill="${c}" stroke="${borde}" stroke-width="${ajena ? 2.2 : 1.2}" stroke-opacity="${(0.75 * (ajena ? Math.max(n, rival.osc) : n)).toFixed(2)}" stroke-linejoin="round" paint-order="stroke"/><path d="${s.l}" fill="none" style="stroke:${vent}" stroke-width="1.8" stroke-dasharray="${k === "acorazado" ? "3 5" : "none"}" opacity="${ajena ? 1 : (0.55 + 0.45 * n).toFixed(2)}"/>`;
     return s.e ? `<g transform="scale(${s.e})">${g}</g>` : g;
   }
-  let vuelos = [], toca = 0, cuadro = 0, serie = 0; const quieto = matchMedia("(prefers-reduced-motion:reduce)");
+  let vuelos = [], carreras = [], pendiente = false, toca = 0, cuadro = 0, serie = 0; const quieto = matchMedia("(prefers-reduced-motion:reduce)");
   const VARIOS = 0.25, ESCOLTA = 0.08, GUARDIA = [[102, -34], [102, 34], [-102, -38], [-102, 38], [6, -62], [0, 42]];
   /* Formaciones de 1 a 10 naves, [x, y] desde la punta, dibujadas por el autor. Valen para los vuelos libres, las misiones, las batallas y los viajeros.
      Cazas y exploradores: dos, en paralelo; impares, en punta de flecha; pares, la flecha y una más por dentro (con cuatro, un rombo).
@@ -379,11 +379,13 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     return f.pistas.map(p => {
       const X = u => { const q = u / p.T, k = lim(q / 0.7); return largo * (q + p.d * Math.sin(Math.PI * k) ** 2 * Math.sin(p.z + 5 * q)); }, Y = u => p.y + p.a * (Math.sin(u * p.w + p.o) + 0.45 * Math.sin(u * p.w * 2.3 + p.z));
       const x = X(t), y = Y(t), at = Math.atan2(Y(t + 0.05) - Y(t - 0.05), X(t + 0.05) - X(t - 0.05)) * 180 / Math.PI;
-      return { x: f.s > 0 ? izq - 60 + x : der + 60 - x, y, g: at, cola: [0, 1, 2, 3, 4, 5].map(i => { const u = t - i * 0.2; return [(X(u) - x) / f.e, (Y(u) - y) / f.e]; }) };
+      // La estela nace dentro de la llama, que gira con la nave, y enseguida se une al camino recorrido
+      const r = at * Math.PI / 180, L = 20 + 11 * p.f, px = -L * Math.cos(r), py = -L * Math.sin(r), t0 = t + px * f.e / ((X(t) - X(t - 0.1)) / 0.1), ox = px - (X(t0) - x) / f.e, oy = py - (Y(t0) - y) / f.e;
+      return { x: f.s > 0 ? izq - 60 + x : der + 60 - x, y, g: at, cola: Array.from({ length: 11 }, (_, i) => { const u = t0 - i * 0.1, k = (1 - i / 10) ** 2; return [(X(u) - x) / f.e + ox * k, (Y(u) - y) / f.e + oy * k]; }) };
     });
   }
   // Estela: una cinta fina que se afila, desde la llama hacia atrás
-  const estela = l => { const g = l.map(([, y], i) => [y, 1.5 * (1 - i / (l.length - 1))]); return "M" + l.map(([x], i) => `${(x - 24).toFixed(1)} ${(g[i][0] - g[i][1]).toFixed(1)}`).concat(l.map(([x], i) => `${(x - 24).toFixed(1)} ${(g[i][0] + g[i][1] + 0.1).toFixed(1)}`).reverse()).join("L") + "Z"; };
+  const estela = l => { const g = l.map(([, y], i) => [y, 1.5 * (1 - i / (l.length - 1))]); return "M" + l.map(([x], i) => `${x.toFixed(1)} ${(g[i][0] - g[i][1]).toFixed(1)}`).concat(l.map(([x], i) => `${x.toFixed(1)} ${(g[i][0] + g[i][1] + 0.1).toFixed(1)}`).reverse()).join("L") + "Z"; };
   const corredora = p => { const luz = p.b ? BAHIAS[p.b].luz : "var(--nluz,#ffd9a0)"; return `<g><linearGradient id="estela${p.b}"><stop offset="0" style="stop-color:${luz}" stop-opacity="0"/><stop offset="1" style="stop-color:${luz}" stop-opacity=".75"/></linearGradient><path data-estela fill="url(#estela${p.b})"/><g>${silueta("caza", horaLocal(), BAHIAS[p.b]).replace("M-20 -2.5L-40 0L-20 2.5Z", `M-20 -3.1L${(-20 - 20 * p.f).toFixed(1)} 0L-20 3.1Z`).replace('data-llama opacity="0.55"', 'data-llama opacity="0.85"')}</g></g>`; };
   /* Decide qué despega con las naves libres ({ tipo: cuántas }): casi siempre un grupo; 1 de cada 4 veces, dos o tres a la vez,
      de tipos distintos si se puede y a otras alturas; rara vez, un acorazado escoltado por cazas. Nunca más naves de las libres */
@@ -397,7 +399,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     for (let n = d < ESCOLTA + VARIOS ? 2 + Math.floor(az() * 2) : 1; n; n--) {
       const hay = Object.keys(VUELOS).filter(k => q[k] > 0), otros = hay.filter(k => !r.some(f => f.k === k)), ks = otros.length ? otros : hay; if (!ks.length) break;
       const f = grupo(ks[Math.floor(az() * ks.length)], q, az), { y0, y1 } = f, N = f.sitios.length;
-      if (f.k === "caza" && N > 1 && (libres.cazas || []).length >= N && az() < CARRERA) return [carrera(libres.cazas, Math.min(8, N), az)];   // las carreras tienen el cielo para ellas solas
+      if (f.k === "caza" && N > 1 && (libres.cazas || []).length >= N && az() < CARRERA) return [carrera(libres.cazas, Math.min(8, N), az)];   // las carreras van sin más patrullas a la vez
       // Altura separada de las demás: la mejor de varias
       const lejos = y => Math.min(...r.map(o => Math.abs(o.y - y))); if (r.length) for (let j = 0; j < 12; j++) { const y = y0 + (y1 - y0) * az(); if (lejos(y) > lejos(f.y)) f.y = y; }
       f.en = r.length * (1 + 3 * az()); r.push(f);
@@ -410,9 +412,11 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     return { x: f.s > 0 ? izq - morro + p * largo : der + morro - p * largo, y: f.y + f.sube * (p - 0.5) + 2.5 * Math.sin(t * 0.9 + f.i) };
   }
   const TALLA = { acorazado: 0, escolta: 0, carguero: 1, explorador: 2, caza: 2 };
-  function moverVuelos() {
-    const g = vuelos.length && document.querySelector("[data-vuelos]"); if (!g) return;
-    const m = medir(g); if (!m) return;
+  // Las carreras van en su propia capa, por delante de todas las demás naves y por detrás de los edificios
+  const moverVuelos = () => { vuelos = moverCapa(vuelos, "[data-vuelos]"); carreras = moverCapa(carreras, "[data-carreras]"); };
+  function moverCapa(vuelos, capa) {
+    const g = vuelos.length && document.querySelector(capa); if (!g) return vuelos;
+    const m = medir(g); if (!m) return vuelos;
     const t = Date.now(), pos = vuelos.map(f => (f.pistas ? corren : trayecto)(f, (t - f.t0) / 1000, m.izq, m.der));
     vuelos = vuelos.filter((f, j) => { if (!pos[j]) { const e = g.querySelector(`[data-f="${f.i}"]`); if (e) e.remove(); } return pos[j]; });
     // Al redibujar la escena la capa queda vacía: se rellena y cada vuelo sigue por donde iba. Las grandes, detrás
@@ -420,6 +424,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     pos.filter(Boolean).forEach((q, j) => { const f = vuelos[j], e = g.querySelector(`[data-f="${f.i}"]`);
       if (e && f.pistas) q.forEach((c, i) => { const n = e.children[i]; n.setAttribute("transform", `translate(${c.x.toFixed(2)} ${c.y.toFixed(2)}) scale(${f.s * f.e} ${f.e})`); n.children[1].setAttribute("d", estela(c.cola)); n.lastElementChild.setAttribute("transform", `rotate(${c.g.toFixed(2)})`); });
       else if (e) e.setAttribute("transform", `translate(${q.x.toFixed(2)} ${q.y.toFixed(2)}) scale(${(f.s * f.e).toFixed(3)} ${f.e.toFixed(3)})`); });
+    return vuelos;
   }
 
   /* Llegada de una flota enemiga, según los segundos u que faltan (negativos) para el combate:
@@ -779,15 +784,18 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     let pasa = false; while (t >= viajero) { pasa = t - viajero < 3000; viajero += demora(); }
     if (pasa && !document.hidden && !document.querySelector("dialog[open]")) pasaViajero();
   }
-  function mover() { cuadro = 0; if (!document.querySelector("[data-vuelos]")) return; moverVuelos(); moverIdas(); moverAsalto(); moverLejos(); moverPista(); if (vuelos.length || enCielo() || asalto || lejos.length || bajan.size) cuadro = requestAnimationFrame(mover); }
+  function mover() { cuadro = 0; if (!document.querySelector("[data-vuelos]")) return; moverVuelos(); moverIdas(); moverAsalto(); moverLejos(); moverPista(); if (vuelos.length || carreras.length || enCielo() || asalto || lejos.length || bajan.size) cuadro = requestAnimationFrame(mover); }
   // Se llama cada segundo. Un despegue cada 30 a 60 segundos; el primero, a los 10 segundos de entrar
   function volar(libres) {
     const t = Date.now(); if (!toca) toca = t + 10000;
     if (quieto.matches || !document.querySelector("[data-vuelos]")) return;
     vigilarFugaz(t); vigilarRayos(t); vigilarViajero(t);
     vuelos = vuelos.filter(f => t - f.t0 < 180000);
-    if (!vuelos.length && !asalto && !enCielo() && t >= toca) { vuelos = despegar(libres()); vuelos.forEach(f => { f.t0 = t + f.en * 1000; }); toca = t + 30000 + Math.random() * 30000; }
-    if ((vuelos.length || enCielo() || asalto || lejos.length || bajan.size) && !cuadro) cuadro = requestAnimationFrame(mover);
+    // A la hora de una patrulla se sortea. Las carreras salen aunque haya otras naves en el cielo, salvo en pleno ataque; las demás esperan a que esté libre
+    const sale = (l, van) => { l.forEach(f => { f.t0 = t + f.en * 1000; }); toca = t + 30000 + Math.random() * 30000; if (van) pendiente = false; return l; };
+    if (t >= toca) { const l = despegar(libres()); if (l.length && l[0].pistas && !asalto && !carreras.length) carreras = sale(l, true); else { sale([]); pendiente = true; } }
+    if (pendiente && !vuelos.length && !asalto && !enCielo()) vuelos = sale(despegar({ ...libres(), cazas: [] }), true);
+    if ((vuelos.length || carreras.length || enCielo() || asalto || lejos.length || bajan.size) && !cuadro) cuadro = requestAnimationFrame(mover);
   }
 
   /* Estrellas fugaces: una cada 10 o 20 minutos con el cielo oscuro, de noche o en un eclipse, por detrás de los astros y las montañas.
@@ -856,7 +864,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
 ${cielo(L, h, cima)}
 <g data-vuelos pointer-events="none"></g><g data-idas pointer-events="none"></g><g data-asalto pointer-events="none"></g>
 ${tinte(LADERAS.map((d, k) => `<path d="${d}" fill="${suelos[k]}"/>${k ? "" : cumbres(A)}`).join("") + `<g opacity="${((1 - q) * (1 - 0.8 * A.nieve)).toFixed(2)}"><ellipse cx="600" cy="462" rx="30" ry="8" fill="#6c2b3e"/><ellipse cx="22" cy="560" rx="40" ry="10" fill="#6c2b3e"/></g>`, h)}
-<g pointer-events="none">${plataformas(h, A)}${FOSOS}</g><g data-llano pointer-events="none"></g>
+<g pointer-events="none">${plataformas(h, A)}${FOSOS}</g><g data-llano pointer-events="none"></g><g data-carreras pointer-events="none"></g>
 ${tinte(`<g pointer-events="none">${pradera(L, A)}${estanque(L, A, suelos[2])}${jardin(L, A)}</g>`, h)}
 ${["escudo", "mando", "planta", "observatorio", "astillero", "taller"].map(b).join("")}
 ${pista(S, h, A, L)}
