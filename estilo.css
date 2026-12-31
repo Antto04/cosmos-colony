@@ -22,7 +22,7 @@ button:disabled{opacity:.5;cursor:default}
 #rec b{display:block;color:var(--ink);font-size:17px}
 main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 .escena{margin-inline:calc(50% - 50vw);background:var(--bg);overflow:hidden}
-.escena svg{display:block;width:100%;height:auto;max-height:max(66vh,32.3vw);overflow:visible}
+.escena svg{display:block;width:100%;height:auto;max-height:max(66vh,35.4vw);overflow:visible}
 .escena [role=button]{cursor:pointer}
 .escena [role=button]:focus-visible{outline:0}.escena [role=button]:focus-visible .et{stroke:var(--esc);stroke-width:5}
 .et{fill:#21131f}.escena text{font:600 24px Saira,sans-serif;fill:#fff1e8;text-anchor:middle}
