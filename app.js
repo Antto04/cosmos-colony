@@ -569,6 +569,7 @@ ${porTipo(tarjeta) || "<p>No hay misiones en curso. Elige una para preparar la f
     // En la batalla, igual: tras girar el móvil, Safari puede dibujar «Salir» en un sitio y atender los toques en otro. Vale toda la esquina, o dos toques seguidos en cualquier parte.
     // Se anula el clic que vendría después, para que no pulse lo que hay debajo
     const toque = { t: 0 };
+    document.addEventListener("touchend", e => { const c = e.changedTouches[0]; if (e.touches.length || $("#dlg").open || !Radar.esquina(c.clientX, c.clientY)) return; if (e.cancelable) e.preventDefault(); A.rsalir(); }, { passive: false });
     document.addEventListener("touchend", e => {
       if (!Batalla.abierta() || e.touches.length || e.target.closest && e.target.closest("dialog")) return; const c = e.changedTouches[0], n = Date.now(), esquina = c.clientX > innerWidth * 0.6 && c.clientY < 130;
       if (esquina || n - toque.t < 450) { toque.t = 0; if (e.cancelable) e.preventDefault(); dejarBatalla(); } else toque.t = n;

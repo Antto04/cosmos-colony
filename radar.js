@@ -106,7 +106,11 @@
   const atras = () => { if (sel) { elegir(null); return false; } return true; };
   // Al tocar una flota también salen las que se le superponen
   function tocar(id) { const e = puntos.get(id); if (e) elegir({ k: "flota", v: [id, ...[...puntos].filter(([k, p]) => k !== id && Math.hypot(p.x - e.x, p.y - e.y) < 16).map(x => x[0])] }); }
-  addEventListener("resize", () => { if (D) { colocar(); pintar(); setTimeout(() => { if (D) { colocar(); pintar(); } }, 400); } });
+  // Tras girar el móvil, Safari puede dibujar los botones en un sitio y atender los toques en otro: se retira y se vuelve a poner el radar entero, también cuando acaba el giro
+  const rehacer = gira => { if (!D) return; const r = $("#radar"); if (gira) { r.hidden = true; void r.offsetHeight; r.hidden = false; } scrollTo(0, 0); colocar(); pintar(); };
+  addEventListener("resize", () => { if (!D) return; const gira = innerWidth > innerHeight !== G.tum; rehacer(gira); setTimeout(rehacer, 400, gira); if (gira) setTimeout(rehacer, 1000, true); });
+  // Esquina de «Salir», con margen: vale tocarla aunque Safari crea que ahí hay otra cosa
+  function esquina(x, y) { if (!D) return false; const e = getComputedStyle($("#radar")), b = $("#radar-salir"), n = k => parseFloat(e["padding" + k]) || 0, w = b.offsetWidth + 24; return y < n("Top") + b.offsetHeight + 18 && (innerWidth > innerHeight ? x < n("Left") + w : x > innerWidth - n("Right") - w); }
 
-  window.Radar = { abrir, cerrar, abierto: () => !!D, pintar, elegir, atras, tocar, tramo, sector: () => sel && sel.k === "sector" ? sel.v : 0 };
+  window.Radar = { esquina, abrir, cerrar, abierto: () => !!D, pintar, elegir, atras, tocar, tramo, sector: () => sel && sel.k === "sector" ? sel.v : 0 };
 }
