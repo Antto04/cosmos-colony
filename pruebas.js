@@ -8,8 +8,8 @@ S.ola.n = 1e9; S.plasma = 10000; ok.equal(R.gastoEscudo(S), 100); R.avanzar(S, 6
 // Acorazado: un caza con diez veces la vida y el ataque
 { const [v, a, h, d, e] = R.unidad({ k: "acorazado", l: 7, s: 2 }), c = R.unidad({ k: "caza", p: R.PIEZAS.map(() => [7, 2]) }); ok.deepEqual([v, a, h, d, e], [R.velocidad(7), c[1] * 10, c[2] * 10, c[3], c[4]]); }
 // Carguero: 5 por nivel y por las estrellas; igual en plasma que en aleaciones y en cualquier sector
-ok.equal(R.carga({ l: 1, s: 3 }), 5); ok.equal(R.carga({ l: 15, s: 5 }), 90); ok.equal(R.carga({ l: 1, s: 1 }), 3); ok.equal(R.carga({ l: 3, s: 2 }), 11);
-for (const [sn, c] of [[1, "ale"], [3, "plasma"]]) { S = R.nuevo(); S.naves = con(10, "carguero", 6, 4); const e = R.previsto(S, "transporte", sn, R.mejores(S, "transporte", sn), c); ok.equal(e.gan[c], 330); ok(e.min > 10 && e.min <= 20); }
+ok.equal(R.carga({ l: 1, s: 5 }), 5); ok.equal(R.carga({ l: 15, s: 5 }), 75); ok.equal(R.carga({ l: 15, s: 5 }, 1), 5); ok.equal(R.carga({ l: 1, s: 1 }), 2); ok.equal(R.carga({ l: 9, s: 3 }, 6), 25);
+for (const [sn, c, g] of [[1, "ale", 50], [6, "plasma", 280]]) { S = R.nuevo(); S.naves = con(10, "carguero", 6, 4); const e = R.previsto(S, "transporte", sn, R.mejores(S, "transporte", sn), c); ok.equal(e.gan[c], g); ok(e.min > 10 && e.min <= 20); }
 // Contenedores: un reparto cada 4 horas, también en las ausencias
 S = R.nuevo(); R.avanzar(S, 239); ok.equal(S.cajas, 100); ok.equal(R.reparto(S), 240); R.avanzar(S, 1); ok.equal(S.cajas, 110); R.avanzar(S, 1440); ok.equal(S.cajas, 170);
 S = R.nuevo(); R.ajustarReparto(S, 13 * 60 + 50); ok.equal(R.reparto(S), 130); R.avanzar(S, 130); ok(S.cajas === 110 && R.reparto(S) === 370);
@@ -53,6 +53,13 @@ for (let sn = 1; sn <= 15; sn++) for (const w of ["ola", "ola2"]) for (const sob
   S = X(1, 1, 1); for (let l = 1; l <= 15; l++) for (let s = 1; s <= 5; s++) for (const k of ["carguero", "explorador", "acorazado"]) R.esperar(S, k, l, s, 3); const q = R.ordenarEspera(S); ok(R.cuantasEsperan(S) <= 300 && q.n >= 0 && v(S, "acorazado", 15, 5) >= 3, R.cuantasEsperan(S) + " " + q.n);
   S = X(100, 2, 1); S.naves[0].prop = "Lola"; R.esperar(S, "carguero", 9, 5, 2); R.esperar(S, "explorador", 5, 5, 1); let r = R.reforzar(S); ok(r.ca === 2 && r.en === 1 && S.naves.length === 101 && S.naves.filter(h => h.l === 9).length === 2 && S.naves.some(h => h.prop === "Lola")); ok(R.cuantasEsperan(S) <= 2);
   S = X(100, 6, 3); S.hue.l = [{ i: 5000, k: "carguero", l: 6, s: 3, pl: 0, lle: 0, c: 0 }]; ok(R.acoger(S, 5000) && S.naves.length === 100 && v(S, "carguero", 6, 3) === 1); S = R.completar(JSON.parse(JSON.stringify(S))); ok(v(S, "carguero", 6, 3) === 1); delete S.esp; R.completar(S); ok.deepEqual(S.esp, {}); }
+// Los cargueros no pasan del sector de su nivel, por muchas estrellas que tengan; el sector sugerido es el que más carga da
+{ S = R.nuevo(); S.naves = con(10, "carguero", 6, 5).concat(con(15, "carguero", 2, 5).map((h, j) => ({ ...h, i: 3000 + j }))); ok.equal(R.libresPara(S, "transporte", 7).length, 0); ok.equal(R.libresPara(S, "transporte", 6).length, 10); ok.equal(R.mejorSector(S), 6); ok.equal(R.mejorSector(R.nuevo()), 1);
+  ok(/nivel del sector/.test(R.previsto(S, "transporte", 7, [{ s: S.naves.slice(0, 10).map(h => h.i), f: 0 }], "ale").av)); ok(R.mejores(S, "transporte", 2)[0].s.every(i => i >= 3000));   // a igualdad de estrellas, primero los de menos nivel
+  const m = R.lanzar(S, "transporte", 6, R.mejores(S, "transporte", 6), { carg: "ale", au: { c: 0 } }); m.sn = 1; delete S.radar; R.completar(S); ok(m.sn === 6 && S.radar); m.sn = 3; R.completar(S); ok.equal(m.sn, 3); }
+// Escanear un ataque: 100 de plasma por nivel, una sola vez y antes de la batalla
+{ S = R.nuevo(); S.plasma = 1e5; S.ola.n = 1; R.avanzar(S, 1.01); const a = S.ola.a; ok(a && !a.es); a.sn = 7; S.plasma = 699; ok(!R.escanearOla(S) && S.plasma === 699); S.plasma = 700; ok(R.escanearOla(S) && S.plasma === 0 && a.es); S.plasma = 5000; ok(!R.escanearOla(S) && S.plasma === 5000 && !R.escanearOla(S, "ola2"));
+  delete a.es; a.t2 = S.t + 1; ok(!R.escanearOla(S)); delete a.t2; delete S.radar; R.completar(S); ok(a.es === 1); }
 // Reincorporar: con 50 cargueros, la nave reparada espera a que se paguen 25 aleaciones por nivel; con menos, vuelve gratis
 { const X = (c, ale) => { const s = R.nuevo(); s.ola.n = s.ola2.n = s.hue.n = 1e9; s.rd = { taller: 0 }; s.ale = ale; s.naves = con(c, "carguero", 1, 1).concat(con(3, "acorazado", 4, 3).map((h, j) => ({ ...h, i: 2000 + j, l: 4 + j, rota: 1 }))); R.avanzar(s, 0); return s; };
   S = X(49, 0); R.avanzar(S, 15.1); ok(!R.averiadas(S).length && S.ale === 0);

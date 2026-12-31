@@ -76,7 +76,8 @@
   }
   // Los dos escaneos de Fusion Fleet, por nivel y estrellas: en exploración (pieza) y en combate (nave abandonada)
   const explora = h => h.p ? ESCANEO[h.p[4][0] - 1] * MULT[h.p[4][1] - 1] : h.k === "explorador" ? ESCANEO[h.l - 1] * mult(h) : 0;
-  const carga = h => Math.round(5 * h.l * mult(h) + 1e-9);        // plasma o aleaciones por viaje, sin decimales
+  // Plasma o aleaciones por viaje, sin decimales. La marca el sector: 5 por nivel con 5★ (Alfa, 5; Omega, 75) y menos con menos estrellas. Sin sector, la del más alto al que llega
+  const carga = (h, sn = h.l) => Math.round(5 * sn * mult(h) / MULT[4] + 1e-9);
   const escaneo = h => TABLA[4][h.l - 1] * mult(h);
   const seguro = p => Math.min(1, p / 100);     // a partir del 100%, hallazgo asegurado
   const grupo = sector => sector <= 5 ? 0 : sector <= 10 ? 1 : 2;
@@ -100,6 +101,11 @@
     if (!S.esp) S.esp = {};
     if (!S.hue) S.hue = { n: S.t + PRIMERA, l: [] };
     if (S.ola && S.ola.a && !S.ola.a.v) { aplazar(S, BATALLA); S.ola.a.v = 1; }   // flota detectada antes de que la batalla durase 5 minutos
+    if (!S.radar) {                             // antes los transportes no tenían sector y los ataques se escaneaban gratis
+      const l = new Map(S.naves.map(h => [h.i, h.l]));
+      S.mis.forEach(m => { if (m.k === "transporte") m.sn = Math.max(1, Math.min(15, ...m.ids.map(i => l.get(i) || 15))); });
+      [S.ola, S.ola2].forEach(o => { if (o && o.a) o.a.es = 1; }); S.radar = 1;
+    }
     if (S.cajas === undefined) S.cajas = 100;
     if (!S.prox) S.prox = (Math.floor(S.t / REPARTO) + 1) * REPARTO;
     if (S.ed) {                                 // los edificios ya no tienen niveles: se devuelven las obras en curso
@@ -494,15 +500,16 @@
   const IDA = 5, ACCION = 10, LARGA = 50;
   const ida = (k, sn, vp) => MISIONES[k].larga ? IDA : Math.max(1 / 60, IDA * Math.min(1, velocidad(sn) / vp));
   const accion = k => MISIONES[k].larga ? LARGA : ACCION;
-  const velocidad = sn => TABLA[0][sn - 1];                  // la que exige cada sector
+  const velocidad = sn => TABLA[0][sn - 1];                  // la que exige cada sector a los cazas
+  const alcanza = (h, sn) => h.p ? unidad(h)[0] >= velocidad(sn) : h.l >= sn;   // a las demás naves les pide su nivel
   const pesoCombate = h => { const v = unidad(h); return v[1] * v[2] / (1 - v[3] / 100); };
   const idsDe = fl => fl.flatMap(f => f.s);
   const busca = (S, ids) => { const c = new Set(ids); return S.naves.filter(h => c.has(h.i)); };
   function libresPara(S, k, sn, fl = []) {
     const u = new Set(idsDe(fl)), M = MISIONES[k];
-    return S.naves.filter(h => M.nave === h.k && lista(S, h) && !u.has(h.i) && unidad(h)[0] >= velocidad(sn));
+    return S.naves.filter(h => M.nave === h.k && lista(S, h) && !u.has(h.i) && alcanza(h, sn));
   }
-  const criterio = k => k === "exploracion" || k === "investigacion" ? explora : k === "transporte" ? carga : pesoCombate;
+  const criterio = k => k === "exploracion" || k === "investigacion" ? explora : k === "transporte" ? h => mult(h) * 100 - h.l : pesoCombate;   // cargueros: más estrellas y, a igualdad, los de menos nivel, que dejan libres a los altos
   const porValor = k => { const c = criterio(k); return (a, b) => c(b) - c(a); };
   const insigniaDe = (S, k, f) => { const hs = busca(S, f.s); return (hs.find(h => h.i === f.f) || hs.sort((a, b) => k === "exploracion" ? explora(b) - explora(a) : unidad(b)[4] - unidad(a)[4])[0] || {}).i; };
   const trocear = hs => { const r = []; for (let i = 0; i < hs.length; i += FLOTILLA) r.push({ s: hs.slice(i, i + FLOTILLA).map(h => h.i), f: 0 }); return r; };
@@ -592,14 +599,16 @@
     const vel = hs.length ? Math.min(...hs.map(h => unidad(h)[0])) : 0, vp = hs.length ? Math.min(...hs.map(h => unidad(h, b)[0])) : rq;
     const min = accion(k) + 2 * ida(k, sn, vp), mat = SIN_MATERIA[k] ? null : materiaDe(sn); let naves = 0;
     if (k === "combate" || k === "hallazgo" || k === "asedio") gan.esc = escombrosDe(k, sn, rivalesMedios(sn) * sn, true);
-    if (k === "transporte") gan[carg || "ale"] = hs.reduce((a, h) => a + carga(h), 0);
+    if (k === "transporte") gan[carg || "ale"] = hs.reduce((a, h) => a + carga(h, sn), 0);
     if (k === "investigacion") { gan.pz = hs.reduce((a, h) => a + seguro(explora(h)), 0); naves = hs.reduce((a, h) => a + seguro(escaneo(h)), 0); }
     if (k === "exploracion") gan.pz = Math.round(fl.filter(f => f.s.length === FLOTILLA).reduce((a, f) => a + Math.min(1, explora(hs.find(h => h.i === insigniaDe(S, k, f)) || hs[0]) / 100), 0));
     const av = !hs.length ? "Elige naves" : hs.length > MAX_NAVES ? "Máximo 100 naves" : hs.length !== ids.length || hs.some(h => !lista(S, h) || M.nave !== h.k) ? "Hay naves no disponibles"
-      : vel < rq ? "Alguna nave no alcanza la velocidad" : k === "exploracion" && !llenas ? "Necesitas una flotilla de 10 naves" : hs.length < FLOTILLA ? "Necesitas al menos 10 naves"
+      : hs.some(h => !alcanza(h, sn)) ? "Alguna nave no alcanza " + (M.nave === "caza" ? "la velocidad" : "el nivel del sector") : k === "exploracion" && !llenas ? "Necesitas una flotilla de 10 naves" : hs.length < FLOTILLA ? "Necesitas al menos 10 naves"
       : k === "hallazgo" && S.pi < costePartes(sn) ? "Faltan partes de hallazgo" : "";
     return { av, min, gan, mat, naves, vel, vp, rq, llenas, n: hs.length, prob: probRival(k, sn) };
   }
+  // Transporte: el sector donde tus 100 mejores cargueros libres traen más carga
+  const mejorSector = S => SECTORES.map((_, i) => { const q = previsto(S, "transporte", i + 1, mejores(S, "transporte", i + 1)); return q.av ? 0 : q.gan.ale; }).reduce((b, x, i, l) => x > l[b] ? i : b, 0) + 1;
   // o.au: contadores de la automatización
   function lanzar(S, k, sn, fl, o = {}) {
     fl = fl.filter(f => f.s.length).map(f => ({ s: f.s.slice(), f: insigniaDe(S, k, f) }));
@@ -782,6 +791,12 @@
     const [l, s, v] = mejorPieza(S, 4, true), pc = Math.min(100, v * (1 + potenciador(S)[4])); a.sc = [l, s, pc]; a.rv = a.en.map(() => Math.random() * 100 < pc ? 1 : 0);
     S[w].a = a; S[w].n = 0; return a;
   }
+  // Hasta que se escanea un ataque, el jugador solo conoce su sector. Cuesta 100 de plasma por nivel, vengan las flotas que vengan
+  const ESCANEAR = 100, costeEscanear = a => ESCANEAR * a.sn;
+  function escanearOla(S, w = "ola") {
+    const a = S[w].a; if (!a || a.es || a.t2 || S.plasma < costeEscanear(a)) return false;
+    S.plasma -= costeEscanear(a); a.es = 1; return true;
+  }
   // Misiones automáticas que pueden volver en ese tiempo, con lo que tarda cada una
   const vuelta = (S, m) => S.t < m.t1 ? S.t - m.t0 : m.t2 && S.t >= m.tv ? m.t2 - S.t : llegada(m);
   const acuden = (S, falta, w) => S.mis.filter(m => !m.def && m.au && S.naves.some(h => h.mis === m.i && defiende(h, w)) && vuelta(S, m) <= falta + 1e-6);
@@ -827,7 +842,7 @@
       S.naves.forEach(h => { if (ids.has(h.i) && !h.mis) h.mis = -1; });
       if (S.t < a.t2 - 1e-9) return 1;
     }
-    const x = { t: S.t, sn: a.sn, N: a.en.length, lv: a.en.reduce((n, e) => n + e[3], 0) / a.en.length, sc: a.rv ? a.rv.filter(v => v).length : 0 }, pausa = enPausa(S, w), de = (a.nf > 1 ? a.nf + " flotas enemigas " : "una flota enemiga ") + (w === "ola2" ? "de acorazados " : "") + "del sector " + SECTORES[a.sn - 1];
+    const x = { t: S.t, sn: a.sn, N: a.en.length, lv: a.en.reduce((n, e) => n + e[3], 0) / a.en.length, sc: a.rv && a.es ? a.rv.filter(v => v).length : 0 }, pausa = enPausa(S, w), de = (a.nf > 1 ? a.nf + " flotas enemigas " : "una flota enemiga ") + (w === "ola2" ? "de acorazados " : "") + "del sector " + SECTORES[a.sn - 1];
     if (w === "ola2") x.ac = 1; if (a.nf > 1) x.nf = a.nf;
     // Sin batalla, las misiones en pausa no tienen que esperarla
     if (!a.t2) aplazar(S, -BATALLA, w);
@@ -928,6 +943,6 @@
     return { c, solo, fr: frena() - antes };
   }
 
-  raiz.Reglas = { REMATE, FLOTA_CARGA, remateGratis, porReparar, reparadas, reincorporarTodas, ESPERA, enEspera, cuantasEsperan, esperar, mejorar, ordenarEspera, reforzar, ausencia, visita, acoger, despiezar, PLAZAS, especial, FRENAR, costeFrenar, puedeFrenar, FLOTAS, expuesto, FLOTILLA, MAX_NAVES, HUECOS, RIESGO, unidad, explora, velocidad, libresPara, mejores, flotilla, insigniaDe, batalla, maxFlotas, flotasRivales, flotaRival, riesgoPrevio, pronostico, prueba, SIMULACROS, costePartes, pendiente, informe, combatir, retirarse, detener, montarCon, principales, nombrePuesto, enBahia, rescatar, incorporar, desmontarBahias, fusionMarcada, fusionesPosibles, verFusion, tablaPoder, tieneNave: suelta, SECTORES, MUNDOS, CALIDAD, tanda, fallo, calidad, escanear, transferir, bonusMundo, renombrar, numerar, porValia, NIVEL_MAX, NAVES, MATERIAS, EDIFICIOS, MISIONES, PESOS, nuevo, avanzar, topes, bahia, ocupadas, lista, JUEGO, restablecer, TOPE_MAT, motores, recuento, materiaDe, escombrosDe, rend, piezaDe, escaneoObs, costeReparar, pagables, gastoEscudo, escudoActivo, bonusEscudo, colaTaller, efectos, cuantas, estrellas, grupoFusion, fusionar, fusionarTodo, averiadas, repararYa, repararYaTodas, puedeCrear, maxCrear, crear, abrir, TABLA, PIEZAS, DATO, LIGAS, ATAQUES_DIA, PRECIO_CAJA, completar, valor, datos, cuantasHay, totalPiezas, abrirCajas, punteras, mejorAntes, comprarCajas, fusionarPiezas, fusionAuto, orden, montables, montar, desmontar, mejorFlota, cambiarPieza, precioDesguace, mejorPieza, potenciador, insignia, reparto, ajustarReparto, poder, liga, rivales, previstoAtaque, ataquesHoy, atacar, puedeEscudo, escudo, desguazar, previsto, lanzar, oleada, enemigo, informeOla, salida, enBatalla, BOTIN_OLA, vigilar, riesgoOla, ROBO, fuerza, carga, escaneo, grupo };
+  raiz.Reglas = { alcanza, mejorSector, ESCANEAR, costeEscanear, escanearOla, llegada, REMATE, FLOTA_CARGA, remateGratis, porReparar, reparadas, reincorporarTodas, ESPERA, enEspera, cuantasEsperan, esperar, mejorar, ordenarEspera, reforzar, ausencia, visita, acoger, despiezar, PLAZAS, especial, FRENAR, costeFrenar, puedeFrenar, FLOTAS, expuesto, FLOTILLA, MAX_NAVES, HUECOS, RIESGO, unidad, explora, velocidad, libresPara, mejores, flotilla, insigniaDe, batalla, maxFlotas, flotasRivales, flotaRival, riesgoPrevio, pronostico, prueba, SIMULACROS, costePartes, pendiente, informe, combatir, retirarse, detener, montarCon, principales, nombrePuesto, enBahia, rescatar, incorporar, desmontarBahias, fusionMarcada, fusionesPosibles, verFusion, tablaPoder, tieneNave: suelta, SECTORES, MUNDOS, CALIDAD, tanda, fallo, calidad, escanear, transferir, bonusMundo, renombrar, numerar, porValia, NIVEL_MAX, NAVES, MATERIAS, EDIFICIOS, MISIONES, PESOS, nuevo, avanzar, topes, bahia, ocupadas, lista, JUEGO, restablecer, TOPE_MAT, motores, recuento, materiaDe, escombrosDe, rend, piezaDe, escaneoObs, costeReparar, pagables, gastoEscudo, escudoActivo, bonusEscudo, colaTaller, efectos, cuantas, estrellas, grupoFusion, fusionar, fusionarTodo, averiadas, repararYa, repararYaTodas, puedeCrear, maxCrear, crear, abrir, TABLA, PIEZAS, DATO, LIGAS, ATAQUES_DIA, PRECIO_CAJA, completar, valor, datos, cuantasHay, totalPiezas, abrirCajas, punteras, mejorAntes, comprarCajas, fusionarPiezas, fusionAuto, orden, montables, montar, desmontar, mejorFlota, cambiarPieza, precioDesguace, mejorPieza, potenciador, insignia, reparto, ajustarReparto, poder, liga, rivales, previstoAtaque, ataquesHoy, atacar, puedeEscudo, escudo, desguazar, previsto, lanzar, oleada, enemigo, informeOla, salida, enBatalla, BOTIN_OLA, vigilar, riesgoOla, ROBO, fuerza, carga, escaneo, grupo };
   if (typeof module !== "undefined") module.exports = raiz.Reglas;
 })(typeof window !== "undefined" ? window : globalThis);
