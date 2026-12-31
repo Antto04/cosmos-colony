@@ -16,7 +16,7 @@ function jugar(S) {
   for (const k of TRES) if (R.ocupadas(S, k) >= 20) S.fus = (S.fus || 0) + R.fusionarTodo(S, k);
   for (let n = 0; n < 6; n++) for (let g = 2; g >= 0; g--) {
     const k = TRES.find(x => R.ocupadas(S, x) < 10) || TRES.slice().sort((a, b) => R.ocupadas(S, a) - R.ocupadas(S, b))[0];
-    if (R.crear(S, k, g, 5)) S.cont.slice().forEach(c => { R.abrir(S, c.i); S.cre = (S.cre || 0) + 1; });
+    if (R.crear(S, k, g, 5)) S.cont.slice().forEach(c => { c.f = 0; R.abrir(S, c.i); S.cre = (S.cre || 0) + 1; });
   }
   // Renovar flota: si la bahía está llena, retira las naves más flojas
   for (const k of ["carguero", "explorador", "acorazado"]) if (R.ocupadas(S, k) >= R.bahia(S, k)) {

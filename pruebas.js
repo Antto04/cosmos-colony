@@ -146,7 +146,7 @@ ok.equal(R.topes(S).ale, 150000);
 // Partida antigua con todas en reparación a la vez: pasa a la cola
 S.naves.forEach(h => { h.rota = 1; h.rep = { t0: S.t, t1: S.t + 40 }; }); R.completar(S); R.avanzar(S, 1); ok.equal(S.naves.filter(h => h.rep).length, 1);
 // Contenedores al momento, hasta llenar la bahía o agotar la materia
-S = R.nuevo(); S.rd = { planta: 1 }; S.naves = []; S.mat[0] = 350; ok.equal(R.crear(S, "acorazado", 0, 10), 3); ok.equal(S.mat[0], 50); ok(S.cont.every(c => R.abrir(S, c.i))); ok.equal(R.ocupadas(S, "acorazado"), 3);
+S = R.nuevo(); S.rd = { planta: 1 }; S.naves = []; S.mat[0] = 350; ok.equal(R.crear(S, "acorazado", 0, 10), 3); ok.equal(S.mat[0], 50); ok(!S.cont.some(c => R.abrir(S, c.i)) && S.cont.length === 3); S.ola.n = S.hue.n = 1e9; R.avanzar(S, 9.9 / 60); ok(!R.abrir(S, S.cont[0].i)); R.avanzar(S, 0.2 / 60); ok(S.cont.slice().every(c => R.abrir(S, c.i))); ok.equal(R.ocupadas(S, "acorazado"), 3);
 S.mat[0] = 1e6; ok.equal(R.crear(S, "acorazado", 0, 100), 97); ok.equal(R.crear(S, "acorazado", 0), 0);
 // Tiempos de Fusion Fleet: 5 minutos de ida como máximo, 10 de acción y la vuelta
 // Bahías de 100 desde el principio

@@ -4,11 +4,13 @@
   const caja = (x, y, w, h, c = "#fbd9bd") => `<path d="M${x} ${y}h${w}v${h}h-${w}z" fill="${c}"/><path d="M${x + w * .62} ${y}h${w * .38}v${h}h-${w * .38}z" fill="#9d4a52" opacity=".45"/>`;
   const luces = (x, y, n, p = 14) => Array.from({ length: n }, (_, i) => `<rect x="${x + i * p}" y="${y}" width="7" height="7" rx="1" fill="#5b2740"/>`).join("");
   const sombra = (x, y, r) => `<ellipse cx="${x + 14}" cy="${y}" rx="${r}" ry="10" fill="#6c2b3e" opacity=".5"/>`;
+  // Humo de las chimeneas (estilo.css lo anima): solo sale mientras el edificio trabaja. Color de contorno, para que en la nieve se vuelva gris como el resto
+  const humo = (k, x, y, e = 1) => `<g class="humo h-${k}" pointer-events="none"><g transform="translate(${x} ${y}) scale(${e})">${[0, 1, 2, 3].map(i => `<circle class="voluta" r="4" style="animation-delay:-${(i * 0.45 + (x * 7 % 5 + 5) * 0.08).toFixed(2)}s" stroke="#fff1e8" stroke-width="8" fill="none"/>`).join("")}</g></g>`;
   const E = {
-    mando: l => { const f = fase(l), h = 78 + f * 20; return sombra(0, 0, 74) + caja(-54, -36, 108, 36, "#f2bfa3") + caja(-20, -h, 40, h) + `<path d="M-38 ${-h}h76l-12-24h-52z" fill="#fff1e8"/><path d="M8 ${-h}h30l-12-24h-22z" fill="#9d4a52" opacity=".45"/>` + luces(-26, -h - 14, 4) + luces(-46, -24, 7) + `<path d="M0 ${-h - 24}v-30" stroke="#fff1e8" stroke-width="4"/><circle cy="${-h - 56}" r="6" fill="#74e3d0"/>` + (f ? caja(-78, -24, 26, 24) : "") + (f > 1 ? caja(52, -52, 26, 52) + luces(58, -42, 1) : ""); },
-    astillero: l => { const f = fase(l); let s = sombra(0, 0, 92); for (let i = 0; i <= Math.min(f, 2); i++) { const x = -88 + i * 60; s += `<path d="M${x} 0v-34a29 29 0 0 1 58 0v34z" fill="#fbd9bd"/><path d="M${x + 34} 0v-62a29 29 0 0 1 24 28v34z" fill="#9d4a52" opacity=".45"/><path d="M${x + 9} 0v-30a20 20 0 0 1 40 0v30z" fill="#4a2036"/><path d="M${x + 29} -32l12 24h-24z" fill="#ff9b73"/>`; } return s + `<path d="M${-78 + Math.min(f, 2) * 60 + 62} 0v-96h-58" stroke="#fff1e8" stroke-width="6" fill="none"/><path d="M${-78 + Math.min(f, 2) * 60 + 12} -96v24" stroke="#fff1e8" stroke-width="3"/>` + (f > 2 ? `<path d="M-59 -60v-20" stroke="#fff1e8" stroke-width="4" fill="none"/><circle cx="-59" cy="-81" r="6" fill="#74e3d0"/>` : ""); },
-    planta: l => { const f = fase(l); let s = sombra(0, 0, 80) + caja(-66, -44, 100, 44) + luces(-58, -30, 6); for (let i = 0; i <= f; i++) { const x = -60 + i * 24, h = 88 + (i % 2) * 18; s += caja(x, -h, 14, h - 44, "#f2bfa3") + `<path d="M${x + 7} ${-h - 4}q-12 -14 4 -24t8 -22" stroke="#fff1e8" stroke-width="9" stroke-linecap="round" fill="none" opacity=".55"/>`; } return s + `<path d="M40 0v-40a19 19 0 0 1 38 0v40z" fill="#fff1e8"/><path d="M62 0v-58a19 19 0 0 1 16 18v40z" fill="#9d4a52" opacity=".45"/><rect x="40" y="-26" width="38" height="7" fill="#ff9b73"/>`; },
-    taller: l => { const f = fase(l); return sombra(0, 0, 66) + `<path d="M-56 0v-50l28 -18v18l28 -18v18l28 -18v68z" fill="#fbd9bd"/><path d="M0 0v-50l28 -18v68z" fill="#9d4a52" opacity=".4"/><rect x="-46" y="-32" width="34" height="32" fill="#4a2036"/><path d="M-29 -26l12 20h-24z" fill="#ff8d92"/>` + (f ? caja(30, -38, 32, 38, "#f2bfa3") : "") + (f > 1 ? `<path d="M46 -38v-44h-40" stroke="#fff1e8" stroke-width="5" fill="none"/>` : "") + (f > 2 ? luces(36, -28, 2) : ""); },
+    mando: l => { const f = fase(l), h = 78 + f * 20; return sombra(0, 0, 74) + caja(-54, -36, 108, 36, "#f2bfa3") + caja(-20, -h, 40, h) + `<path d="M-38 ${-h}h76l-12-24h-52z" fill="#fff1e8"/><path d="M8 ${-h}h30l-12-24h-22z" fill="#9d4a52" opacity=".45"/>` + luces(-26, -h - 14, 4) + luces(-46, -24, 7) + `<path d="M0 ${-h - 24}v-30" stroke="#fff1e8" stroke-width="4"/><circle class="halo" cy="${-h - 56}" r="13"/><circle class="baliza" cy="${-h - 56}" r="6" fill="#74e3d0"/>` + (f ? caja(-78, -24, 26, 24) : "") + (f > 1 ? caja(52, -52, 26, 52) + luces(58, -42, 1) : ""); },
+    astillero: l => { const f = fase(l); let s = sombra(0, 0, 92); for (let i = 0; i <= Math.min(f, 2); i++) { const x = -88 + i * 60; s += `<path d="M${x} 0v-34a29 29 0 0 1 58 0v34z" fill="#fbd9bd"/><path d="M${x + 34} 0v-62a29 29 0 0 1 24 28v34z" fill="#9d4a52" opacity=".45"/><path d="M${x + 9} 0v-30a20 20 0 0 1 40 0v30z" fill="#4a2036"/><path d="M${x + 29} -32l12 24h-24z" fill="#ff9b73"/>`; } return s + `<path d="M${-78 + Math.min(f, 2) * 60 + 62} 0v-96h-58" stroke="#fff1e8" stroke-width="6" fill="none"/><path d="M${-78 + Math.min(f, 2) * 60 + 12} -96v24" stroke="#fff1e8" stroke-width="3"/>` + `<path d="M-59 -60v-20" stroke="#fff1e8" stroke-width="4" fill="none"/><circle cx="-59" cy="-81" r="6" fill="#74e3d0"/><g transform="translate(-59 -81)"><g class="aviso-vuelo" opacity="0"><circle class="resplandor" r="17"/><circle class="aro" r="10.5"/><circle class="luz" r="8"/></g></g>`; },
+    planta: l => { const f = fase(l); let s = sombra(0, 0, 80) + caja(-66, -44, 100, 44) + luces(-58, -30, 6); for (let i = 0; i <= f; i++) { const x = -60 + i * 24, h = 88 + (i % 2) * 18; s += caja(x, -h, 14, h - 44, "#f2bfa3") + humo("planta", x + 7, -h - 2); } return s + `<path d="M40 0v-40a19 19 0 0 1 38 0v40z" fill="#fff1e8"/><path d="M62 0v-58a19 19 0 0 1 16 18v40z" fill="#9d4a52" opacity=".45"/><rect x="40" y="-26" width="38" height="7" fill="#ff9b73"/>`; },
+    taller: l => { const f = fase(l); return sombra(0, 0, 66) + [-40, -12].map(x => caja(x, -76, 7, 22, "#f2bfa3") + humo("taller", x + 3.5, -77, 0.55)).join("") + `<path d="M-56 0v-50l28 -18v18l28 -18v18l28 -18v68z" fill="#fbd9bd"/><path d="M0 0v-50l28 -18v68z" fill="#9d4a52" opacity=".4"/><rect x="-46" y="-32" width="34" height="32" fill="#4a2036"/><path d="M-29 -26l12 20h-24z" fill="#ff8d92"/>` + (f ? caja(30, -38, 32, 38, "#f2bfa3") : "") + (f > 1 ? `<path d="M46 -38v-44h-40" stroke="#fff1e8" stroke-width="5" fill="none"/>` : "") + (f > 2 ? luces(36, -28, 2) : ""); },
     observatorio: () => sombra(0, 0, 44) + `<path d="M-34 0v-30h68v30z" fill="#fbd9bd"/><path d="M8 0v-30h26v30z" fill="#9d4a52" opacity=".45"/><path d="M-38 -30a38 38 0 0 1 76 0z" fill="#fff1e8"/><path d="M12 -66a38 38 0 0 1 26 36h-26z" fill="#9d4a52" opacity=".45"/><path d="M-10 -34l26 -44 16 9 -26 44z" fill="#4a2036"/><path d="M14 -80l20 12" stroke="#74e3d0" stroke-width="6"/>` + luces(-26, -20, 3),
     escudo: (l, on) => { const f = fase(l), r = 24 + f * 4; return sombra(0, 0, 50) + `<path d="M-38 0l14 -40h48l14 40z" fill="#fbd9bd"/><path d="M6 0v-40h18l14 40z" fill="#9d4a52" opacity=".45"/><circle cy="${-48 - r}" r="${r}" fill="${on ? "#74e3d0" : "#87606d"}"/><path d="M${-r * .5} ${-48 - r * 1.3}q${r * .3} ${-r * .5} ${r * .8} ${-r * .3}" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none" opacity=".7"/><path d="M${-r - 7} ${-48 - r}a${r + 7} ${r + 7} 0 0 0 ${2 * r + 14} 0" stroke="#fff1e8" stroke-width="6" fill="none"/>`; }
   };
@@ -54,7 +56,7 @@
     return r.sort((a, b) => a.y - b.y);
   })();
   // Edificios con su sombra, al máximo nivel: [izquierda, derecha, suelo]. Se dibujan después del jardín: lo que nace detrás se deja tapar, pero lo que nacería delante se quita
-  const OBRAS = [[49, 156, 392], [242, 408, 372], [474, 634, 402], [288, 384, 536], [30, 224, 526], [474, 610, 526], [-338, -26, 362], [666, 978, 362]], TALLO = { mata: [12, 21], flor: [15, 42], arbusto: [24, 28], arbol: [26, 67], pino: [23, 80] };   // medio ancho y alto
+  const OBRAS = [[49, 156, 392], [242, 408, 372], [474, 634, 402], [288, 384, 536], [30, 224, 536], [474, 610, 536], [-338, -26, 362], [666, 978, 362]], TALLO = { mata: [12, 21], flor: [15, 42], arbusto: [24, 28], arbol: [26, 67], pino: [23, 80] };   // medio ancho y alto
   const delante = (x, y, w = 2, a = 2) => OBRAS.some(([izq, der, suelo]) => y > suelo - 1 && y - a < suelo + 11 && x + w > izq && x - w < der);
   // Estanque: centro y radios. Lo que crecía encima o lo taparía se aparta; el resto del jardín no se mueve
   const AGUA = { x: 412, y: 453, rx: 58, ry: 16 }, enAgua = (x, y, m = 0) => Math.hypot((x - AGUA.x) / (AGUA.rx + 12 + m), (y - AGUA.y) / (AGUA.ry + 7)) < 1;
@@ -114,7 +116,7 @@
     observatorio: () => "M-35 -45A39.5 39.5 0 0 1 -5 -69.5q-5 9 -14 10t-16 14.5zM21 -63A39.5 39.5 0 0 1 34 -50q-9 0 -13 -13z"
   };
   const tejado = (k, l, E) => { const d = E.nieve > 0.05 && TEJADOS[k] && TEJADOS[k](l); return d ? `<path d="${d}" fill="#f3f7fd" opacity="${lim(E.nieve * 1.5 - 0.15).toFixed(2)}"/>` : ""; };
-  const POS = { escudo: [92, 392], mando: [320, 372], planta: [540, 402], astillero: [118, 526], taller: [530, 526], observatorio: [326, 536] };
+  const POS = { escudo: [92, 392], mando: [320, 372], planta: [540, 402], astillero: [118, 536], taller: [530, 536], observatorio: [326, 536] };
   const CORTO = { mando: "Mando", astillero: "Astillero", planta: "Planta", taller: "Taller", escudo: "Escudo", observatorio: "Observ." };
 
   /* Cielo: depende de la hora del dispositivo y del nivel medio de los edificios.
@@ -440,6 +442,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     if (!info) { if (asalto && t < asalto.t1 - 2000) asalto = null; return; }
     if (!asalto || asalto.id !== info.id) asalto = { id: info.id, t1: t + info.faltan * 1000, ult: t, alza: info.modo === "lucha" ? Math.max(0, Math.min(1, (45 - info.faltan) / 25)) : 0 };
     if (Math.abs(asalto.t1 - t - info.faltan * 1000) > 1500) asalto.t1 = t + info.faltan * 1000;
+    if (info.modo === "lucha" && !asalto.luz && info.faltan <= 45) { asalto.luz = 1; if (info.faltan > 43) senal(true); }   // los defensores despegan
     const nave = info.nave || "caza"; Object.assign(asalto, { modo: info.modo, nave, N: seVen(nave, info.N) }); if (info.n) asalto.n = seVen(nave, info.n);
   }
   // Al observar a pantalla completa puede haber cielo de más por encima (hueco): las naves que suben lo recorren entero antes de perderse
@@ -524,6 +527,19 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   let idas = []; const vistos = new Map();
   /* Horario de los vuelos de las misiones: [{ id, k, n: cuántas naves o [tuyas, cazas rescatados, cazas de élite], vuelve, t }]. t, en milisegundos: cuándo asoma la primera nave
      que despega o cuándo termina de posarse la última que vuelve. Nadie espera a que se mire el planeta: cada vuelo ocurre a su hora. nuevo: es otra partida */
+  /* Luces y humos: fabrica (la planta crea naves), repara (el taller tiene una en marcha) y alarma (vienen enemigos). Son clases de la escena, sin redibujarla; el humo tarda 0,8 segundos en disiparse */
+  const obra = { fabrica: 0, repara: 0, alarma: 0 }, cesa = {};
+  function obras(que) {
+    const e = document.querySelector(".escena"), n = Date.now();
+    Object.keys(obra).forEach(k => { if (obra[k] && !que[k]) cesa[k] = n; obra[k] = que[k] ? 1 : 0; if (!e) return; e.classList.toggle(k, !!obra[k]); const va = !obra[k] && n - (cesa[k] || 0) < 800; if (va && !e.classList.contains(k + "-cesa")) { e.style.setProperty("--cesa", `-${n - cesa[k]}ms`); e.classList.add(k + "-cesa"); } else if (!va) e.classList.remove(k + "-cesa"); });
+  }
+  // Baliza del astillero: un destello de un segundo por flotilla, azul marino al despegar y verde al aterrizar. Si coinciden, uno detrás de otro
+  let destellos = [];
+  function senal(sube, t = Date.now()) { if (destellos.length < 4) destellos.push({ sube, t: Math.max(t, ...destellos.map(d => d.t + 1100)) }); }
+  function balizar() {
+    const t = Date.now(); destellos = destellos.filter(d => t < d.t + 1000); const d = destellos.find(d => t >= d.t), e = d && document.querySelector(".aviso-vuelo"); if (!e || d.e === e) return;
+    d.e = e; e.classList.toggle("sube", d.sube); e.animate([{ opacity: 0, transform: "scale(.5)" }, { opacity: 1, transform: "scale(1.15)", offset: 0.2 }, { opacity: 1, transform: "scale(1)", offset: 0.7 }, { opacity: 0, transform: "scale(.8)" }], { duration: 1000, easing: "ease-in-out" }).currentTime = t - d.t;
+  }
   function trafico(plan, nuevo) {
     if (nuevo) { idas = []; vistos.clear(); }
     const ahora = Date.now(), ids = new Map(plan.map(f => [f.id, f]));
@@ -711,6 +727,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   function moverIdas() {
     const cieloG = document.querySelector("[data-idas]"), sueloG = document.querySelector("[data-llano]"), t = Date.now(), m = medir(cieloG); if (!m) return;
     const h = hueco(m), ancho = !observa() ? 0 : m.der0 - m.izq0 > 900 ? 2 : 1, paso = f => (t - inicio(f, h)) / 1000 / IDAS[f.k][1];
+    idas.forEach(f => { if (!f.luz && t >= f.hora - (f.vuelve ? 150 : 0)) { f.luz = 1; if (t < f.hora + 900) senal(!f.vuelve); } }); balizar();
     idas = idas.filter(f => !f.lista || paso(f) < carril(f, h).fin + (f.llano && f.vuelve ? (DESCARGA + MONTA) / IDAS[f.k][1] : 0)); const quedan = new Set(idas.map(f => String(f.i))); [...cieloG.children, ...sueloG.children].forEach(e => { if (!quedan.has(e.dataset.f)) e.remove(); });
     idas.slice().forEach(f => {
       if (t < f.ini || !idas.includes(f)) return; if (!f.lista || !f.vista && !f.releva && f.panorama !== ancho) { f.lista = 0; f.llano = null; f.panorama = ancho; elegirPunto(f, h, t, ancho); const e = cieloG.parentNode.querySelector(`[data-idas]>[data-f="${f.i}"],[data-llano]>[data-f="${f.i}"]`); if (e) e.remove(); }   // al girar el móvil, las que aún no se ven vuelven a elegir   // ini: cuándo se prepara, algo antes de verse
@@ -795,7 +812,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     let pasa = false; while (t >= viajero) { pasa = t - viajero < 3000; viajero += demora(); }
     if (pasa && !document.hidden && !document.querySelector("dialog[open]")) pasaViajero();
   }
-  function mover() { cuadro = 0; if (!document.querySelector("[data-vuelos]")) return; moverVuelos(); moverIdas(); moverAsalto(); moverLejos(); moverPista(); if (vuelos.length || carreras.length || enCielo() || asalto || lejos.length || bajan.size) cuadro = requestAnimationFrame(mover); }
+  function mover() { cuadro = 0; if (!document.querySelector("[data-vuelos]")) return; moverVuelos(); moverIdas(); moverAsalto(); moverLejos(); moverPista(); if (destellos.length || vuelos.length || carreras.length || enCielo() || asalto || lejos.length || bajan.size) cuadro = requestAnimationFrame(mover); }
   // Se llama cada segundo. Un despegue cada 30 a 60 segundos; el primero, a los 10 segundos de entrar
   function volar(libres) {
     const t = Date.now(); if (!toca) toca = t + 10000;
@@ -883,5 +900,5 @@ ${on ? `<path d="M-40 480A360 330 0 0 1 680 480" fill="#74e3d0" opacity=".1"/><p
 </svg>`.replace('fill="#74e3d0" opacity=".1"/>', 'fill="#74e3d0" opacity=".1" pointer-events="none"/>') + `<div class="hojas" aria-hidden="true" data-n="${clima().viento && clima().agua ? clima().tipo : ""}" style="opacity:${Math.min(1, clima().agua * 6).toFixed(2)}">${hojarasca(clima(), h)}</div><div class="lluvia${clima().nieve ? " copos" : clima().sol ? " brilla" : ""}" aria-hidden="true" style="${estiloLluvia(clima())}" ${clima().agua ? "" : "hidden"}><i></i><i></i><i></i></div>`;
   }
 
-  window.Escena = { carrera, corren, cruza, deslizar, centrar, margen, jornada, SILUETAS, COLORES, PLANETAS, estrellas, brillar, viraje, BAHIAS, puestos, escuadras, seVen, planeta, fase, girar, eclipse, estacion, estrellaFugaz, clima, lluviaDe, caeRayo, posicion, volar, despegar, trayecto, silueta, asediar, encuentro, ASALTO, trafico, tarda, bajada, sitioIda, IDAS, formacion, pasaViajero };
+  window.Escena = { obras, senal, balizar, carrera, corren, cruza, deslizar, centrar, margen, jornada, SILUETAS, COLORES, PLANETAS, estrellas, brillar, viraje, BAHIAS, puestos, escuadras, seVen, planeta, fase, girar, eclipse, estacion, estrellaFugaz, clima, lluviaDe, caeRayo, posicion, volar, despegar, trayecto, silueta, asediar, encuentro, ASALTO, trafico, tarda, bajada, sitioIda, IDAS, formacion, pasaViajero };
 })();

@@ -191,7 +191,7 @@
     }[k]();
   }
 
-  // Planta: se elige el tipo de nave; nivel y estrellas salen al azar. Los contenedores están listos al momento
+  // Planta: se elige el tipo de nave; nivel y estrellas salen al azar. Los contenedores tardan 10 segundos
   const motores = (S, g) => S.rd && S.rd.planta !== undefined ? (S.rd.planta > 5 * g ? JUEGO : 0) : recuento(S, 1).slice(25 * g).reduce((a, b) => a + b, 0);
   function puedeCrear(S, k, g) {
     if (motores(S, g) < JUEGO) return "Faltan motores: " + motores(S, g) + " de " + JUEGO;
@@ -200,15 +200,17 @@
     return "";
   }
   const maxCrear = (S, k, g) => puedeCrear(S, k, g) ? 0 : Math.min(bahia(S, k) - ocupadas(S, k), Math.floor(S.mat[g] / MATERIAS[g].coste));
+  // Fabricar tarda 10 segundos, sean cuantas sean las naves del pedido. c.f: cuándo está listo (los de versiones anteriores no lo llevan)
+  const FABRICAR = 10 / 60, listo = (S, c) => !c.f || S.t >= c.f - 1e-9;
   function crear(S, k, g, n = 1) {
     n = Math.min(n, maxCrear(S, k, g)); if (n <= 0) return 0;
     S.mat[g] -= n * MATERIAS[g].coste;
-    for (let j = 0; j < n; j++) S.cont.push({ i: S.id++, k, g });
+    for (let j = 0; j < n; j++) S.cont.push({ i: S.id++, k, g, t0: S.t, f: S.t + FABRICAR });
     return n;
   }
   function abrir(S, i) {
     const n = S.cont.findIndex(c => c.i === i);
-    if (n < 0) return null;
+    if (n < 0 || !listo(S, S.cont[n])) return null;
     const c = S.cont.splice(n, 1)[0];
     return nave(S, c.k, 5 * c.g + sortear(PESOS) + 1, sortear(PESOS) + 1);
   }
@@ -943,6 +945,6 @@
     return { c, solo, fr: frena() - antes };
   }
 
-  raiz.Reglas = { alcanza, mejorSector, ESCANEAR, costeEscanear, escanearOla, llegada, REMATE, FLOTA_CARGA, remateGratis, porReparar, reparadas, reincorporarTodas, ESPERA, enEspera, cuantasEsperan, esperar, mejorar, ordenarEspera, reforzar, ausencia, visita, acoger, despiezar, PLAZAS, especial, FRENAR, costeFrenar, puedeFrenar, FLOTAS, expuesto, FLOTILLA, MAX_NAVES, HUECOS, RIESGO, unidad, explora, velocidad, libresPara, mejores, flotilla, insigniaDe, batalla, maxFlotas, flotasRivales, flotaRival, riesgoPrevio, pronostico, prueba, SIMULACROS, costePartes, pendiente, informe, combatir, retirarse, detener, montarCon, principales, nombrePuesto, enBahia, rescatar, incorporar, desmontarBahias, fusionMarcada, fusionesPosibles, verFusion, tablaPoder, tieneNave: suelta, SECTORES, MUNDOS, CALIDAD, tanda, fallo, calidad, escanear, transferir, bonusMundo, renombrar, numerar, porValia, NIVEL_MAX, NAVES, MATERIAS, EDIFICIOS, MISIONES, PESOS, nuevo, avanzar, topes, bahia, ocupadas, lista, JUEGO, restablecer, TOPE_MAT, motores, recuento, materiaDe, escombrosDe, rend, piezaDe, escaneoObs, costeReparar, pagables, gastoEscudo, escudoActivo, bonusEscudo, colaTaller, efectos, cuantas, estrellas, grupoFusion, fusionar, fusionarTodo, averiadas, repararYa, repararYaTodas, puedeCrear, maxCrear, crear, abrir, TABLA, PIEZAS, DATO, LIGAS, ATAQUES_DIA, PRECIO_CAJA, completar, valor, datos, cuantasHay, totalPiezas, abrirCajas, punteras, mejorAntes, comprarCajas, fusionarPiezas, fusionAuto, orden, montables, montar, desmontar, mejorFlota, cambiarPieza, precioDesguace, mejorPieza, potenciador, insignia, reparto, ajustarReparto, poder, liga, rivales, previstoAtaque, ataquesHoy, atacar, puedeEscudo, escudo, desguazar, previsto, lanzar, oleada, enemigo, informeOla, salida, enBatalla, BOTIN_OLA, vigilar, riesgoOla, ROBO, fuerza, carga, escaneo, grupo };
+  raiz.Reglas = { FABRICAR, listo, alcanza, mejorSector, ESCANEAR, costeEscanear, escanearOla, llegada, REMATE, FLOTA_CARGA, remateGratis, porReparar, reparadas, reincorporarTodas, ESPERA, enEspera, cuantasEsperan, esperar, mejorar, ordenarEspera, reforzar, ausencia, visita, acoger, despiezar, PLAZAS, especial, FRENAR, costeFrenar, puedeFrenar, FLOTAS, expuesto, FLOTILLA, MAX_NAVES, HUECOS, RIESGO, unidad, explora, velocidad, libresPara, mejores, flotilla, insigniaDe, batalla, maxFlotas, flotasRivales, flotaRival, riesgoPrevio, pronostico, prueba, SIMULACROS, costePartes, pendiente, informe, combatir, retirarse, detener, montarCon, principales, nombrePuesto, enBahia, rescatar, incorporar, desmontarBahias, fusionMarcada, fusionesPosibles, verFusion, tablaPoder, tieneNave: suelta, SECTORES, MUNDOS, CALIDAD, tanda, fallo, calidad, escanear, transferir, bonusMundo, renombrar, numerar, porValia, NIVEL_MAX, NAVES, MATERIAS, EDIFICIOS, MISIONES, PESOS, nuevo, avanzar, topes, bahia, ocupadas, lista, JUEGO, restablecer, TOPE_MAT, motores, recuento, materiaDe, escombrosDe, rend, piezaDe, escaneoObs, costeReparar, pagables, gastoEscudo, escudoActivo, bonusEscudo, colaTaller, efectos, cuantas, estrellas, grupoFusion, fusionar, fusionarTodo, averiadas, repararYa, repararYaTodas, puedeCrear, maxCrear, crear, abrir, TABLA, PIEZAS, DATO, LIGAS, ATAQUES_DIA, PRECIO_CAJA, completar, valor, datos, cuantasHay, totalPiezas, abrirCajas, punteras, mejorAntes, comprarCajas, fusionarPiezas, fusionAuto, orden, montables, montar, desmontar, mejorFlota, cambiarPieza, precioDesguace, mejorPieza, potenciador, insignia, reparto, ajustarReparto, poder, liga, rivales, previstoAtaque, ataquesHoy, atacar, puedeEscudo, escudo, desguazar, previsto, lanzar, oleada, enemigo, informeOla, salida, enBatalla, BOTIN_OLA, vigilar, riesgoOla, ROBO, fuerza, carga, escaneo, grupo };
   if (typeof module !== "undefined") module.exports = raiz.Reglas;
 })(typeof window !== "undefined" ? window : globalThis);
