@@ -109,7 +109,7 @@ ol{margin:4px 0;padding-left:28px}ol li{border:0;padding:2px 0;font-size:14px}
 .todo{flex:1 0 100%;margin:0}
 @media(max-width:600px){h1{font-size:19px}header{flex-wrap:wrap;gap:4px 8px;padding-top:calc(6px + env(safe-area-inset-top))}header .et2{display:none}h2{font-size:26px;margin:12px 0 6px}.caja.compacta{gap:10px;flex-wrap:wrap}.compacta>div:not(.todo){flex:1 1 180px}.compacta button{padding-inline:11px}}
 .volver button{flex:none}.volver h2{line-height:1.05}.ch[aria-pressed=true]:disabled{opacity:1}
-.bahias{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.bahias button{padding:6px 2px;font-size:15px;line-height:1.25}.bahias small{display:block;color:inherit;font-weight:500}
+.bahias{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.bahias button{padding:6px 2px;font-size:15px;line-height:1.25}span.ch{min-height:34px;border-radius:10px;background:var(--pan)}.bahias button:last-child:nth-child(3n+1){grid-column:1/-1}.bahias small{display:block;color:inherit;font-weight:500}
 @media(max-width:600px){.tipos button{font-size:12px;letter-spacing:-.2px}.tres button{padding-inline:12px;font-size:15px}}
 .rends{display:grid;grid-template-columns:repeat(5,1fr);text-align:center;margin-top:8px}.rends b{display:block}.pot p{margin:6px 0}
 .fila.pot:has(dl){align-items:flex-start}.pot dd small{white-space:nowrap}
