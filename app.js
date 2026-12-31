@@ -354,7 +354,7 @@ ${porTipo(x => {
     // Batalla en directo (batalla.js). Como en el modo observador, el resto de la página se retira
     visualizar(o) {
       const b = R.enBatalla(S, o); if (!b) return;
-      visor.y = scrollY; document.body.classList.add("luchar"); velar();
+      visor.y = scrollY; document.body.classList.add("luchar"); scrollTo(0, 0); velar();
       Batalla.abrir({ nave: R.FLOTAS[o].nave, n: b.ids.length, N: b.en.length, log: b.r.log, estado: () => { const a = S.t + (Date.now() - ultimo) / 60000; return R.enBatalla(S, o) === b ? { f: (a - b.t1) / (b.t2 - b.t1), queda: Ts(Math.max(0, b.t2 - a)) } : { fin: 1, win: b.r.win }; } });
       franja(); $("#lucha-salir").focus({ preventScroll: true }); return 1;
     },
@@ -495,7 +495,15 @@ ${porTipo(x => {
       if (!mirando() || e.target.closest("dialog,[data-a]")) return; const n = Date.now(), visto = $("#salir").classList.contains("on"), esquina = visto && e.clientX > innerWidth * 0.6 && e.clientY < 110;
       if (esquina || n - (mirar.toque || 0) < 450) { mirar.toque = 0; mirar(false); } else { mirar.toque = n; asomar(); }
     });
-    addEventListener("resize", () => { if (mirando()) scrollTo(0, 0); });
+    // En la batalla, igual: tras girar el móvil, Safari puede dibujar «Salir» en un sitio y atender los toques en otro. Vale toda la esquina, o dos toques seguidos en cualquier parte.
+    // Se anula el clic que vendría después, para que no pulse lo que hay debajo
+    const toque = { t: 0 };
+    document.addEventListener("touchend", e => {
+      if (!Batalla.abierta() || e.touches.length || e.target.closest && e.target.closest("dialog")) return; const c = e.changedTouches[0], n = Date.now(), esquina = c.clientX > innerWidth * 0.6 && c.clientY < 130;
+      if (esquina || n - toque.t < 450) { toque.t = 0; if (e.cancelable) e.preventDefault(); dejarBatalla(); } else toque.t = n;
+    }, { passive: false });
+    const recolocar = () => { if (mirando() || Batalla.abierta()) scrollTo(0, 0); };
+    addEventListener("resize", () => { recolocar(); setTimeout(recolocar, 400); });   // otra vez cuando termina el giro
     document.addEventListener("keydown", e => { if (e.key === "Escape") dejarBatalla(); if (e.key === "Escape" && mirando() && !$("#dlg").open) mirar(false); });
     document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) mirar(false); });
     document.addEventListener("visibilitychange", () => { if (mirando() || Batalla.abierta()) velar(); });
