@@ -369,7 +369,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   const empuje = v => { const a = Reglas.valor(0, 1, 1), b = Reglas.valor(0, 15, 5); return lim(Math.log(v / a) / Math.log(b / a)); }, cruza = v => META[0] * (META[1] / META[0]) ** empuje(v);
   function carrera(cazas, n, az = Math.random) {
     const l = cazas.map(c => [az(), c]).sort((a, b) => a[0] - b[0]).map(x => x[1]), v0 = l[0].v; if (az() < PAREJAS) l.sort((a, b) => Math.abs(a.v - v0) - Math.abs(b.v - v0));
-    const c = l.slice(0, n).sort((a, b) => b.v - a.v), hueco = Math.min(36, 180 / Math.max(1, n - 1)), alto = hueco * (n - 1), y0 = 32 + (180 - alto) * az(), calles = c.map((_, i) => [az(), i]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+    const c = l.slice(0, n).sort((a, b) => b.v - a.v), hueco = Math.min(36, 180 / Math.max(1, n - 1)), alto = hueco * (n - 1), y0 = 42 + (180 - alto) * az(), calles = c.map((_, i) => [az(), i]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
     let T = 0; const pistas = c.map((x, i) => { T = Math.max(i ? T + 0.06 + 0.1 * az() : 0, cruza(x.v)); return { ...x, T, f: 1.3 + 1.2 * empuje(x.v), y: y0 + calles[i] * hueco, a: Math.min(8, hueco * 0.24) * (0.8 + 0.4 * az()), w: 1.7 + 0.8 * az(), o: 7 * az(), d: 0.03 * (az() - 0.5) * 2, z: 7 * az() }; });
     return { i: ++serie, k: "caza", s: az() < 0.5 ? 1 : -1, e: 0.95, en: 0, sitios: pistas.map(p => [0, 0, "caza", p.b]), pistas };
   }
@@ -557,10 +557,18 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   /* Cada nave sigue el recorrido por su cuenta, como un coche detrás de otro: pasa por donde pasó la puntera y gira al llegar a la curva, no cuando gira la puntera.
      carril: el recorrido de una oleada (f.j) en 500 puntos, con lo andado hasta cada uno en unidades de la formación, que encoge al alejarse. Antes de 0 y después de 1 sigue recto.
      fin: cuándo se ha perdido de vista la última nave; asoma: cuándo aparece la primera tras las montañas */
+  /* Cuánto hay que correr un punto de salida o llegada para que la oleada entera, con lo que se abre su ruta, no roce el borde de lo que se ve: las del centro caben en la pantalla en vertical;
+     las de los llanos, en horizontal, con sitio para la muesca del móvil. Se calcula una vez por cada combinación */
+  const corridos = {}, correr = (f, h0) => {
+    if (f.punto === undefined || f.fijo) return 0; const id = [f.k, f.vuelve ? 1 : 0, f.k === "exploracion" ? f.j : 0, f.punto, f.s, f.llano ? f.llano.lado : 0, f.sitios.length, Math.round(h0 / 40)].join(); if (id in corridos) return corridos[id];
+    const c = { ...f, fijo: true, azar: null, carril: null }, [izq, der] = bordes(f); let a = 1e9, b = -1e9;
+    for (let p = -0.3; p < 2.2; p += 0.04) f.sitios.forEach(s => { const q = sitioIda(c, p, s, h0); if (!q.suelo && q.y > -h0 - 20 && q.y < 320) { a = Math.min(a, q.x); b = Math.max(b, q.x); } });
+    const falta = izq - a, sobra = b - der; return corridos[id] = b < a ? 0 : falta > 0 && sobra > 0 ? (falta - sobra) / 2 : falta > 0 ? Math.min(falta, -sobra) : sobra > 0 ? -Math.min(sobra, -falta) : 0;
+  };
   const PASOS = 500, tam = q => 1 - 0.45 * lim(q);
   function carril(f, h0 = 0) {
     if (f.carril && f.carril.h0 === h0) return f.carril;
-    const ruta = IDAS[f.k][3], x0 = PUNTOS_IDA[f.punto === undefined ? 2 : f.punto], X0 = f.s > 0 ? x0 : 640 - x0, P = q => { const [x, y] = ruta(q, f.j || 0, X0); return [x, alto(y, h0)]; }, D = 0.002, A = P(0), A1 = P(D), B = P(1), B1 = P(1 - D);
+    const ruta = IDAS[f.k][3], x0 = PUNTOS_IDA[f.punto === undefined ? 2 : f.punto] + correr(f, h0), X0 = f.s > 0 ? x0 : 640 - x0, P = q => { const [x, y] = ruta(q, f.j || 0, X0); return [x, alto(y, h0)]; }, D = 0.002, A = P(0), A1 = P(D), B = P(1), B1 = P(1 - D);
     const via = q => q < 0 ? [0, 1].map(k => A[k] + (A1[k] - A[k]) / D * q) : q > 1 ? [0, 1].map(k => B[k] + (B[k] - B1[k]) / D * (q - 1)) : P(q);
     const U = [0]; let a = via(-2); for (let i = 1; i <= PASOS; i++) { const q = -2 + 5 * i / PASOS, b = via(q); U.push(U[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1]) / tam(q)); a = b; }
     const c = f.carril = { h0, via, U, lado: B[0] < A[0] ? -1 : 1, fin: 9 };
@@ -587,7 +595,10 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   const tomaDe = (f, s) => TOMA + 58 * suyo(f, s)[0] - 8 * Math.abs(suyo(f, s)[0]);
   const ritmo = (f, s) => { const V = VERTICAL[IDAS[f.k][0]], [, b, c] = suyo(f, s); return { seg: V.seg * (1 + 0.3 * b), cae: V.cae * (1 + 0.35 * c), abre: V.abre }; };
   const aguarda = (f, s) => f.azar ? (1 + suyo(f, s)[1]) / 2 * 0.75 * VERTICAL[IDAS[f.k][0]].seg : 0;   // segundos de más antes de despegar
-  const abrirse = (f, s, q, u) => { const d = suyo(f, s)[3]; if (!d || u <= 0) return q; const w = d * 110, k = Math.min(u, 1.5); return { ...q, x: q.x + f.s * w * k * k, g: q.g + Math.atan2(2 * w * k, 590) * 180 / Math.PI }; };   // u: recorrido desde que se abre
+  // Lo que se ve en cada caso: las del centro, en vertical; las de los llanos, en horizontal. frenar: lo que puede apartarse una nave (d) desde x, cada vez menos cuanto más cerca del borde, y en qué proporción
+  const bordes = f => { const r = 8 + 0.7 * RADIO[IDAS[f.k][0]], [a, b] = (f.punto === undefined ? 2 : f.punto) < 5 ? [0, 640] : [-350, 990]; return [a + r, b - r]; };
+  const frenar = (f, x, d) => { const [a, b] = bordes(f), sitio = Math.max(1, d < 0 ? x - a : b - x), c = Math.exp(-Math.abs(d) / sitio); return [Math.sign(d) * sitio * (1 - c), c]; };
+  const abrirse = (f, s, q, u) => { const d = suyo(f, s)[3]; if (!d || u <= 0) return q; const w = d * 110, k = Math.min(u, 1.5), [x, c] = frenar(f, q.x, f.s * w * k * k); return { ...q, x: q.x + x, g: q.g + Math.atan2(2 * w * k * c, 590) * 180 / Math.PI }; };   // u: recorrido desde que se abre
   /* Plataformas de los llanos: una a cada lado (-1, izquierda; 1, derecha), con tres filas. Una oleada de cazas o exploradores ocupa una fila; una de naves grandes, toda la plataforma.
      Las naves bajan hasta el suelo, descargan DESCARGA segundos y un montacargas las lleva al hangar subterráneo, o las sube antes de despegar. e: tamaño en el suelo; b: de la nave al suelo */
   // Entre el escudo y el borde de la pantalla en horizontal, con sitio para la muesca del móvil
@@ -630,7 +641,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     if (!m) {   // dónde y a qué velocidad deja el recorrido, y sobre qué punto se posa
       let a = 0, b = 4; for (let i = 0; i < 17; i++) { const n = (a + b) / 2; if (rutaIda(f, n, s, h0).y < toma) a = n; else b = n; }
       const q = rutaIda(f, b, s, h0), d = 0.05 / dura, r = rutaIda(f, b - d, s, h0), eje = rutaIda(f, b, [s[0], 0], h0), vx = (q.x - r.x) / 0.05, vy = (q.y - r.y) / 0.05;
-      m = c.toma[id] = { p: b, q, vx, vy, x: q.x + f.s * q.l * (12 + 0.2 * V.seg * Math.hypot(vx, vy)) + (V.abre - 1) * (q.x - eje.x) + suyo(f, s)[3] * 45 };
+      m = c.toma[id] = { p: b, q, vx, vy, x: q.x + f.s * q.l * (12 + 0.2 * V.seg * Math.hypot(vx, vy)) + (V.abre - 1) * (q.x - eje.x) }; m.x += frenar(f, m.x, suyo(f, s)[3] * 45)[0];
     }
     if (p <= m.p) return rutaIda(f, p, s, h0);
     const t = (p - m.p) * dura, T = V.seg, k = Math.min(1, t / T), { q } = m, { e } = q, recto = q.l > 0 ? 0 : 180, sua = k * k * (3 - 2 * k), g0 = q.l < 0 && q.g < 0 ? q.g + 360 : q.g;
