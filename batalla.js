@@ -47,7 +47,7 @@
   function medir() {
     const w = innerWidth, h = innerHeight, c = $("#lucha-naves"), antes = [B.w, B.h]; if (w === antes[0] && h === antes[1] && B.spr) return;
     B.w = w; B.h = h; B.dpr = Math.min(3, devicePixelRatio || 1); B.suelo = h * 0.13; c.width = w * B.dpr; c.height = h * B.dpr;
-    const paso = Math.sqrt(w * h / (B.info.n + B.info.N)); B.largo = B.info.nave === "caza" ? Math.max(12, Math.min(24, paso * 0.36)) : Math.max(24, Math.min(60, paso * 0.62));
+    const paso = Math.sqrt(w * h / (B.info.n + B.info.N)); B.largo = B.info.nave === "caza" ? Math.max(9, Math.min(24, paso * 0.36)) : Math.max(15, Math.min(60, paso * 0.62));
     B.spr = dibujos(B.info.nave, B.largo, B.dpr); fondo();
     if (antes[0]) { const a = w / antes[0], b = h / antes[1]; B.naves.forEach(q => { q.x *= a; q.y *= b; q.meta = 0; }); B.rayos = []; B.luces = []; }
   }

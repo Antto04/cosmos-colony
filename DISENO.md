@@ -127,7 +127,7 @@ Pesos 100/60/30/15/5, para las estrellas y para el nivel dentro del grupo: 47,6%
 - La flota inicial incluye un carguero.
 - Las naves derrotadas quedan averiadas; no se pierden.
 - **Flotas enemigas (los dos modos):** cada 5 minutos se sortea si viene una, y la probabilidad sube un 1% cada vez hasta que llega. De media, una por hora. El viaje de una flota cuenta para la siguiente.
-- **Composición:** se forman como en un combate de los sectores 1-15, todos igual de probables, tanto en los de cazas como en los de acorazados.
+- **Composición:** se forman como en un combate de los sectores 1-15, todos igual de probables, tanto en los de cazas como en los de acorazados. En cada ataque se juntan de 1 a (16 − nivel) flotas de ese sector, al azar: una de Omega, hasta 2 de Psi, hasta 3 de Tau… hasta 15 de Alfa. Los sectores medios son los más numerosos (hasta unas 400-500 naves). Frenarlas con el escudo cuesta 500 por nivel, sea cual sea su número.
 - **Escaneo:** la mejor electrónica del jugador, montada o suelta y con el potenciador, escanea cada nave enemiga con su % de probabilidad. El informe compara las flotas y prevé el resultado.
 - **Informes de defensa:** cada flota se anuncia, se escanea y deja un informe al llegar, también con el escudo encendido.
 - **Defensa:** tardan de 20 a 30 minutos en llegar. Solo defienden los cazas de la flota principal (100 como máximo), no los de rescate y hallazgos: los libres y los de las misiones automáticas, que se pausan siempre 5 minutos antes y luego siguen donde estaban; las manuales no se interrumpen.

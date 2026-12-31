@@ -31,7 +31,7 @@ ok(S.dfs.length === 30 && S.dfs.every(x => x.on && x.N >= 5) && S.dn === 30);
     if (au) { m = R.lanzar(S, "combate", 1, R.mejores(S, "combate", 1), { au: { c: 0 } }); m.enc = 0; }
     const a = R.oleada(S), e = S.esc, d = S.ale; R.avanzar(S, a.t1 - 5.001 - S.t); const prev = R.salida(S), e1 = S.esc; ok(!S.mis.some(x => x.def)); R.avanzar(S, 0.002); const ll = S.mis.some(x => x.def); if (ll) llama++; ok.equal(ll, !!(au && prev)); const f0 = S.esc; R.avanzar(S, a.t1 + 5 - S.t + 1e-9); const x = S.dfs[0]; ok(R.escudoActivo(S)); ok(!S.mis.some(y => y.def));
     if (x.on) { frena++; ok(S.ola.fr === 1); } else { sale++; ok(x.ab && x.win && x.av < 0.1 * x.n && x.k === x.N); ok.equal(x.gan, 4 * R.escombrosDe("combate", a.sn, a.en.reduce((z, y) => z + y[3], 0)));  ok(S.ale === d); }
-  } ok(sale > 100 && frena > 20 && llama > 50, [sale, frena, llama].join()); }
+  } ok(sale > 50 && frena > 20 && llama > 20, [sale, frena, llama].join()); }
 // Los 15 niveles son igual de probables. Frenar cuesta 500 de plasma por nivel; si no alcanza, defienden las naves y el plasma no se gasta
 { const c = {}; for (const w of ["ola", "ola2"]) for (let j = 0; j < 6000; j++) { const X = { ...R.nuevo(), ola: {}, ola2: {} }; const n = R.oleada(X, w).sn; c[n] = (c[n] || 0) + 1; } ok(Object.keys(c).length === 15 && Object.values(c).every(n => n > 660 && n < 940), JSON.stringify(c)); }
 for (let sn = 1; sn <= 15; sn++) for (const w of ["ola", "ola2"]) for (const sobra of [1, 0, -1]) for (const naves of [0, 12]) {
@@ -42,6 +42,8 @@ for (let sn = 1; sn <= 15; sn++) for (const w of ["ola", "ola2"]) for (const sob
 }
 // Encenderlo justo antes de que lleguen también vale
 { S = R.nuevo(); S.naves = []; S.escudoOn = false; S.ola.n = 1e9; const a = R.oleada(S), p = S.plasma; R.avanzar(S, a.t1 - S.t - 0.5); ok(R.escudo(S, true)); R.avanzar(S, 0.6); ok(S.dfs[0].on && Math.abs(p - S.plasma - 500 * a.sn) < 5); }
+// Flotas por ataque: de 1 a (16 - nivel), y todas las cantidades salen
+{ const v = {}; for (let j = 0; j < 9000; j++) { const w = j % 2 ? "ola2" : "ola", a = R.oleada({ ...R.nuevo(), ola: {}, ola2: {} }, w); (v[a.sn] = v[a.sn] || new Set()).add(a.nf); } for (let n = 1; n <= 15; n++) ok(v[n].size === 16 - n && Math.max(...v[n]) === 16 - n && Math.min(...v[n]) === 1, n + ""); }
 // Escudo automático: encendido desde el primer instante de la ausencia y como estaba al volver
 { const g = R.gastoEscudo(R.nuevo()), X = o => { const s = R.nuevo(); s.escudoOn = false; s.ola.n = s.ola2.n = s.hue.n = 1e9; return Object.assign(s, o); };
   S = X(); let r = R.ausencia(S, 60); ok(r.solo && !S.escudoOn && Math.abs(1e5 - g - S.plasma) < 1e-6 && S.t === 60);
@@ -66,11 +68,11 @@ for (let sn = 1; sn <= 15; sn++) for (const w of ["ola", "ola2"]) for (const sob
 { let g = 0, p = 0; const niv = {};
   for (let j = 0; j < 400; j++) {
     S = R.nuevo(); S.escudoOn = false; S.esc = 1e6; S.ale = 1000; S.naves.push(...Array.from({ length: 20 }, (_, i) => ({ i: 900 + i, k: "caza", l: 4, s: 3, n: "D" + i, p: R.PIEZAS.map(() => [4, 3]) })));
-    const a = R.oleada(S); niv[a.sn] = 1; ok(a.t1 - S.t >= 20 && a.t1 - S.t <= 30 && a.en.length >= 5 && a.en.length <= 105); ok.equal(R.oleada(S), a);
+    const a = R.oleada(S); niv[a.sn] = 1; ok(a.t1 - S.t >= 20 && a.t1 - S.t <= 30 && a.nf >= 1 && a.nf <= 16 - a.sn && a.en.length >= 5 * a.nf && a.en.length <= 105 * a.nf); ok.equal(R.oleada(S), a);
     if (j % 4 === 0) { R.escudo(S, true); R.avanzar(S, a.t1 + 5 - S.t + 1e-9); ok(S.dfs[0].on ? S.ola.fr === 1 && S.esc === 1e6 : S.dfs[0].ab && S.esc > 1e6); continue; }
     R.avanzar(S, a.t1 + 5 - S.t + 1e-9); const u = S.ola.u; ok(S.ola.a !== a); ok.equal(S.naves.filter(h => h.rota).length, u.av); ok(S.naves.every(h => !h.rota || h.k === "caza"));
     if (u.win) { g++; ok(S.esc === 1e6 + u.gan && u.gan > 0 && S.ale === 1000); } else { p++; ok.equal(S.esc, 1e6 + u.gan - Math.round((1e6 + u.gan) * 0.1)); ok.equal(S.ale, 900); }
-  } ok(g > 50 && p > 10 && Object.keys(niv).length >= 8, g + " " + p); }
+  } ok(g > 5 && p > 10 && Object.keys(niv).length >= 8, g + " " + p); }
 // Edificios: manda la quinta mejor pieza, suelta o montada, con el efecto de sus estrellas
 const con5 = (t, ...ps) => { const S = R.nuevo(); S.naves = []; S.mis = []; ps.forEach(([l, s, n]) => { S.piezas[t * 75 + (l - 1) * 5 + s - 1] += n; }); return S; };
 const def = (...ps) => +(R.bonusEscudo(con5(3, ...ps)) * 100).toFixed(2);
@@ -210,7 +212,7 @@ ok.equal(inv(10, 5, 5, 6), null); ok(inv(10, 6, 1, 6));
     ok(R.enBatalla(S) === a && a.ids.length === 100 && S.dfs.length === 0 && S.esc === e && S.naves.every(h => h.mis && !h.rota)); ok(!R.desmontar(S, S.naves[50].i) && R.mejores(S, "combate", 1).length === 0); ok.equal(R.escudoActivo(S), !(j % 2));
     S = R.completar(JSON.parse(JSON.stringify(S))); R.avanzar(S, 4.98); ok(R.enBatalla(S)); R.avanzar(S, 0.02); ok(!R.enBatalla(S) && S.dfs[0].n === 100 && S.dfs[0].k === a.r.kills && S.dfs[0].win === a.r.win); if (S.dfs[0].win) w++;
     ok(S.naves.every(h => h.mis !== -1) && S.naves.filter(h => h.rota).length === a.r.lost.length); ok(S.mis.every(x => !x.def));
-  } ok(b > 150 && w > 100, b + " " + w); }
+  } ok(b > 110 && w > 50, b + " " + w); }
 // Si al final la frena el escudo, las misiones en pausa siguen sin esperar a la batalla
 { S = flota(20, 9); S.escudoOn = false; const a = R.oleada(S); a.en = Array.from({ length: 100 }, () => [1e9, 1e9, 0, 15]); a.t1 = S.t + 8; const m = R.lanzar(S, "combate", 1, [{ s: S.naves.slice(0, 10).map(h => h.i), f: 0 }], { au: { c: 0 } }); m.enc = 0; const v = m.t1 - m.t0; R.avanzar(S, 3.01); ok(m.def); R.escudo(S, true); R.avanzar(S, 5); ok(S.dfs[0].on && !m.def); ok(v < 3 && Math.abs(m.reg - (a.t1 + v)) < 1e-6 && Math.abs(m.reg - m.t1 - (3 - v)) < 1e-6); }
 // Partida anterior con misiones ya en pausa: se les suma lo que dura la batalla

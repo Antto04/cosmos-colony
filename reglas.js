@@ -697,9 +697,12 @@
   // Cinco minutos antes, lo que dura el viaje más largo, vuelven las misiones automáticas de ese tipo de nave: llamar()
   // La batalla dura 5 minutos: a.t2 (final), a.r (resultado) y a.ids (naves que combaten). Los libres quedan ocupados con mis = -1
   const BOTIN_OLA = 4, BATALLA = 5;
+  // Flotas que pueden juntarse en un ataque: hasta 15 del sector Alfa, 14 del Beta… y una sola del Omega. Se sortea de una al máximo
+  const maxFlotas = sn => SECTORES.length + 1 - sn;
+  const flotasRivales = (k, sn, nf) => Array.from({ length: nf }, () => flotaRival(k, sn)).flat().sort((a, b) => (b[0] + b[1] * 10) - (a[0] + a[1] * 10));
   function oleada(S, w = "ola") {
     if (S[w].a) return S[w].a;
-    const { k, llega: [t0, t1] } = FLOTAS[w], sn = azar(SECTORES.length) + 1, a = { sn, v: 1, en: flotaRival(k, sn), t0: S.t, t1: S.t + t0 + (t1 - t0) * Math.random() };
+    const { k, llega: [t0, t1] } = FLOTAS[w], sn = azar(SECTORES.length) + 1, nf = azar(maxFlotas(sn)) + 1, a = { sn, nf, v: 1, en: flotasRivales(k, sn, nf), t0: S.t, t1: S.t + t0 + (t1 - t0) * Math.random() };
     // La escanea la mejor electrónica del jugador, montada o suelta
     const [l, s, v] = mejorPieza(S, 4, true), pc = Math.min(100, v * (1 + potenciador(S)[4])); a.sc = [l, s, pc]; a.rv = a.en.map(() => Math.random() * 100 < pc ? 1 : 0);
     S[w].a = a; S[w].n = 0; return a;
@@ -724,7 +727,7 @@
   }
   // Tu flota es superior si gana con menos del 10% de averías. Entonces el escudo se abre para que la combata
   const superior = (S, def, w) => riesgoDe(batalla(def, S[w].a.en.map(rivalUnidad)), def.length, S[w].a.en.length) <= 1;
-  // Frenar una flota cuesta 500 de plasma por nivel, además del gasto por hora. Si al llegar no hay bastante, el escudo no la frena y combaten las naves
+  // Frenar un ataque cuesta 500 de plasma por nivel, vengan las flotas que vengan, además del gasto por hora. Si al llegar no hay bastante, el escudo no la frena y combaten las naves
   const FRENAR = 500, costeFrenar = a => FRENAR * a.sn;
   const puedeFrenar = (S, w = "ola") => escudoActivo(S) && S.plasma - gastoEscudo(S) * Math.max(0, S[w].a.t1 - S.t) / 60 >= costeFrenar(S[w].a) - 1e-6;
   // Quiénes combatirían: las naves libres y las de las misiones automáticas que acudan
@@ -749,14 +752,14 @@
       S.naves.forEach(h => { if (ids.has(h.i) && !h.mis) h.mis = -1; });
       if (S.t < a.t2 - 1e-9) return 1;
     }
-    const x = { t: S.t, sn: a.sn, N: a.en.length, lv: a.en.reduce((n, e) => n + e[3], 0) / a.en.length, sc: a.rv ? a.rv.filter(v => v).length : 0 }, pausa = enPausa(S, w), de = "flota enemiga " + (w === "ola2" ? "de acorazados " : "") + "del sector " + SECTORES[a.sn - 1];
-    if (w === "ola2") x.ac = 1;
+    const x = { t: S.t, sn: a.sn, N: a.en.length, lv: a.en.reduce((n, e) => n + e[3], 0) / a.en.length, sc: a.rv ? a.rv.filter(v => v).length : 0 }, pausa = enPausa(S, w), de = (a.nf > 1 ? a.nf + " flotas enemigas " : "una flota enemiga ") + (w === "ola2" ? "de acorazados " : "") + "del sector " + SECTORES[a.sn - 1];
+    if (w === "ola2") x.ac = 1; if (a.nf > 1) x.nf = a.nf;
     // Sin batalla, las misiones en pausa no tienen que esperarla
     if (!a.t2) aplazar(S, -BATALLA, w);
     if (a.sin) x.sin = costeFrenar(a);
     if (frena) {
       O.fr = (O.fr || 0) + 1; x.on = 1; x.pl = costeFrenar(a); S.plasma = Math.max(0, S.plasma - x.pl);
-      if (S.plasma < 1e-6) { S.plasma = 0; S.escudoOn = false; anotar(S, "El escudo se ha quedado sin plasma al frenar una " + de + "."); }
+      if (S.plasma < 1e-6) { S.plasma = 0; S.escudoOn = false; anotar(S, "El escudo se ha quedado sin plasma al frenar " + de + "."); }
     }
     else {
       if (a.ab) x.ab = 1;                                              // el escudo se abrió y vuelve a cerrarse
@@ -771,7 +774,7 @@
         if (m.ids.length) return;
         S.mis = S.mis.filter(x => x !== m); if (m.pp) S.pi += m.pp; if (m.au) resumen(S, m, "toda su flota quedó averiada al defender el planeta.");
       });
-      anotar(S, (r.win ? "Victoria" : "Derrota") + " contra una " + de + ": " + nd + (nd === 1 ? " " + N.n.toLowerCase() + " defendió" : " " + N.pl.toLowerCase() + " defendieron") + " y destruyeron " + r.kills + " de " + a.en.length + ". +" + gan.toLocaleString("es-ES") + " escombros. " + (r.win ? "" : "Robaron " + esc.toLocaleString("es-ES") + " escombros y " + ale.toLocaleString("es-ES") + " aleaciones. ") + "Averiadas: " + mal.size + ".");
+      anotar(S, (r.win ? "Victoria" : "Derrota") + " contra " + de + ": " + nd + (nd === 1 ? " " + N.n.toLowerCase() + " defendió" : " " + N.pl.toLowerCase() + " defendieron") + " y destruyeron " + r.kills + " de " + a.en.length + ". +" + gan.toLocaleString("es-ES") + " escombros. " + (r.win ? "" : "Robaron " + esc.toLocaleString("es-ES") + " escombros y " + ale.toLocaleString("es-ES") + " aleaciones. ") + "Averiadas: " + mal.size + ".");
       O.u = Object.assign(x, { win: r.win, n: nd, k: r.kills, gan, esc, ale, av: mal.size, log: r.log });
     }
     // Informe de defensa, también si la frena el escudo
@@ -850,6 +853,6 @@
     return { c, solo, fr: frena() - antes };
   }
 
-  raiz.Reglas = { ausencia, visita, acoger, despiezar, PLAZAS, especial, FRENAR, costeFrenar, puedeFrenar, FLOTAS, expuesto, FLOTILLA, MAX_NAVES, HUECOS, RIESGO, unidad, explora, velocidad, libresPara, mejores, flotilla, insigniaDe, batalla, flotaRival, riesgoPrevio, costePartes, pendiente, informe, combatir, retirarse, detener, montarCon, principales, nombrePuesto, enBahia, rescatar, incorporar, desmontarBahias, fusionMarcada, fusionesPosibles, verFusion, tablaPoder, tieneNave: suelta, SECTORES, MUNDOS, CALIDAD, tanda, fallo, calidad, escanear, transferir, bonusMundo, renombrar, numerar, porValia, NIVEL_MAX, NAVES, MATERIAS, EDIFICIOS, MISIONES, PESOS, nuevo, avanzar, topes, bahia, ocupadas, lista, JUEGO, restablecer, TOPE_MAT, motores, recuento, materiaDe, escombrosDe, rend, piezaDe, escaneoObs, costeReparar, pagables, gastoEscudo, escudoActivo, bonusEscudo, colaTaller, efectos, cuantas, estrellas, grupoFusion, fusionar, fusionarTodo, averiadas, repararYa, repararYaTodas, puedeCrear, maxCrear, crear, abrir, TABLA, PIEZAS, DATO, LIGAS, ATAQUES_DIA, PRECIO_CAJA, completar, valor, datos, cuantasHay, totalPiezas, abrirCajas, punteras, mejorAntes, comprarCajas, fusionarPiezas, fusionAuto, orden, montables, montar, desmontar, mejorFlota, cambiarPieza, precioDesguace, mejorPieza, potenciador, insignia, reparto, ajustarReparto, poder, liga, rivales, previstoAtaque, ataquesHoy, atacar, puedeEscudo, escudo, desguazar, previsto, lanzar, oleada, enemigo, informeOla, salida, enBatalla, BOTIN_OLA, vigilar, riesgoOla, ROBO, fuerza, carga, escaneo, grupo };
+  raiz.Reglas = { ausencia, visita, acoger, despiezar, PLAZAS, especial, FRENAR, costeFrenar, puedeFrenar, FLOTAS, expuesto, FLOTILLA, MAX_NAVES, HUECOS, RIESGO, unidad, explora, velocidad, libresPara, mejores, flotilla, insigniaDe, batalla, maxFlotas, flotasRivales, flotaRival, riesgoPrevio, costePartes, pendiente, informe, combatir, retirarse, detener, montarCon, principales, nombrePuesto, enBahia, rescatar, incorporar, desmontarBahias, fusionMarcada, fusionesPosibles, verFusion, tablaPoder, tieneNave: suelta, SECTORES, MUNDOS, CALIDAD, tanda, fallo, calidad, escanear, transferir, bonusMundo, renombrar, numerar, porValia, NIVEL_MAX, NAVES, MATERIAS, EDIFICIOS, MISIONES, PESOS, nuevo, avanzar, topes, bahia, ocupadas, lista, JUEGO, restablecer, TOPE_MAT, motores, recuento, materiaDe, escombrosDe, rend, piezaDe, escaneoObs, costeReparar, pagables, gastoEscudo, escudoActivo, bonusEscudo, colaTaller, efectos, cuantas, estrellas, grupoFusion, fusionar, fusionarTodo, averiadas, repararYa, repararYaTodas, puedeCrear, maxCrear, crear, abrir, TABLA, PIEZAS, DATO, LIGAS, ATAQUES_DIA, PRECIO_CAJA, completar, valor, datos, cuantasHay, totalPiezas, abrirCajas, punteras, mejorAntes, comprarCajas, fusionarPiezas, fusionAuto, orden, montables, montar, desmontar, mejorFlota, cambiarPieza, precioDesguace, mejorPieza, potenciador, insignia, reparto, ajustarReparto, poder, liga, rivales, previstoAtaque, ataquesHoy, atacar, puedeEscudo, escudo, desguazar, previsto, lanzar, oleada, enemigo, informeOla, salida, enBatalla, BOTIN_OLA, vigilar, riesgoOla, ROBO, fuerza, carga, escaneo, grupo };
   if (typeof module !== "undefined") module.exports = raiz.Reglas;
 })(typeof window !== "undefined" ? window : globalThis);
