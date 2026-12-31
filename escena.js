@@ -364,11 +364,13 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   }
   /* Carreras: una de cada cuatro veces que salen dos o más cazas libres, de cualquier bahía, compiten. Gana siempre el de propulsor más rápido; con velocidades iguales, cualquiera.
      El 80% de las carreras son entre naves de velocidad parecida; las demás, al azar. cazas: [{ v: velocidad, b: bahía }]. pistas: v; b; T, segundos que tarda en cruzar; f, tamaño de la llama; y, altura; el resto, su vaivén */
-  const CARRERA = 0.25, PAREJAS = 0.8, META = 13;
+  const CARRERA = 0.25, PAREJAS = 0.8, META = [22, 10];
+  // Cada propulsor tiene su velocidad de vuelo, según la de su ficha (nivel y estrellas): el peor cruza el cielo en 22 segundos y el mejor, en 10. Como de uno a otro hay 240 veces, va por proporciones: doblar la velocidad ahorra siempre un 10% del tiempo
+  const empuje = v => { const a = Reglas.valor(0, 1, 1), b = Reglas.valor(0, 15, 5); return lim(Math.log(v / a) / Math.log(b / a)); }, cruza = v => META[0] * (META[1] / META[0]) ** empuje(v);
   function carrera(cazas, n, az = Math.random) {
     const l = cazas.map(c => [az(), c]).sort((a, b) => a[0] - b[0]).map(x => x[1]), v0 = l[0].v; if (az() < PAREJAS) l.sort((a, b) => Math.abs(a.v - v0) - Math.abs(b.v - v0));
-    const c = l.slice(0, n).sort((a, b) => b.v - a.v), tope = c[0].v, hueco = Math.min(36, 180 / Math.max(1, n - 1)), alto = hueco * (n - 1), y0 = 32 + (180 - alto) * az(), calles = c.map((_, i) => [az(), i]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
-    let T = 0; const pistas = c.map((x, i) => { T = Math.max(i ? T + 0.12 + 0.16 * az() : 0, META / Math.max(0.55, (x.v / tope) ** 0.3)); return { ...x, T, f: 1.5 + 0.9 * (x.v / tope) ** 0.5, y: y0 + calles[i] * hueco, a: Math.min(8, hueco * 0.24) * (0.8 + 0.4 * az()), w: 1.7 + 0.8 * az(), o: 7 * az(), d: 0.03 * (az() - 0.5) * 2, z: 7 * az() }; });
+    const c = l.slice(0, n).sort((a, b) => b.v - a.v), hueco = Math.min(36, 180 / Math.max(1, n - 1)), alto = hueco * (n - 1), y0 = 32 + (180 - alto) * az(), calles = c.map((_, i) => [az(), i]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+    let T = 0; const pistas = c.map((x, i) => { T = Math.max(i ? T + 0.06 + 0.1 * az() : 0, cruza(x.v)); return { ...x, T, f: 1.3 + 1.2 * empuje(x.v), y: y0 + calles[i] * hueco, a: Math.min(8, hueco * 0.24) * (0.8 + 0.4 * az()), w: 1.7 + 0.8 * az(), o: 7 * az(), d: 0.03 * (az() - 0.5) * 2, z: 7 * az() }; });
     return { i: ++serie, k: "caza", s: az() < 0.5 ? 1 : -1, e: 0.95, en: 0, sitios: pistas.map(p => [0, 0, "caza", p.b]), pistas };
   }
   // Dónde va cada corredora a los t segundos: { x, y, g: grados, cola: por dónde ha pasado, para la estela }. Se adelantan unas a otras hasta el último tercio, en el que manda la velocidad. null: han llegado todas
@@ -862,5 +864,5 @@ ${on ? `<path d="M-40 480A360 330 0 0 1 680 480" fill="#74e3d0" opacity=".1"/><p
 </svg>`.replace('fill="#74e3d0" opacity=".1"/>', 'fill="#74e3d0" opacity=".1" pointer-events="none"/>') + `<div class="hojas" aria-hidden="true" data-n="${clima().viento && clima().agua ? clima().tipo : ""}" style="opacity:${Math.min(1, clima().agua * 6).toFixed(2)}">${hojarasca(clima(), h)}</div><div class="lluvia${clima().nieve ? " copos" : clima().sol ? " brilla" : ""}" aria-hidden="true" style="${estiloLluvia(clima())}" ${clima().agua ? "" : "hidden"}><i></i><i></i><i></i></div>`;
   }
 
-  window.Escena = { carrera, corren, deslizar, centrar, margen, jornada, SILUETAS, COLORES, PLANETAS, estrellas, brillar, viraje, BAHIAS, puestos, escuadras, seVen, planeta, fase, girar, eclipse, estacion, estrellaFugaz, clima, lluviaDe, caeRayo, posicion, volar, despegar, trayecto, silueta, asediar, encuentro, ASALTO, trafico, tarda, bajada, sitioIda, IDAS, formacion, pasaViajero };
+  window.Escena = { carrera, corren, cruza, deslizar, centrar, margen, jornada, SILUETAS, COLORES, PLANETAS, estrellas, brillar, viraje, BAHIAS, puestos, escuadras, seVen, planeta, fase, girar, eclipse, estacion, estrellaFugaz, clima, lluviaDe, caeRayo, posicion, volar, despegar, trayecto, silueta, asediar, encuentro, ASALTO, trafico, tarda, bajada, sitioIda, IDAS, formacion, pasaViajero };
 })();
