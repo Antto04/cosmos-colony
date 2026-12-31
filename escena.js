@@ -463,7 +463,8 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
      El regreso es el mismo camino al revés. Todos salen por arriba, así que se ven igual en vertical y en horizontal. */
   const curva = (a, b, c) => p => [0, 1].map(k => (1 - p) * (1 - p) * a[k] + 2 * p * (1 - p) * b[k] + p * p * c[k]);
   // Cinco puntos de salida y llegada, repartidos tras las montañas. Cada oleada elige el suyo al aparecer (elegirPunto). x: el punto, visto desde el lado hacia el que se inclina
-  const PUNTOS_IDA = [50, 185, 320, 455, 590];
+  // Los cuatro últimos están en los llanos, a los lados de las colinas: para naves grandes cuando el centro está ocupado. Enteros, solo se ven en horizontal
+  const PUNTOS_IDA = [50, 185, 320, 455, 590, -310, 950, -60, 700], CENTRO = [[0, 1], [1, 1], [2, 1], [2, -1], [3, -1], [4, -1]], LLANOS = { carguero: 1, acorazado: 1 }, HOLGURA = 12;
   const IDAS = {
     combate: ["caza", 14, 3.2, (p, i, x) => curva([x, 420], [x + 60, 150], [x + 200, -170])(p)],                                                                                     // todas las oleadas, una tras otra
     exploracion: ["caza", 15, 3.8, (p, i, x) => { const d = i ? (i * 0.618 + 0.5) % 1 : 0.6; return curva([x, 420], [x + d * 60, 170], [x + d * 420, -170])(p); }],   // cada oleada, hacia un lado
@@ -548,16 +549,18 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   const PANZA = { caza: [[-13, 4, 5, 24], [7, 4, 5, 22]], explorador: [[-13, 4, 5, 24], [7, 4, 5, 22]], carguero: [[-44, 13, 9, 34], [-4, 13, 9, 34], [38, 10, 8, 32]], acorazado: [[-76, 17, 13, 46], [-30, 21, 13, 46], [22, 21, 13, 46], [62, 15, 11, 42]] };
   const chorros = k => { const E = SILUETAS[k].e || 1; return `<g display="none">${PANZA[k].map(([x, y, a, L]) => `<g transform="translate(${x * E} ${y * E})"><path fill="#eaf6ff" opacity=".3" d="M${-a * 0.5 * E} 0L${-a * 1.1 * E} ${L * E}Q0 ${L * 1.25 * E} ${a * 1.1 * E} ${L * E}L${a * 0.5 * E} 0Z"/><path fill="#ffffff" opacity=".75" d="M${-a * 0.38 * E} 0L0 ${L * 0.72 * E}L${a * 0.38 * E} 0Z"/></g>`).join("")}</g>`; };
 
-  // Punto y lado de una oleada: el camino que pasa más lejos de las que ya los tienen; entre los despejados, al azar. Los de fuera se inclinan hacia dentro
+  // Punto y lado de una oleada: el camino que pasa más lejos de las que ya los tienen; entre los despejados, al azar. Los de fuera se inclinan hacia dentro.
+  // Si en el centro no queda ninguno despejado, las naves grandes se apartan a los llanos: primero, por encima de las colinas; si tampoco, por fuera
   const RADIO = { caza: 21, explorador: 21, carguero: 38, acorazado: 52 };
   function elegirPunto(f, h, t) {
-    const otras = idas.filter(o => o !== f && o.lista), [nave, dura] = IDAS[f.k], r = RADIO[nave], dt = Math.max(1, (f.hora + (f.vuelve ? 0 : 1100 * dura) - t) / 36); let mejor = -1e9, elegido;   // 36 muestras de lo que queda de recorrido
+    const otras = idas.filter(o => o !== f && o.lista), [nave, dura] = IDAS[f.k], r = RADIO[nave], dt = Math.max(1, (f.hora + (f.vuelve ? 0 : 1100 * dura) - t) / 36); let mejor = -1e9, elegido, holgado = false;   // 36 muestras de lo que queda de recorrido
     const visible = q => q.y > -h - 60 && q.y < 330, fotos = otras.length ? Array.from({ length: 36 }, (_, n) => otras.flatMap(o => { const p = (t + n * dt - inicio(o, h)) / 1000 / IDAS[o.k][1], R = RADIO[IDAS[o.k][0]]; return p < 0 ? [] : o.sitios.map(s => ({ ...sitioIda(o, p, s, h), R })).filter(visible); })) : [];
-    [[0, 1], [1, 1], [2, 1], [2, -1], [3, -1], [4, -1]].forEach(([punto, s]) => {
+    [CENTRO].concat(LLANOS[nave] ? [[[5, 1], [6, -1]], [[7, -1], [8, 1]]] : []).forEach(grupo => { if (!holgado) grupo.forEach(([punto, s]) => {
       const c = { ...f, punto, s, carril: null }, t0 = inicio(c, h); let libre = 80;
       fotos.forEach((l, n) => { if (l.length) c.sitios.forEach(x => { const q = sitioIda(c, (t + n * dt - t0) / 1000 / dura, x, h); if (visible(q)) l.forEach(o => { libre = Math.min(libre, Math.hypot(q.x - o.x, q.y - o.y) - r * q.e - o.R * o.e); }); }); });
-      const nota = libre + Math.random() * 20; if (nota > mejor) { mejor = nota; elegido = c; }
-    });
+      const nota = libre + (libre < HOLGURA ? 0 : Math.random() * 20); if (nota > mejor) { mejor = nota; elegido = c; }
+      if (libre >= HOLGURA) holgado = true;
+    }); });
     Object.assign(f, elegido, { lista: 1 });
   }
   function moverIdas() {
