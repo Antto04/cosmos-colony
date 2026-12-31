@@ -120,13 +120,13 @@
   /* Cielo: depende de la hora del dispositivo y del nivel medio de los edificios.
      Cada momento: hora, cielo con polvo, a medias y limpio (arriba y abajo), color de la luz, su fuerza y estrellas visibles */
   const NOCHE = [["#1d1230", "#4d2745"], ["#141232", "#3a3160"], ["#0a1030", "#2a3f78"], "#0d1233", 0.66, 1], DIA = [["#a05a58", "#f2b78f"], ["#7d86c4", "#ffe0c6"], ["#3a93da", "#d3f0fb"], "#ffffff", 0, 0];
-  /* Duración del día según la fecha: el sol sale a las 8:00 y se pone a las 18:00 en pleno invierno (21 de diciembre), 7:00 y 20:00 en los equinoccios y
-     6:30 y 21:30 en pleno verano. Cambia un par de minutos al día. dia: días desde ORIGEN */
+  /* Duración del día según la fecha: el sol sale a las 8:00 y se pone a las 18:00 en pleno invierno (21 de diciembre), 7:00 y 19:00 en los equinoccios y
+     6:00 y 20:00 en el día más largo; el mediodía, siempre a las 13:00. Cambia un minuto al día como mucho. dia: días desde ORIGEN */
   const ORIGEN = Date.UTC(2026, 11, 30), diaDe = d => Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - ORIGEN) / 864e5), diaLocal = () => diaDe(new Date());
   let jornadas = {}, cuantas = 0;
   function jornada(dia = diaLocal()) {
     if (jornadas[dia]) return jornadas[dia]; if (++cuantas > 800) { jornadas = {}; cuantas = 1; }
-    const u = -Math.cos((dia + 9) / 365.2425 * 2 * Math.PI), sale = 7 - 0.75 * u + 0.25 * u * u, pone = 20 + 1.75 * u - 0.25 * u * u;
+    const u = -Math.cos((dia + 9) / 365.2425 * 2 * Math.PI), sale = 7 - u, pone = 19 + u;
     // Media hora larga después de ponerse el sol ya es noche cerrada
     return jornadas[dia] = { sale, pone, momentos: [[0, ...NOCHE], [sale - 0.6, ...NOCHE], [sale + 0.4, ...ALBA], [sale + 2, ...DIA], [pone - 1.8, ...DIA], [pone - 0.3, ...OCASO], [pone + 0.6, ...NOCHE], [24, ...NOCHE]] };
   }
