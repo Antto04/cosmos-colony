@@ -527,7 +527,9 @@ ${porTipo(tarjeta) || "<p>No hay misiones en curso. Elige una para preparar la f
   function dejarRadar() { if (!Radar.abierto()) return; Radar.cerrar(); franja(); pintar(); scrollTo(0, radio.y); }
   const visor = { y: 0 };   // desplazamiento al abrir la batalla
   function dejarBatalla() { if (!Batalla.abierta()) return; Batalla.cerrar(); document.body.classList.remove("luchar"); franja(); if (vela) vela.release(); vela = null; pintar(); scrollTo(0, visor.y); }
-  const actuar = e => { const b = e.target.closest("[data-a]"); if (!b || b.disabled) return; if (!A[b.dataset.a](b.dataset.v)) pintar(); guardar(); };
+  // Safari puede dar un toque a un botón que ya no se ve: con el modo observador, la batalla o el radar abiertos, lo que queda detrás no responde
+  const detras = b => !b.closest("dialog") && (mirando() || Batalla.abierta() || Radar.abierto() && !b.closest("#radar"));
+  const actuar = e => { const b = e.target.closest("[data-a]"); if (!b || b.disabled) return; if (detras(b)) { e.preventDefault(); return; } if (!A[b.dataset.a](b.dataset.v)) pintar(); guardar(); };
 
   const enHora = () => { const d = new Date(); R.ajustarReparto(S, d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60); };
   // Tiempo que pasa: hasta 5 segundos sin latido y con el juego a la vista, el jugador está; si no, está fuera y el escudo se enciende solo
@@ -574,7 +576,7 @@ ${porTipo(tarjeta) || "<p>No hay misiones en curso. Elige una para preparar la f
     escucharDedo();
     $("#salir").addEventListener("click", e => { e.stopPropagation(); mirar(false); });
     document.addEventListener("click", e => {
-      if (!mirando() || e.target.closest("dialog,[data-a]")) return; const n = Date.now(), visto = $("#salir").classList.contains("on"), esquina = visto && e.clientX > innerWidth * 0.6 && e.clientY < 110;
+      if (!mirando() || e.target.closest("dialog")) return; const n = Date.now(), visto = $("#salir").classList.contains("on"), esquina = visto && e.clientX > innerWidth * 0.6 && e.clientY < 110;
       if (esquina || n - (mirar.toque || 0) < 450) { mirar.toque = 0; mirar(false); } else { mirar.toque = n; asomar(); }
     });
     // En la batalla, igual: tras girar el móvil, Safari puede dibujar «Salir» en un sitio y atender los toques en otro. Vale toda la esquina, o dos toques seguidos en cualquier parte.
