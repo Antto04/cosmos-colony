@@ -778,13 +778,13 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     if (pasa && !document.hidden && !document.querySelector("dialog[open]")) pasaViajero();
   }
   function mover() { cuadro = 0; if (!document.querySelector("[data-vuelos]")) return; moverVuelos(); moverIdas(); moverAsalto(); moverLejos(); moverPista(); if (vuelos.length || enCielo() || asalto || lejos.length || bajan.size) cuadro = requestAnimationFrame(mover); }
-  // Se llama cada segundo. Un despegue cada 1 o 2 minutos; el primero, a los 10 segundos de entrar
+  // Se llama cada segundo. Un despegue cada 30 a 60 segundos; el primero, a los 10 segundos de entrar
   function volar(libres) {
     const t = Date.now(); if (!toca) toca = t + 10000;
     if (quieto.matches || !document.querySelector("[data-vuelos]")) return;
     vigilarFugaz(t); vigilarRayos(t); vigilarViajero(t);
     vuelos = vuelos.filter(f => t - f.t0 < 180000);
-    if (!vuelos.length && !asalto && !enCielo() && t >= toca) { vuelos = despegar(libres()); vuelos.forEach(f => { f.t0 = t + f.en * 1000; }); toca = t + 60000 + Math.random() * 60000; }
+    if (!vuelos.length && !asalto && !enCielo() && t >= toca) { vuelos = despegar(libres()); vuelos.forEach(f => { f.t0 = t + f.en * 1000; }); toca = t + 30000 + Math.random() * 30000; }
     if ((vuelos.length || enCielo() || asalto || lejos.length || bajan.size) && !cuadro) cuadro = requestAnimationFrame(mover);
   }
 
