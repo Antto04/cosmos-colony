@@ -669,7 +669,10 @@
         else if (m.au) { if (informe(S, m).r === 0) combatir(S, m.i); else retirarse(S, m.i); n++; }
         else if (!m.avi) { m.avi = 1; n++; anotar(S, MISIONES[m.k].n + " en el sector " + SECTORES[m.sn - 1] + ": flota rival detectada. Decide si combatir o retirarte."); }
       }
-      if (m.t2 && S.t >= m.t2) { S.mis = S.mis.filter(x => x !== m); volver(S, m); n++; }
+      if (m.t2 && S.t >= m.t2) {
+        const j = S.mis.indexOf(m), ult = S.id; S.mis.splice(j, 1); volver(S, m); n++;
+        const x = S.mis[S.mis.length - 1]; if (m.au && x && x.i >= ult && x.au === m.au) S.mis.splice(j, 0, S.mis.pop());   // si vuelve a salir, conserva su sitio en la lista
+      }
     });
     return n;
   }
