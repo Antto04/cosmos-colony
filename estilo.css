@@ -210,3 +210,4 @@ textarea{font:13px/1.4 monospace;width:100%;border:0;border-radius:8px;padding:8
 .aviso-vuelo .aro{fill:#fff}.aviso-vuelo .luz{fill:#12b84a}.aviso-vuelo .resplandor{fill:#7dffa8;opacity:.45}.aviso-vuelo.sube .luz{fill:#10268f}.aviso-vuelo.sube .resplandor{fill:#8fa6ff}
 .barra+[data-a=acelerar]{margin-top:12px}
 .aviso-vuelo.patrulla .luz{fill:#f7b500}.aviso-vuelo.patrulla .resplandor{fill:#ffe27a;opacity:.6}
+[data-w]{transition:fill .35s}

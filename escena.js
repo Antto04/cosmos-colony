@@ -282,6 +282,8 @@
     for (const { name, value } of b.attributes) if (a.getAttribute(name) !== value && !(name === "style" && a.matches("[data-nube]"))) a.setAttribute(name, value);
     if (a.children.length === b.children.length) for (let i = 0; i < a.children.length; i++) igualar(a.children[i], b.children[i]); else a.innerHTML = b.innerHTML;   // los nubarrones aparecen y desaparecen
   }
+  // Lo que necesitan saber las ventanas de las villas (villas.js)
+  const velada = h => { const { sale, pone } = jornada(); return { h, noche: diaLocal() - (h < 12 ? 1 : 0), sale, pone, ven: momento(h).ven, si: tinte("#5b2740", h, true), no: tinte("#5b2741", h, true) }; };
   function girar(h = horaLocal()) {
     const e = eclipse(h), w = clima(), agua = document.querySelector(".lluvia"), svg = dibujada && document.querySelector(".escena svg");
     if (agua) { const x = estiloLluvia(w); if (agua.getAttribute("style") !== x) agua.setAttribute("style", x); agua.hidden = !w.agua; agua.classList.toggle("copos", w.nieve); agua.classList.toggle("brilla", w.sol);
@@ -289,6 +291,7 @@
       const y = document.querySelector("[data-arco]"), z = colorArco(w, h); if (y && y.getAttribute("opacity") !== z) y.setAttribute("opacity", z);
       const o = document.querySelector("[data-ondas]"); if (o) o.setAttribute("display", w.agua && !w.nieve ? "inline" : "none"); }
     if (svg && e.d !== dibujada.d && (Math.abs(e.d - dibujada.d) > 0.004 || !e.d || e.d === 1) || svg && w.cubre !== dibujada.w && (Math.abs(w.cubre - dibujada.w) > 0.008 || !w.cubre || w.cubre === 1)) { const t = document.createElement("template"); t.innerHTML = planeta(dibujada.S, dibujada.on, h); igualar(svg, t.content.firstElementChild); }
+    if (document.querySelector("[data-w]")) Villas.luces(velada(h));
     document.querySelectorAll("[data-astro]").forEach(e => { const p = posicion(e.dataset.astro, h); e.setAttribute("transform", `translate(${p.x.toFixed(2)} ${p.y.toFixed(2)})`); e.setAttribute("visibility", p.on ? "visible" : "hidden"); });
     const base = campo.base, c = estrellas(); document.querySelectorAll("[data-estrellas]").forEach(e => { if (base !== c.base) e.innerHTML = c[e.dataset.estrellas]; e.setAttribute("transform", deriva()); }); brillar(h);
   }
@@ -894,7 +897,7 @@ ${cielo(L, h, cima)}
 ${tinte(LADERAS.map((d, k) => `<path d="${d}" fill="${suelos[k]}"/>${k ? "" : cumbres(A)}`).join("") + `<g opacity="${((1 - q) * (1 - 0.8 * A.nieve)).toFixed(2)}"><ellipse cx="600" cy="462" rx="30" ry="8" fill="#6c2b3e"/><ellipse cx="22" cy="560" rx="40" ry="10" fill="#6c2b3e"/></g>`, h)}
 <g pointer-events="none">${plataformas(h, A)}${FOSOS}</g><g data-llano pointer-events="none"></g><g data-carreras pointer-events="none"></g>
 ${tinte(`<g pointer-events="none">${Villas.calles(mezcla(mezcla(suelos[2], "#d8c0a0", 0.72), "#e3e6f0", 0.7 * A.nieve))}${pradera(L, A)}${estanque(L, A, suelos[2])}${jardin(L, A)}</g>`, h)}
-${tinte(Villas.dibujo(A, L), h, true)}<g data-fuegos pointer-events="none"></g>
+${tinte(Villas.dibujo(A, L, velada(h)), h, true)}<g data-fuegos pointer-events="none"></g>
 ${["escudo", "mando", "planta", "observatorio", "astillero", "taller"].map(b).join("")}
 ${pista(S, h, A, L)}
 ${on ? `<path d="M-40 480A360 330 0 0 1 680 480" fill="#74e3d0" opacity=".1"/><path d="M-40 480A360 330 0 0 1 680 480" fill="none" stroke="#74e3d0" stroke-width="4" opacity=".8" pointer-events="none"/>` : ""}
