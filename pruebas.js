@@ -59,6 +59,16 @@ for (let sn = 1; sn <= 15; sn++) for (const w of ["ola", "ola2"]) for (const sob
   S = X(50, 0); R.avanzar(S, 15.1); ok(R.reparadas(S).length === 3 && !R.porReparar(S).length && !S.naves.some(h => h.rep) && S.naves.filter(h => R.lista(S, h)).length === 50); ok(R.reincorporarTodas(S) === 0 && !R.repararYa(S, 2000));
   S.ale = 260; ok.equal(R.reincorporarTodas(S), 2); ok(S.ale === 10 && R.reparadas(S)[0].l === 5 && !S.naves.find(h => h.i === 2002).rota && !S.naves.find(h => h.i === 2002).lis); S.ale = 125; ok(R.repararYa(S, 2001) && S.ale === 0 && !R.averiadas(S).length);
   S = X(50, 1e4); ok(R.repararYa(S, 2002) && S.ale === 9400 && !R.reparadas(S).length); R.avanzar(S, 5.1); ok(R.reparadas(S).length === 1 && R.colaTaller(S).length === 1); S.naves = S.naves.filter((h, j) => j); R.avanzar(S, 0.1); ok(!R.reparadas(S).length); }   // al bajar de 50 cargueros, gratis
+// Riesgo: la cuenta rápida coincide con la batalla, el resultado es estable y el verde no falla
+{ const caza = (n, l, s) => Array.from({ length: n }, (_, i) => ({ i: 5000 + i, k: "caza", l, s, p: R.PIEZAS.map(() => [l, s]) })), U = (s, hs) => hs.map(h => { const v = R.unidad(h, R.potenciador(s)); return { i: h.i, atk: v[1], hp: v[2], dg: v[3] }; }), E = l => l.map(e => ({ hp: e[0], atk: e[1], dg: e[2], lv: e[3] }));
+  for (const [n, l, e] of [[30, 15, 4], [50, 8, 3], [100, 13, 2]]) { S = R.nuevo(); S.naves = caza(n, l, e); const ids = S.naves.map(h => h.i), a = U(S, S.naves); let verdes = 0, mal = 0;
+    for (const k of ["combate", "exploracion", "hallazgo"]) for (let sn = Math.max(1, l - 5); sn <= l; sn++) {
+      const v = R.pronostico(S, k, sn, ids); ok.equal(v.r, R.pronostico(S, k, sn, ids).r); ok(v.r === 0 === (v.ok === v.N) && v.ok + v.der <= v.N);
+      for (let j = 0; j < 20; j++) { const en = R.flotaRival(k, sn), x = R.batalla(a, E(en)), y = R.prueba(a, en); ok(x.win === y.win && x.lost.length === y.lost.length && x.kills === y.kills); if (v.r === 0) { verdes++; if (x.lost.length) mal++; } }
+      const en = R.flotaRival(k, sn), w = R.informe(S, { i: 1, k, sn, ids, en, t0: 0, rv: en.map(() => 1) }); ok(w.sim.N === 1 && w.r === 0 === !R.batalla(a, E(en)).lost.length);   // todo escaneado: seguro
+      ok.equal(R.informe(S, { i: 1, k, sn, ids, en, t0: 0, rv: en.map(() => 0) }).r, null);
+    }
+    ok(verdes > 50 && mal / verdes < 0.03, "verde con averías: " + mal + " de " + verdes); } }
 // Flotas por ataque: de 1 a (16 - nivel), y todas las cantidades salen
 { const v = {}; for (let j = 0; j < 9000; j++) { const w = j % 2 ? "ola2" : "ola", a = R.oleada({ ...R.nuevo(), ola: {}, ola2: {} }, w); (v[a.sn] = v[a.sn] || new Set()).add(a.nf); } for (let n = 1; n <= 15; n++) ok(v[n].size === 16 - n && Math.max(...v[n]) === 16 - n && Math.min(...v[n]) === 1, n + ""); }
 // Escudo automático: encendido desde el primer instante de la ausencia y como estaba al volver

@@ -62,11 +62,14 @@ ${l.length ? `<div class="ops">${btn("reforzar", "", "Reforzar la flota ahora", 
   const cuenta = a => [`Ciclos: ${F(a.c)}`, a.w && `victorias ${F(a.w)}`, a.rt && `retiradas ${F(a.rt)}`, a.pz && `piezas ${F(a.pz)}`, a.res && `rescates ${F(a.res)}${a.ds ? ` (${F(a.ds)} desmontados)` : ""}`, a.nv && `naves ${F(a.nv)}`, a.fu && `mejoradas ${F(a.fu)}`, a.pi && `partes ${F(a.pi)}`, a.el && `élite ${F(a.el)}`, ...Object.keys(a).filter(k => k[0] === "b").map(k => `${nomR(k.slice(1))} ${F(a[k])}`), a.av && `averías ${F(a.av)}`].filter(Boolean).join(" · ");
   const nombreDe = i => S.naves.find(h => h.i === i);
 
+  // Resultado de las batallas de prueba con las que se mide el riesgo
+  const ensayo = v => { if (v.N === 1) return "Has escaneado toda la flota: el resultado es seguro."; const con = v.N - v.ok - v.der;
+    return `En ${v.N} simulacros: ${[v.ok && `${v.ok} sin averías`, con && `${con} con averías`, v.der && uno(v.der, "derrota", "derrotas")].filter(Boolean).join(", ")}.`; };
   // Preparar misión: todo lo necesario cabe en la primera pantalla
   function preparar() {
     const L = V.L, M = R.MISIONES[L.k], rq = R.velocidad(L.sn);
     L.fl = L.fl.map(f => ({ s: f.s.filter(i => { const h = nombreDe(i); return h && R.lista(S, h) && R.unidad(h)[0] >= rq; }), f: f.f })).filter(f => f.s.length);
-    const ids = L.fl.flatMap(f => f.s), q = R.previsto(S, L.k, L.sn, L.fl, L.carg), libres = R.libresPara(S, L.k, L.sn, L.fl).sort(R.porValia), ri = n => { const r = R.riesgoPrevio(S, L.k, n, ids); return r === null ? null : R.RIESGO[r]; }, r = ri(L.sn);
+    const ids = L.fl.flatMap(f => f.s), q = R.previsto(S, L.k, L.sn, L.fl, L.carg), libres = R.libresPara(S, L.k, L.sn, L.fl).sort(R.porValia), ri = n => { const r = R.riesgoPrevio(S, L.k, n, ids); return r === null ? null : R.RIESGO[r]; }, r = ri(L.sn), pro = R.pronostico(S, L.k, L.sn, ids);
     const lentas = S.naves.filter(h => M.nave === h.k && R.lista(S, h) && R.unidad(h)[0] < rq).length;
     return `<div class="volver">${btn("salir", "", "← Volver")}<h2>${M.ic} ${M.n}</h2></div>
 ${L.k === "transporte" ? "" : `<label class="mu" for="sector">Sector</label><select id="sector" class="ancho">${R.SECTORES.map((n, i) => `<option value="${i + 1}" ${L.sn === i + 1 ? "selected" : ""}>${ids.length && q.vel >= R.velocidad(i + 1) && ri(i + 1) ? ri(i + 1)[0] + " " : ""}Sector ${n} (${M.larga ? "nivel " + (i + 1) : "velocidad " + F(R.velocidad(i + 1))})</option>`).join("")}</select>
@@ -76,14 +79,14 @@ ${L.k === "transporte" ? `<div class="ops">${btn("carga", "ale", "Aleaciones", {
 <ul class="plano resumen"><li>${M.d}</li>
 ${ids.length && L.k !== "exploracion" ? `<li>${L.k === "transporte" ? "Carga: " : L.k === "investigacion" ? "De media: " : "Si destruyes toda la flota rival: unos "}<b>${L.k === "investigacion" ? dec(Math.round(q.gan.pz * 10) / 10) + " piezas" : botin(q.gan)}</b>${L.k === "investigacion" ? ` y <b>${dec(Math.round(q.naves * 10) / 10)} naves</b>, de nivel ${L.sn} como máximo` : ""}${R.bonusMundo(S) && q.gan.esc ? `, y un ${Math.round(R.bonusMundo(S) * 100)}% más por el mundo` : ""}.</li>` : ""}
 ${q.mat ? `<li>${R.MATERIAS[q.mat[0]].n}: entre ${F(q.mat[1])} y ${F(q.mat[2])} si sale bien.</li>` : ""}
-<li>${!q.prob ? "Sin flotas rivales" : q.prob === 1 ? "Combate asegurado" : `Probabilidad de flota rival: ${dec(Math.round(q.prob * 1000) / 10)}%`}${r ? `${q.prob === 1 ? ":" : ". Si aparece:"} ${r[0]} <b>${r[1].toLowerCase()}</b> (estimación)` : ""}.</li>
+<li>${!q.prob ? "Sin flotas rivales" : q.prob === 1 ? "Combate asegurado" : `Probabilidad de flota rival: ${dec(Math.round(q.prob * 1000) / 10)}%`}${r ? `${q.prob === 1 ? ":" : ". Si aparece:"} ${r[0]} <b>${r[1].toLowerCase()}</b>` : ""}.${pro ? ` ${ensayo(pro)}` : ""}</li>
 ${L.k === "exploracion" || L.k === "combate" || L.k === "asedio" ? `<li>Cada flotilla completa puede rescatar un caza 🛟${L.k === "exploracion" ? " y encontrar una pieza" : ""}. Llevas ${q.llenas}.</li>` : ""}
 ${L.k === "hallazgo" ? `<li>Cuesta <b class="${S.pi < R.costePartes(L.sn) ? "mal" : ""}">${R.costePartes(L.sn)} partes</b>; tienes ${F(S.pi)}. Si te retiras, vuelven contigo.</li><li>Las naves de élite llevan piezas de 5★: son más duras que las de un combate normal.</li>` : ""}</ul>
 ${L.fl.map((f, a) => { const li = R.insigniaDe(S, L.k, f); return `<div class="zona flo"><h3>Flotilla ${a + 1} <small>${f.s.length}/10${f.s.length < 10 ? ", incompleta" : ""}. Toca una nave para quitarla.</small></h3><div class="chips">${f.s.map(i => `<button class="ch" data-a="quitar" data-v="${a}-${i}" ${i === li ? 'aria-pressed="true"' : ""}>${nombreDe(i).n}</button>`).join("")}</div>${L.k === "investigacion" || L.k === "transporte" ? "" : `<label class="mu">Insignia <select data-ins="${a}" id="ins${a}">${f.s.map(i => { const h = nombreDe(i); return `<option value="${i}" ${i === li ? "selected" : ""}>${h.n}: ${F(R.explora(h))}% en 🔎, ${F(R.unidad(h)[4])}% en ⚔️</option>`; }).join("")}</select></label>`}</div>`; }).join("")}
 <h3>Naves libres (${libres.length})</h3><p class="mu">${libres.length ? "Tócalas para añadirlas a la última flotilla." : "No quedan naves disponibles para este sector."}${lentas ? ` ${lentas === 1 ? "Una nave no alcanza" : lentas + " naves no alcanzan"} ${M.larga ? "el nivel " + L.sn : "la velocidad " + F(rq)}.` : ""}</p><div class="chips">${libres.map(h => `<button class="ch" data-a="poner" data-v="${h.i}" ${ids.length >= 100 ? "disabled" : ""}><img src="img/${h.k}-${tramo(h.l)}.webp" alt="" width="26" height="26">${h.n} <small>N${h.l}</small></button>`).join("")}</div>
 ${fijo(`<div class="fpt"><b>${uno(ids.length, "nave", "naves")} de 100${r ? ` · ${r[0]} ${r[1]}` : ""}</b><small class="${q.av && ids.length ? "mal" : ""}">${q.av && ids.length ? q.av : `Duración total: ${Ts(q.min)}`}</small></div><div class="ops">${btn("lanzar", "", "Lanzar misión", { p: 1, no: q.av })}${btn("lanzar", "au", "Automatizar 🔁", { no: q.av })}</div>`)}`;
   }
-  const riesgo = v => { const r = v.r === null ? null : R.RIESGO[v.r]; return `<p class="riesgo">${r ? `${r[0]} <b>${r[1]}</b>` : "Sin datos: no has escaneado ninguna nave."}</p>`; };
+  const riesgo = v => { const r = v.r === null ? null : R.RIESGO[v.r]; return `<p class="riesgo">${r ? `${r[0]} <b>${r[1]}</b><br><small>${ensayo(v.sim)}</small>` : "Sin datos: no has escaneado ninguna nave."}</p>`; };
   // Tu flota frente a la rival, según lo escaneado
   function cotejo(v, m) {
     const a = v.k < v.N ? "≈ " : "", x = n => v.k ? a + F(n) : "?";
@@ -262,31 +265,38 @@ ${porTipo(x => {
     const g = existencias(), h = g.map(([n, v, x]) => `<div><b ${v >= x && n !== "Plasma" ? 'class="mal"' : ""}>${F(v)}</b>${n}${v >= x ? " (lleno)" : ""}</div>`).join(""), r = $("#rec"), a = $("#almacen");
     if (recursos.h !== h) r.innerHTML = recursos.h = h; if (a) { const y = almacen(); if (almacen.h !== y) a.innerHTML = almacen.h = y; }
   }
-  // Avisa a la escena de las misiones que salen y vuelven y de los cazas que regresan de una batalla. Tras una ausencia no se repasa lo ocurrido
-  // Las misiones que acudieron a defender el planeta vuelven a salir juntas, como una sola flota: durante 4 segundos se reúnen las que se reanudan y las que se relanzan.
-  // def, d y junta van por tipo de ataque (OLAS)
-  const cieloAnt = { S: null, t: 0, mis: new Map(), d: {}, def: {}, junta: {}, bah: new Map() };   // bah: a qué bahía pertenece cada caza rescatado o de élite
+  /* Da a la escena el horario de todos los vuelos de las misiones, se miren o no: la última nave se posa DESCARGA segundos antes de que acabe la cuenta atrás y la primera
+     despega DESCARGA segundos después de empezar. Entre medias, descargan. Quien entra a mitad de un vuelo lo ve por donde vaya.
+     Defender el planeta no tiene cuenta atrás de vuelo: tras una victoria, los defensores bajan enseguida, y las misiones que habían acudido salen juntas, como una sola flota, cuando
+     han descargado; durante 4 segundos se reúnen las que se reanudan y las que se relanzan. def, d y junta van por tipo de ataque (OLAS); sueltos: vuelos que ya no dependen de una misión */
+  const DESCARGA = 5, cieloAnt = { S: null, t: 0, mis: new Map(), d: {}, def: {}, junta: {}, sueltos: [], juntas: new Set(), id: 0 };
   // Naves de una misión que están en el cielo: [de la flota, cazas rescatados, cazas de élite], sin las averiadas al volver
-  const vuelan = (m, sale) => { const r = [0, 0, 0], mal = sale ? [] : m.lost || []; m.ids.forEach(i => { if (!mal.includes(i)) r[cieloAnt.bah.get(i) || 0]++; }); return r; }, junto = l => l.reduce((a, x) => a.map((n, j) => n + x[j]), [0, 0, 0]), ultima = k => S.dfs.find(x => !!x.ac === (k === "ola2"));
+  const vuelan = (m, sale) => { const r = [0, 0, 0], ids = new Set(m.ids); if (!sale) (m.lost || []).forEach(i => ids.delete(i)); S.naves.forEach(h => { if (ids.has(h.i)) r[h.r || 0]++; }); return r; }, junto = l => l.reduce((a, x) => a.map((n, j) => n + x[j]), [0, 0, 0]), ultima = k => S.dfs.find(x => !!x.ac === (k === "ola2"));
   function vigilarCielo() {
-    const c = cieloAnt, n = Date.now(), al = c.S === S && n - c.t < 5000, mis = new Map(S.mis.map(m => [m.i, m])), d = {}, def = {}, J = {};
-    if (c.S !== S) c.bah.clear(); S.naves.forEach(h => { if (h.r) c.bah.set(h.i, h.r); else c.bah.delete(h.i); });   // los que ya no existen siguen apuntados: pueden estar aterrizando
-    const suma = {}, pasan = (k, q, v) => { const x = suma[k + v] = suma[k + v] || { k, v, n: [0, 0, 0] }; x.n = junto([x.n, q]); };   // las del mismo tipo que coinciden van juntas
+    const c = cieloAnt, n = Date.now(), otra = c.S !== S, al = !otra && n - c.t < 5000, mis = new Map(S.mis.map(m => [m.i, m])), d = {}, def = {}, J = {}, hora = t => ultimo + (t - S.t) * 60000;
+    if (otra) { c.sueltos = []; c.juntas.clear(); }
+    const suelto = (k, q, v, t) => { const f = { id: "x" + ++c.id, k, n: q, vuelve: v, t }; c.sueltos.push(f); return f; }, baja = (k, q) => suelto(k, q, true, n + Escena.tarda(k, q) * 1000).t;
     OLAS.forEach(o => {
       d[o] = ultima(o); def[o] = new Set(S.mis.filter(m => m.def && olaDe(m) === o).map(m => m.i)); if (!al) return;
-      const base = R.FLOTAS[o].k, gana = d[o] && d[o] !== c.d[o] && !d[o].on && d[o].win; let j = c.junta[o];
-      if (c.def[o].size && !def[o].size) j = { fin: n + 4000, def: c.def[o], mis: new Set(c.def[o]), gana };
-      if (gana) pasan(base, [d[o].n - d[o].av, 0, 0], true);
-      c.mis.forEach((m, i) => { if (mis.has(i) || olaDe(m) !== o) return; if (!j || !j.def.has(i)) pasan(m.k, vuelan(m), true); else if (!j.gana) pasan(base, vuelan(m), true); });   // tras una victoria ya han bajado con los demás defensores
-      mis.forEach((m, i) => { if (c.mis.has(i) || olaDe(m) !== o) return; if (j && m.au) j.mis.add(i); else pasan(m.k, vuelan(m, true), false); });
-      if (j && n >= j.fin) { const ms = [...j.mis].map(i => mis.get(i)).filter(Boolean), k = ms.length && ms.every(m => m.k === ms[0].k) ? ms[0].k : base; pasan(k, junto(ms.map(m => vuelan(m))), false); j = null; }
+      const base = R.FLOTAS[o].k, gana = d[o] && d[o] !== c.d[o] && !d[o].on && d[o].win; let j = c.junta[o], pie = 0;
+      if (gana) pie = baja(base, [d[o].n - d[o].av, 0, 0]);
+      else c.mis.forEach((m, i) => { if (!mis.has(i) && c.def[o].has(i)) pie = Math.max(pie, baja(m.k, c.van.get(i))); });   // volvían cuando llegó el ataque; tras una victoria ya bajan con los demás defensores
+      if (c.def[o].size && !def[o].size) j = { fin: n + 4000, pie, mis: new Set(c.def[o]) };
+      if (j) mis.forEach((m, i) => { if (!c.mis.has(i) && olaDe(m) === o && m.au) { j.mis.add(i); c.juntas.add(i); } });
+      if (j && n >= j.fin) { const ms = [...j.mis].map(i => mis.get(i)).filter(Boolean), k = ms.length && ms.every(m => m.k === ms[0].k) ? ms[0].k : base; if (ms.length) suelto(k, junto(ms.map(m => vuelan(m))), false, Math.max(n, j.pie + 2000 * DESCARGA)); j = null; }
       J[o] = j;
     });
-    if (al) {   // transporte e investigación no defienden
-      c.mis.forEach((m, i) => { if (!mis.has(i) && !olaDe(m)) pasan(m.k, vuelan(m), true); }); mis.forEach((m, i) => { if (!c.mis.has(i) && !olaDe(m)) pasan(m.k, vuelan(m, true), false); });
-      Object.values(suma).sort((x, y) => y.v - x.v).forEach(x => Escena.trafico(x.k, x.n, x.v));   // primero, las que aterrizan
-    }
-    Object.assign(c, { S, t: n, mis, d, def, junta: J });
+    const van = new Map(S.mis.map(m => [m.i, m.t2 ? vuelan(m) : null])), plan = [];
+    S.mis.forEach(m => {
+      if (m.def) return;
+      // Retirarse muy cerca de casa no deja tiempo para bajar antes: aterrizan lo antes posible
+      if (m.t2) plan.push({ id: "v" + m.i + "-" + m.t2.toFixed(3), mi: m.i, k: m.k, n: van.get(m.i), vuelve: true, t: Math.max(hora(m.t2) - DESCARGA * 1000, m.dec === "r" ? hora(m.tv) + Escena.tarda(m.k, van.get(m.i)) * 1000 : 0) });
+      if (!m.reg && !c.juntas.has(m.i)) plan.push({ id: "s" + m.i, mi: m.i, k: m.k, n: vuelan(m, true), vuelve: false, t: hora(m.t0) + DESCARGA * 1000 });
+    });
+    if (!otra) c.plan.forEach(f => { if (!mis.has(f.mi) && !c.enDef.has(f.mi) && (!f.vuelve || f.t > n)) c.sueltos.push(f); });   // la misión ya no está, pero el vuelo termina
+    c.sueltos = c.sueltos.filter(f => n < f.t + (f.vuelve ? 0 : 600000));
+    Escena.trafico(plan.concat(c.sueltos), otra);
+    Object.assign(c, { S, t: n, mis, d, def, van, plan, enDef: new Set(OLAS.flatMap(o => [...def[o]])), junta: J });
   }
   // Flota enemiga a punto de llegar, para verla en el cielo. Al empezar la batalla, la escena termina sola
   function cerca() {
