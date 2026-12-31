@@ -18,7 +18,7 @@ S = R.nuevo(); R.ajustarReparto(S, 0); ok.equal(R.reparto(S), 240); S = R.nuevo(
 // Ataques: un sorteo cada 5 minutos, 1% más cada vez; uno por hora de media
 { let s = 0; for (let j = 0; j < 20000; j++) { const X = { t: 5, ola: {} }; R.vigilar(X); ok(X.ola.n >= 10 && X.ola.n <= 505); s += X.ola.n - 5; } ok(Math.abs(s / 20000 - 61) < 1.5, s / 20000); }
 // Con escudo y sin naves de combate no pasa nada, ni en meses
-S = R.nuevo(); S.naves = S.naves.filter(h => h.k === "carguero"); S.plasma = 1e9; R.avanzar(S, 30 * 1440); ok(S.ola.fr > 600 && S.ola.fr < 820 && S.esc === 600 && S.ale === 60 && !S.naves.some(h => h.rota));
+S = R.nuevo(); S.naves = S.naves.filter(h => h.k === "carguero"); S.plasma = 1e9; R.avanzar(S, 30 * 1440); ok(S.ola.fr > 600 && S.ola.fr < 820 && S.esc === 600 && S.ale === 150000 && !S.naves.some(h => h.rota));
 ok(S.dfs.length === 30 && S.dfs.every(x => x.on && x.N >= 5) && S.dn === 30);
 // Con escudo también se anuncia y se escanea. Las automáticas siguen hasta 5 minutos antes; sin escudo, acuden
 { S = R.nuevo(); S.naves.push(...Array.from({ length: 20 }, (_, i) => ({ i: 900 + i, k: "caza", l: 9, s: 3, n: "D" + i, p: R.PIEZAS.map(() => [9, 3]) })));
@@ -145,8 +145,14 @@ delete S.al2; S.ale = 60000; R.completar(S); R.completar(S); ok.equal(S.ale, 600
 ok.equal(R.topes(S).ale, 150000);
 // Partida antigua con todas en reparación a la vez: pasa a la cola
 S.naves.forEach(h => { h.rota = 1; h.rep = { t0: S.t, t1: S.t + 40 }; }); R.completar(S); R.avanzar(S, 1); ok.equal(S.naves.filter(h => h.rep).length, 1);
-// Contenedores al momento, hasta llenar la bahía o agotar la materia
-S = R.nuevo(); S.rd = { planta: 1 }; S.naves = []; S.mat[0] = 350; ok.equal(R.crear(S, "acorazado", 0, 10), 3); ok.equal(S.mat[0], 50); ok(!S.cont.some(c => R.abrir(S, c.i)) && S.cont.length === 3); S.ola.n = S.hue.n = 1e9; R.avanzar(S, 9.9 / 60); ok(!R.abrir(S, S.cont[0].i)); R.avanzar(S, 0.2 / 60); ok(S.cont.slice().every(c => R.abrir(S, c.i))); ok.equal(R.ocupadas(S, "acorazado"), 3);
+// Planta: de una en una, un minuto por nivel; montadas, 25 aleaciones por nivel, y al instante, 100
+S = R.nuevo(); ok.equal(S.ale, 150000); ok.equal(R.nuevo(true).ale, 150000);
+S.rd = { planta: 1 }; S.naves = []; S.mat[0] = 350; S.ola.n = S.ola2.n = S.hue.n = 1e9; ok.equal(R.crear(S, "acorazado", 0, 10), 3); ok.equal(S.mat[0], 50); ok.equal(R.ocupadas(S, "acorazado"), 3);
+S.cont.forEach((c, j) => { c.l = j + 2; }); S.cont[0].rep.t1 = S.t + 2; ok.deepEqual(R.colaPlanta(S).map(x => Math.round(x.t - S.t)), [2, 5, 9]);
+R.avanzar(S, 1.9); ok.equal(R.montadas(S).length, 0); R.avanzar(S, 0.2); ok.equal(R.montadas(S).length, 1); ok(S.cont[1].rep && !S.cont[2].rep && !S.naves.length);
+S.ale = 49; ok.equal(R.entregar(S, R.montadas(S)).length, 0); S.ale = 50; ok.equal(R.entregar(S, R.montadas(S)).length, 1); ok(S.ale === 0 && S.naves.length === 1 && S.naves[0].l === 2);
+S.ale = 1000; ok.equal(R.entregar(S, [S.cont[0]])[0].l, 3); ok.equal(S.ale, 700); ok(S.cont[0].rep); R.avanzar(S, 4.1); ok.equal(R.entregar(S, R.montadas(S)).length, 1); ok(S.ale === 600 && !S.cont.length && R.ocupadas(S, "acorazado") === 3);
+S.cont = [{ i: S.id++, k: "acorazado", g: 1 }]; R.completar(S); ok(!S.cont.length && S.naves.length === 4 && S.naves[3].l > 5); S.naves.pop();   // contenedor de una versión anterior
 S.mat[0] = 1e6; ok.equal(R.crear(S, "acorazado", 0, 100), 97); ok.equal(R.crear(S, "acorazado", 0), 0);
 // Tiempos de Fusion Fleet: 5 minutos de ida como máximo, 10 de acción y la vuelta
 // Bahías de 100 desde el principio
@@ -175,7 +181,7 @@ S.naves.forEach(h => { delete h.rota; }); R.avanzar(S, 60); S.naves.forEach(h =>
 S = R.nuevo(true); R.avanzar(S, 60 * 24 * 40); ok.equal(S.t, S.fin);
 // Partida antigua con niveles de edificios: se retiran y se devuelven las obras
 S = R.nuevo(); S.pl4 = 1; S.ed = { mando: 2, planta: 1, taller: 1, escudo: 1, astillero: 1 }; S.obras = [{ k: "astillero", t0: 0, t1: 7 }, { k: "mando", t0: 0, t1: 9 }]; R.completar(S); R.avanzar(S, 10);
-ok(!S.ed && !S.obras && S.esc === 600 + 130 + 272 && S.ale === 60 + 20 + 43);
+ok(!S.ed && !S.obras && S.esc === 600 + 130 + 272 && S.ale === 150000 + 20 + 43);
 // Observatorio: un planeta por tanda, 20 naves por estrella, bonus de 12 horas y siguiente tanda al acabar
 S = R.nuevo(); S.mis = []; R.tanda(S); ok.equal(S.mun.b.length, 10); S.rd = { observatorio: 120 }; ok.equal(R.fallo(S), 0); ok(S.mun.b.every(p => R.calidad(S, p) === p.s));
 const p0 = S.mun.b[3].s, c0 = R.escanear(S, 3); ok(c0.s === p0 && c0.fl.length === 20 * p0 && c0.fl.every(h => h.every(x => x[0] <= 3 * p0)));
@@ -213,7 +219,7 @@ for (let j = 0; j < 60; j++) for (const k of Object.keys(R.MISIONES)) {
   R.avanzar(S, ida + 1e-9); ok.equal(R.pendiente(S, m), !!m.enc);
   if (m.enc) { R.avanzar(S, 5000); ok.equal(S.mis.length, 1); const v = R.informe(S, m); ok(v.N === m.en.length); if (j % 2) ok(R.retirarse(S, m.i)); else ok(R.combatir(S, m.i)); ok(!R.combatir(S, m.i)); }
   else ok(Math.abs(m.t2 - m.t0 - (M.larga ? 60 : 10 + 2 * ida)) < 1e-6);
-  const ev = m.ev || 0; R.avanzar(S, 60); ok.equal(S.mis.length, 0); ok(S.naves.every(h => !h.mis)); const x = S.inf[0]; ok.equal(x.k, k);
+  const ev = m.ev || 0; S.ale = 60; R.avanzar(S, 60); ok.equal(S.mis.length, 0); ok(S.naves.every(h => !h.mis)); const x = S.inf[0]; ok.equal(x.k, k);
   ok.equal(total(S), e0 + x.pz.length + 5 * (x.res + (x.el ? 1 : 0) + (x.nv || []).filter(y => y[0] === "caza").length));              // solo entran piezas halladas, rescates y élite
   ok.equal(S.esc - esc0, R.escombrosDe(k, 3, ev, x.win) + (k === "investigacion" ? x.b.esc || 0 : 0));
   const dm = S.mat[0] - m0[0]; if (!["transporte", "investigacion"].includes(k) && x.win) ok(dm >= 20 && dm <= 40); else ok.equal(dm, 0);

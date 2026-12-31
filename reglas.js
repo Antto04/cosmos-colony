@@ -87,7 +87,7 @@
       v: 1, t: 0, id: 1, esc: 600, ale: 60, plasma: TOPES.plasma, mat: [180, 0, 0],
       escudoOn: true, cont: [], mis: [], naves: [], diario: []
     };
-    completar(S);
+    completar(S); S.ale = TOPES.ale;   // almacén lleno para empezar: las naves especiales cuestan aleaciones
     if (online) { S.online = true; S.fin = TEMPORADA; }
     // Una nave de nivel 1 y 3★ de cada tipo
     caza(S, PIEZAS.map(() => [1, 3])); ["carguero", "explorador", "acorazado"].forEach(k => nave(S, k, 1, 3)); numerar(S);
@@ -114,6 +114,7 @@
       delete S.ed; delete S.obras;
     }
     if (S.naves.filter(h => h.rep).length > 1) S.naves.forEach(h => { delete h.rep; });   // antes se reparaban todas a la vez
+    S.cont.filter(c => !c.l).forEach(c => { S.cont.splice(S.cont.indexOf(c), 1); nave(S, c.k, ...suerte(c.g)); });   // contenedores de antes, ya pagados: pasan a la flota
     if (S.bloq === undefined) S.bloq = 0;
     if (S.pmax === undefined) S.pmax = 0;
     if (S.puntos === undefined) S.puntos = 0;
@@ -191,7 +192,7 @@
     }[k]();
   }
 
-  // Planta: se elige el tipo de nave; nivel y estrellas salen al azar. Los contenedores tardan 10 segundos
+  // Planta: se elige el tipo de nave; nivel y estrellas salen al azar
   const motores = (S, g) => S.rd && S.rd.planta !== undefined ? (S.rd.planta > 5 * g ? JUEGO : 0) : recuento(S, 1).slice(25 * g).reduce((a, b) => a + b, 0);
   function puedeCrear(S, k, g) {
     if (motores(S, g) < JUEGO) return "Faltan motores: " + motores(S, g) + " de " + JUEGO;
@@ -200,19 +201,23 @@
     return "";
   }
   const maxCrear = (S, k, g) => puedeCrear(S, k, g) ? 0 : Math.min(bahia(S, k) - ocupadas(S, k), Math.floor(S.mat[g] / MATERIAS[g].coste));
-  // Fabricar tarda 10 segundos, sean cuantas sean las naves del pedido. c.f: cuándo está listo (los de versiones anteriores no lo llevan)
-  const FABRICAR = 10 / 60, listo = (S, c) => !c.f || S.t >= c.f - 1e-9;
+  /* S.cont: naves en la planta. Se construyen de una en una, por orden de pedido, un minuto por nivel (c.rep, como en el taller). Una vez montada (c.lis), espera a que se paguen 25 aleaciones por nivel
+     para entrar en la flota; por 100 por nivel se termina al instante, sin pagar nada más. El nivel se sabe desde el principio; las estrellas, c.s, no se enseñan hasta que está montada */
+  const suerte = g => [5 * g + sortear(PESOS) + 1, sortear(PESOS) + 1];
   function crear(S, k, g, n = 1) {
     n = Math.min(n, maxCrear(S, k, g)); if (n <= 0) return 0;
     S.mat[g] -= n * MATERIAS[g].coste;
-    for (let j = 0; j < n; j++) S.cont.push({ i: S.id++, k, g, t0: S.t, f: S.t + FABRICAR });
-    return n;
+    for (let j = 0; j < n; j++) { const [l, s] = suerte(g); S.cont.push({ i: S.id++, k, g, l, s }); }
+    montaje(S); return n;
   }
-  function abrir(S, i) {
-    const n = S.cont.findIndex(c => c.i === i);
-    if (n < 0 || !listo(S, S.cont[n])) return null;
-    const c = S.cont.splice(n, 1)[0];
-    return nave(S, c.k, 5 * c.g + sortear(PESOS) + 1, sortear(PESOS) + 1);
+  const montadas = S => S.cont.filter(c => c.lis), porMontar = S => S.cont.filter(c => !c.lis);
+  function montaje(S) { if (S.cont.some(c => c.rep)) return; const c = porMontar(S)[0]; if (c) c.rep = { t0: S.t, t1: S.t + c.l }; }
+  // Naves por construir en orden, con la hora a la que se terminará cada una
+  function colaPlanta(S) { let t = S.t; return porMontar(S).map(c => { t = c.rep ? c.rep.t1 : t + c.l; return { c, t }; }); }
+  // Paga y entrega las naves de la lista que alcancen las aleaciones. Devuelve las que entran en la flota
+  function entregar(S, l) {
+    const { hs, coste } = pagables(S, l); S.ale -= coste; S.cont = S.cont.filter(c => !hs.includes(c));
+    const r = hs.map(c => nave(S, c.k, c.l, c.s)); montaje(S); if (r.length) numerar(S); return r;
   }
 
   // Piezas: S.piezas guarda cuántas hay de cada tipo, nivel y estrellas
@@ -908,12 +913,12 @@
 
   // Avanza el reloj resolviendo cada suceso en su orden
   function avanzar(S, min) {
-    taller(S); contar(S);
+    taller(S); montaje(S); contar(S);
     const fin = S.online ? Math.min(S.fin, S.t + min) : S.t + min; let cambios = 0;
     for (;;) {
       let sig = fin;
       const ver = t => { if (t > S.t && t < sig) sig = t; };
-      S.mis.forEach(m => { ver(m.t1); if (m.t2) ver(m.t2); }); S.naves.forEach(h => h.rep && ver(h.rep.t1)); [S.ola, S.ola2].forEach(({ n, a }) => { if (n) ver(n); if (a) { ver(a.t1); if (a.t2) ver(a.t2); ver(a.t1 - IDA); } });
+      S.mis.forEach(m => { ver(m.t1); if (m.t2) ver(m.t2); }); S.naves.concat(S.cont).forEach(h => h.rep && ver(h.rep.t1)); [S.ola, S.ola2].forEach(({ n, a }) => { if (n) ver(n); if (a) { ver(a.t1); if (a.t2) ver(a.t2); ver(a.t1 - IDA); } });
       ver(S.prox); ver(S.bloq); ver(S.hue.n); if (S.escudoOn) ver(S.t + S.plasma / gastoEscudo(S) * 60); if (S.mun && S.mun.cur) ver(S.mun.cur.t1);
       if (S.escudoOn) {
         const antes = S.plasma; S.plasma = Math.max(0, S.plasma - gastoEscudo(S) * (sig - S.t) / 60);
@@ -926,7 +931,8 @@
       if (ant < S.bloq && S.t >= S.bloq) { anotar(S, "Ya puedes volver a encender el escudo."); cambios++; }
       if (S.mun && S.mun.cur && ant < S.mun.cur.t1 && S.t >= S.mun.cur.t1) { anotar(S, "El observatorio ha encontrado una nueva tanda de planetas."); cambios++; }
       S.naves.forEach(h => { if (h.rep && h.rep.t1 <= S.t) { if (remateGratis(S)) alta(h); else { delete h.rep; h.lis = 1; } cambios++; } });
-      cambios += moverOla(S, "ola") + moverOla(S, "ola2") + moverMisiones(S); taller(S); contar(S);
+      S.cont.forEach(c => { if (c.rep && c.rep.t1 <= S.t) { delete c.rep; c.lis = 1; cambios++; } });
+      cambios += moverOla(S, "ola") + moverOla(S, "ola2") + moverMisiones(S); taller(S); montaje(S); contar(S);
       if (S.t >= fin) { if (cambios) registrar(S); return cambios; }
     }
   }
@@ -945,6 +951,6 @@
     return { c, solo, fr: frena() - antes };
   }
 
-  raiz.Reglas = { FABRICAR, listo, alcanza, mejorSector, ESCANEAR, costeEscanear, escanearOla, llegada, REMATE, FLOTA_CARGA, remateGratis, porReparar, reparadas, reincorporarTodas, ESPERA, enEspera, cuantasEsperan, esperar, mejorar, ordenarEspera, reforzar, ausencia, visita, acoger, despiezar, PLAZAS, especial, FRENAR, costeFrenar, puedeFrenar, FLOTAS, expuesto, FLOTILLA, MAX_NAVES, HUECOS, RIESGO, unidad, explora, velocidad, libresPara, mejores, flotilla, insigniaDe, batalla, maxFlotas, flotasRivales, flotaRival, riesgoPrevio, pronostico, prueba, SIMULACROS, costePartes, pendiente, informe, combatir, retirarse, detener, montarCon, principales, nombrePuesto, enBahia, rescatar, incorporar, desmontarBahias, fusionMarcada, fusionesPosibles, verFusion, tablaPoder, tieneNave: suelta, SECTORES, MUNDOS, CALIDAD, tanda, fallo, calidad, escanear, transferir, bonusMundo, renombrar, numerar, porValia, NIVEL_MAX, NAVES, MATERIAS, EDIFICIOS, MISIONES, PESOS, nuevo, avanzar, topes, bahia, ocupadas, lista, JUEGO, restablecer, TOPE_MAT, motores, recuento, materiaDe, escombrosDe, rend, piezaDe, escaneoObs, costeReparar, pagables, gastoEscudo, escudoActivo, bonusEscudo, colaTaller, efectos, cuantas, estrellas, grupoFusion, fusionar, fusionarTodo, averiadas, repararYa, repararYaTodas, puedeCrear, maxCrear, crear, abrir, TABLA, PIEZAS, DATO, LIGAS, ATAQUES_DIA, PRECIO_CAJA, completar, valor, datos, cuantasHay, totalPiezas, abrirCajas, punteras, mejorAntes, comprarCajas, fusionarPiezas, fusionAuto, orden, montables, montar, desmontar, mejorFlota, cambiarPieza, precioDesguace, mejorPieza, potenciador, insignia, reparto, ajustarReparto, poder, liga, rivales, previstoAtaque, ataquesHoy, atacar, puedeEscudo, escudo, desguazar, previsto, lanzar, oleada, enemigo, informeOla, salida, enBatalla, BOTIN_OLA, vigilar, riesgoOla, ROBO, fuerza, carga, escaneo, grupo };
+  raiz.Reglas = { montadas, porMontar, colaPlanta, entregar, alcanza, mejorSector, ESCANEAR, costeEscanear, escanearOla, llegada, REMATE, FLOTA_CARGA, remateGratis, porReparar, reparadas, reincorporarTodas, ESPERA, enEspera, cuantasEsperan, esperar, mejorar, ordenarEspera, reforzar, ausencia, visita, acoger, despiezar, PLAZAS, especial, FRENAR, costeFrenar, puedeFrenar, FLOTAS, expuesto, FLOTILLA, MAX_NAVES, HUECOS, RIESGO, unidad, explora, velocidad, libresPara, mejores, flotilla, insigniaDe, batalla, maxFlotas, flotasRivales, flotaRival, riesgoPrevio, pronostico, prueba, SIMULACROS, costePartes, pendiente, informe, combatir, retirarse, detener, montarCon, principales, nombrePuesto, enBahia, rescatar, incorporar, desmontarBahias, fusionMarcada, fusionesPosibles, verFusion, tablaPoder, tieneNave: suelta, SECTORES, MUNDOS, CALIDAD, tanda, fallo, calidad, escanear, transferir, bonusMundo, renombrar, numerar, porValia, NIVEL_MAX, NAVES, MATERIAS, EDIFICIOS, MISIONES, PESOS, nuevo, avanzar, topes, bahia, ocupadas, lista, JUEGO, restablecer, TOPE_MAT, motores, recuento, materiaDe, escombrosDe, rend, piezaDe, escaneoObs, costeReparar, pagables, gastoEscudo, escudoActivo, bonusEscudo, colaTaller, efectos, cuantas, estrellas, grupoFusion, fusionar, fusionarTodo, averiadas, repararYa, repararYaTodas, puedeCrear, maxCrear, crear, TABLA, PIEZAS, DATO, LIGAS, ATAQUES_DIA, PRECIO_CAJA, completar, valor, datos, cuantasHay, totalPiezas, abrirCajas, punteras, mejorAntes, comprarCajas, fusionarPiezas, fusionAuto, orden, montables, montar, desmontar, mejorFlota, cambiarPieza, precioDesguace, mejorPieza, potenciador, insignia, reparto, ajustarReparto, poder, liga, rivales, previstoAtaque, ataquesHoy, atacar, puedeEscudo, escudo, desguazar, previsto, lanzar, oleada, enemigo, informeOla, salida, enBatalla, BOTIN_OLA, vigilar, riesgoOla, ROBO, fuerza, carga, escaneo, grupo };
   if (typeof module !== "undefined") module.exports = raiz.Reglas;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -5,19 +5,20 @@ const R = require("./reglas.js"), dias = +process.argv[2] || 30, partidas = +pro
 const hitos = [1, 3, 7, 14, 21, 30, 60, 90].filter(d => d <= dias), tabla = {};
 let atascos = 0; const todas = [];
 function jugar(S) {
-  S.cont.slice().forEach(c => R.abrir(S, c.i));
+  S.cre = (S.cre || 0) + R.entregar(S, R.montadas(S)).length;
   if (!S.escudoOn && S.plasma > 30) R.escudo(S, true);
-  // Paga las reparaciones que pueda con la mitad de sus aleaciones; el resto espera su turno
+  // Con el almacén bien lleno, repara al instante con la mitad de sus aleaciones; si no, las guarda para terminar naves y espera su turno
   const nr = R.averiadas(S).length, ale0 = S.ale; S.nr = (S.nr || 0) + nr;
-  if (nr) { S.ale = Math.floor(ale0 / 2); const q = R.pagables(S).coste, n = R.repararYaTodas(S); S.ale += ale0 - Math.floor(ale0 / 2); S.gRep = (S.gRep || 0) + q; S.nYa = (S.nYa || 0) + n; }
+  if (nr && ale0 > 100000) { S.ale = Math.floor(ale0 / 2); const q = R.pagables(S).coste, n = R.repararYaTodas(S); S.ale += ale0 - Math.floor(ale0 / 2); S.gRep = (S.gRep || 0) + q; S.nYa = (S.nYa || 0) + n; }
   { const a = S.ale; S.nre = (S.nre || 0) + R.reincorporarTodas(S); S.gRe = (S.gRe || 0) + a - S.ale; }
   // Con menos de 20 naves de un tipo no fusiona: cada misión pide 10
   const TRES = ["carguero", "explorador", "acorazado"]; S.d10 = S.d10 || {}; TRES.forEach(k => { if (!S.d10[k] && R.ocupadas(S, k) >= 10) S.d10[k] = S.t / 1440; });
   for (const k of TRES) if (R.ocupadas(S, k) >= 20) S.fus = (S.fus || 0) + R.fusionarTodo(S, k);
   for (let n = 0; n < 6; n++) for (let g = 2; g >= 0; g--) {
     const k = TRES.find(x => R.ocupadas(S, x) < 10) || TRES.slice().sort((a, b) => R.ocupadas(S, a) - R.ocupadas(S, b))[0];
-    if (R.crear(S, k, g, 5)) S.cont.slice().forEach(c => { c.f = 0; R.abrir(S, c.i); S.cre = (S.cre || 0) + 1; });
+    R.crear(S, k, g, 5);
   }
+  if (S.ale > R.topes(S).ale / 2) S.cre += R.entregar(S, R.porMontar(S)).length;   // con el almacén a más de la mitad, acelera
   // Renovar flota: si la bahía está llena, retira las naves más flojas
   for (const k of ["carguero", "explorador", "acorazado"]) if (R.ocupadas(S, k) >= R.bahia(S, k)) {
     const w = S.naves.filter(h => h.k === k && !h.mis && !h.rep).sort((a, b) => a.l - b.l || a.s - b.s)[0];
@@ -42,7 +43,7 @@ function jugar(S) {
     }
   };
   const todo = k => sn => R.mejores(S, k, sn), dos = k => sn => R.flotilla(S, k, sn, R.flotilla(S, k, sn, []));
-  probar("transporte", todo("transporte"), S.naves.some(h => h.lis) ? "ale" : S.plasma < 30000 && S.ale > 2000 || S.plasma < 8000 ? "plasma" : "ale", R.mejorSector(S));
+  probar("transporte", todo("transporte"), S.naves.some(h => h.lis) || R.montadas(S).length ? "ale" : S.plasma < 30000 && S.ale > 2000 || S.plasma < 8000 ? "plasma" : "ale", R.mejorSector(S));
   // Investigación: el sector que más compensa entre nivel y número de exploradores
   const vale = sn => { const q = R.previsto(S, "investigacion", sn, R.mejores(S, "investigacion", sn)); return q.av ? 0 : sn * (q.gan.pz + 5 * q.naves); };
   probar("investigacion", todo("investigacion"), "", Array.from({ length: 15 }, (_, i) => i + 1).reduce((a, b) => vale(b) >= vale(a) ? b : a));
@@ -65,9 +66,10 @@ for (let p = 0; p < partidas; p++) {
 console.log("día | rendimiento de planta taller observatorio escudo | naves averiadas | escombros aleaciones (medias)");
 for (const d of hitos) { const f = tabla[d], m = i => (f.reduce((a, x) => a + x[i], 0) / f.length).toFixed(i > 5 ? 0 : 1); console.log(String(d).padStart(3), "|", [0, 1, 2, 3].map(m).join("  "), "|", m(4), m(5), "|", m(6), m(7), "| poder", m(8), R.LIGAS[R.liga(+m(8))][0]); }
 const md = f => (todas.reduce((a, S) => a + f(S), 0) / partidas).toFixed(0);
-console.log("aleaciones gastadas en reparar:", md(S => S.gRep || 0), "| averías:", md(S => S.nr), "| pagadas al instante:", md(S => S.nYa || 0), "| contenedores:", md(S => S.cre || 0), "| ciclos automáticos:", md(S => S.cic || 0), "| fusiones:", md(S => S.fus));
+console.log("aleaciones gastadas en reparar:", md(S => S.gRep || 0), "| averías:", md(S => S.nr), "| pagadas al instante:", md(S => S.nYa || 0), "| naves de la planta:", md(S => S.cre || 0), "| ciclos automáticos:", md(S => S.cic || 0), "| fusiones:", md(S => S.fus));
 console.log("misiones:", ["exploracion", "combate", "hallazgo", "transporte", "investigacion", "asedio"].map(k => k + " " + md(S => (S.lz || {})[k] || 0) + " (sector " + (todas.reduce((a, S) => a + ((S.sec || {})[k] || 0), 0) / Math.max(1, todas.reduce((a, S) => a + ((S.lz || {})[k] || 0), 0))).toFixed(1) + ")").join(", "), "| informes:", md(S => S.dec || 0), "retiradas:", md(S => S.ret || 0), "| bahías:", md(S => R.enBahia(S, 1).length), md(S => R.enBahia(S, 2).length));
 console.log("día en que reúne 10: " + ["carguero", "explorador", "acorazado"].map(k => k + " " + todas.map(S => S.d10[k] ? S.d10[k].toFixed(1) : "nunca").join("/")).join(", "));
 console.log("investigación, por misión: " + [0, 1].map(j => (todas.reduce((a, S) => a + ((S.iv || [0, 0])[j]), 0) / todas.reduce((a, S) => a + ((S.lz || {}).investigacion || 0), 0)).toFixed(1)).join(" piezas y ") + " naves");
 console.log("flotas enemigas frenadas por el escudo: " + md(S => S.ola.fr || 0) + " | plasma final: " + md(S => S.plasma));
+console.log("aleaciones robadas: " + md(S => S.rob || 0) + " | naves esperando aleaciones: planta " + md(S => R.montadas(S).length) + ", taller " + md(S => R.reparadas(S).length) + " | en cola en la planta: " + md(S => R.porMontar(S).length));
 console.log("partidas con más de un turno bloqueado al día:", atascos, "de", partidas);

@@ -208,3 +208,4 @@ textarea{font:13px/1.4 monospace;width:100%;border:0;border-radius:8px;padding:8
 .voluta{opacity:0;animation:voluta 1.8s steps(27) infinite}@keyframes voluta{0%{transform:translate(0,2px) scale(.25);opacity:0}15%{transform:translate(-2px,-6px) scale(.55);opacity:.8}55%{transform:translate(-5px,-25px) scale(.95);opacity:.5}100%{transform:translate(8px,-46px) scale(1.4);opacity:0}}
 .halo{fill:#ff3b30;opacity:0}.alarma .halo{opacity:.35}.alarma .baliza{fill:#ff3b30}
 .aviso-vuelo .aro{fill:#fff}.aviso-vuelo .luz{fill:#12b84a}.aviso-vuelo .resplandor{fill:#7dffa8;opacity:.45}.aviso-vuelo.sube .luz{fill:#10268f}.aviso-vuelo.sube .resplandor{fill:#8fa6ff}
+.barra+[data-a=acelerar]{margin-top:12px}
