@@ -56,11 +56,11 @@
     return r.sort((a, b) => a.y - b.y);
   })();
   // Edificios con su sombra, al máximo nivel: [izquierda, derecha, suelo]. Se dibujan después del jardín: lo que nace detrás se deja tapar, pero lo que nacería delante se quita
-  const OBRAS = [[49, 156, 392], [242, 408, 372], [474, 634, 402], [288, 384, 536], [30, 224, 536], [474, 610, 536], [-338, -26, 362], [666, 978, 362]], TALLO = { mata: [12, 21], flor: [15, 42], arbusto: [24, 28], arbol: [26, 67], pino: [23, 80] };   // medio ancho y alto
+  const OBRAS = [[49, 156, 392], [242, 408, 372], [474, 634, 402], [288, 384, 536], [30, 224, 536], [474, 610, 536], [-338, -26, 362], [666, 978, 362], ...Villas.OBRAS], TALLO = { mata: [12, 21], flor: [15, 42], arbusto: [24, 28], arbol: [26, 67], pino: [23, 80] };   // medio ancho y alto
   const delante = (x, y, w = 2, a = 2) => OBRAS.some(([izq, der, suelo]) => y > suelo - 1 && y - a < suelo + 11 && x + w > izq && x - w < der);
   // Estanque: centro y radios. Lo que crecía encima o lo taparía se aparta; el resto del jardín no se mueve
   const AGUA = { x: 412, y: 453, rx: 58, ry: 16 }, enAgua = (x, y, m = 0) => Math.hypot((x - AGUA.x) / (AGUA.rx + 12 + m), (y - AGUA.y) / (AGUA.ry + 7)) < 1;
-  const HUERTO = JARDIN.filter(p => !enAgua(p.x, p.y, 6) && !((p.k === "arbol" || p.k === "pino" || p.k === "arbusto") && Math.abs(p.x - AGUA.x) < AGUA.rx + 16 && p.y > AGUA.y && p.y < AGUA.y + 62)).map((p, i) => ({ ...p, t: (i * 0.618034) % 1 })).filter(p => !delante(p.x, p.y, ...TALLO[p.k].map(v => v * p.e)));   // t: turno de cada planta, para que no cambien todas a la vez
+  const HUERTO = JARDIN.filter(p => !enAgua(p.x, p.y, 6) && !((p.k === "arbol" || p.k === "pino" || p.k === "arbusto") && Math.abs(p.x - AGUA.x) < AGUA.rx + 16 && p.y > AGUA.y && p.y < AGUA.y + 62)).map((p, i) => ({ ...p, t: (i * 0.618034) % 1 })).filter(p => !delante(p.x, p.y, ...TALLO[p.k].map(v => v * p.e)) && !Villas.enCalle(p.x, p.y, 3));   // t: turno de cada planta, para que no cambien todas a la vez
   const OCRES = ["#d98a35", "#b8552f", "#cfa53f", "#96542f"];
   // Color de una planta: brote claro en primavera, seca al fondo en verano y ocre en otoño, cada una a su turno
   function follaje(p, E) {
@@ -77,7 +77,7 @@
       const x = -580 + az() * 1800, y = 597 + az() * 50, [k, min] = T[Math.floor(az() * T.length)]; if ((k === "arbol" || k === "pino") && x > -25 && x < 665 || r.some(p => Math.abs(p.x - x) < 27 && Math.abs(p.y - y) < 13)) continue;
       r.push({ x: Math.round(x), y: Math.round(y), k, n: min + az() * (14.5 - min), e: 1.2 * (0.85 + 0.3 * az()), c: VERDES[Math.floor(az() * 4)], p: PETALOS[Math.floor(az() * 4)], t: (i * 0.618034) % 1 });
     }
-    return r.sort((a, b) => a.y - b.y);
+    return r.sort((a, b) => a.y - b.y).filter(p => !delante(p.x, p.y, ...TALLO[p.k].map(v => v * p.e)));
   })();
   function jardin(L, E, donde = HUERTO) {
     return donde.filter(p => p.n <= L && !(p.k === "flor" && p.t > E.flores * 3) && !(p.k === "mata" && p.t < E.nieve * 0.6)).map(p => {
@@ -86,7 +86,7 @@
     }).join("");
   }
   // Praderas de flores diminutas en primavera: cientos, en un solo trazo por color
-  const PRADERA = (() => { let z = 21; const az = () => (z = (z * 16807) % 2147483647) / 2147483647, r = []; while (r.length < 1100) { const x = -590 + az() * 1820, y = 372 + az() * 214; if (!enAgua(x, y) && !LIBRE.some(([a, b, c, d]) => x > a && x < b && y > c && y < d)) r.push([Math.round(x), Math.round(y)]); } return r.filter(([x, y]) => !delante(x, y)); })();
+  const PRADERA = (() => { let z = 21; const az = () => (z = (z * 16807) % 2147483647) / 2147483647, r = []; while (r.length < 1100) { const x = -590 + az() * 1820, y = 372 + az() * 214; if (!enAgua(x, y) && !LIBRE.some(([a, b, c, d]) => x > a && x < b && y > c && y < d)) r.push([Math.round(x), Math.round(y)]); } return r.filter(([x, y]) => !delante(x, y) && !Villas.enCalle(x, y)); })();
   const PRADO = (() => { let z = 33; const az = () => (z = (z * 16807) % 2147483647) / 2147483647; return Array.from({ length: 300 }, () => [Math.round(-590 + az() * 1820), Math.round(588 + az() * 60)]); })();
   const pradera = (L, E, donde = PRADERA) => { const v = lim((E.flores - 0.35) / 0.65), n = v * lim((L - 3) / 9) * donde.length; return n < 1 ? "" : `<g stroke-linecap="round" fill="none">${PETALOS.concat("#ffffff").map((c, k) => `<path stroke="${c}" stroke-width="${[3.6, 3, 4, 3.4, 3.2][k]}" d="${donde.map(([x, y], i) => i % 5 === k && i < n ? `M${x} ${y}h0` : "").join("")}"/>`).join("")}</g>`; };
   /* Estanque: el agua llega con los primeros niveles, baja algo en verano, se hiela en invierno y, al deshelarse, quedan placas flotando. En otoño lleva hojas */
@@ -278,7 +278,7 @@
   // Mueve los astros sin redibujar la escena. Durante un eclipse retoca además los colores, sin sustituir nada: así no se pierde un toque
   let dibujada = null;
   function igualar(a, b) {
-    if (a.matches("[data-rayo],[data-fugaz],[data-vuelos],[data-carreras],[data-idas],[data-llano],[data-asalto],[data-lejos],[data-brillos]")) return;
+    if (a.matches("[data-rayo],[data-fugaz],[data-vuelos],[data-carreras],[data-idas],[data-llano],[data-asalto],[data-lejos],[data-brillos],[data-fuegos]")) return;
     for (const { name, value } of b.attributes) if (a.getAttribute(name) !== value && !(name === "style" && a.matches("[data-nube]"))) a.setAttribute(name, value);
     if (a.children.length === b.children.length) for (let i = 0; i < a.children.length; i++) igualar(a.children[i], b.children[i]); else a.innerHTML = b.innerHTML;   // los nubarrones aparecen y desaparecen
   }
@@ -893,7 +893,8 @@ ${cielo(L, h, cima)}
 <g data-vuelos pointer-events="none"></g><g data-idas pointer-events="none"></g><g data-asalto pointer-events="none"></g>
 ${tinte(LADERAS.map((d, k) => `<path d="${d}" fill="${suelos[k]}"/>${k ? "" : cumbres(A)}`).join("") + `<g opacity="${((1 - q) * (1 - 0.8 * A.nieve)).toFixed(2)}"><ellipse cx="600" cy="462" rx="30" ry="8" fill="#6c2b3e"/><ellipse cx="22" cy="560" rx="40" ry="10" fill="#6c2b3e"/></g>`, h)}
 <g pointer-events="none">${plataformas(h, A)}${FOSOS}</g><g data-llano pointer-events="none"></g><g data-carreras pointer-events="none"></g>
-${tinte(`<g pointer-events="none">${pradera(L, A)}${estanque(L, A, suelos[2])}${jardin(L, A)}</g>`, h)}
+${tinte(`<g pointer-events="none">${Villas.calles(mezcla(mezcla(suelos[2], "#d8c0a0", 0.72), "#e3e6f0", 0.7 * A.nieve))}${pradera(L, A)}${estanque(L, A, suelos[2])}${jardin(L, A)}</g>`, h)}
+${tinte(Villas.dibujo(A, L), h, true)}<g data-fuegos pointer-events="none"></g>
 ${["escudo", "mando", "planta", "observatorio", "astillero", "taller"].map(b).join("")}
 ${pista(S, h, A, L)}
 ${on ? `<path d="M-40 480A360 330 0 0 1 680 480" fill="#74e3d0" opacity=".1"/><path d="M-40 480A360 330 0 0 1 680 480" fill="none" stroke="#74e3d0" stroke-width="4" opacity=".8" pointer-events="none"/>` : ""}

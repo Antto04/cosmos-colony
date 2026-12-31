@@ -535,16 +535,19 @@ ${porTipo(tarjeta) || "<p>No hay misiones en curso. Elige una para preparar la f
     if (seg < 5 && !document.hidden) return R.avanzar(S, seg / 60);
     const r = R.ausencia(S, seg / 60); if (r.solo && seg >= 300) setTimeout(() => avisar(`🛡️ El escudo se encendió solo mientras no estabas.${r.fr ? ` Flotas frenadas: ${F(r.fr)}.` : ""}`), 400); return r.c;
   }
+  // Fuegos artificiales en las villas por cada flota enemiga derrotada, también si la batalla fue mientras no se jugaba
+  const festejar = antes => { if (S.dfs.some(x => !antes.has(x) && x.win && !x.on)) Villas.celebrar(); };
   function latido() {
     const n = Date.now(), dt = (n - ultimo) / 1000; ultimo = n;
     if (dt < 5) S.vis = S.t;
-    const antes = OLAS.map(o => [ultima(o), R.enBatalla(S, o)]), hu = S.hue.l.length, mo = R.montadas(S).length, c = pasar(dt), nuevas = R.montadas(S).length - mo;
+    const antes = OLAS.map(o => [ultima(o), R.enBatalla(S, o)]), hu = S.hue.l.length, mo = R.montadas(S).length, partes = new Set(S.dfs), c = pasar(dt), nuevas = R.montadas(S).length - mo;
     if (dt < 5 && S.hue.l.length > hu) avisar(`🛬 ${uno(S.hue.l.length - hu, "piloto sin rumbo aterriza", "pilotos sin rumbo aterrizan")} en tu pista.`);
     if (dt < 5) OLAS.forEach((o, j) => {
       const [d0, b0] = antes[j], d = ultima(o), bt = R.enBatalla(S, o), ac = o === "ola2" ? " de acorazados" : "";
       if (bt && !b0) avisar(`⚔️ ${nd(o, bt.ids.length)} ${bt.ids.length === 1 ? "sale" : "salen"} a combatir contra ${bt.nf > 1 ? bt.nf + " flotas" : "una flota"}${ac} de nivel ${bt.sn}.`);
       if (d && d !== d0) avisar(`${d.on ? "🛡️ El escudo ha frenado" : d.win ? "🏆 Has derrotado a" : d.nf ? "💥 Te han vencido" : "💥 Te ha vencido"} ${d.nf ? d.nf + " flotas" : "una flota"}${ac} de nivel ${d.sn}${d.pl ? ` y ha gastado ${F(d.pl)} de plasma` : ""}. Tienes el informe en Misiones.`);
     });
+    festejar(partes);
     document.querySelectorAll("[data-ronda]").forEach(e => { const x = ronda(e.dataset.ronda); if (x && e.innerHTML !== x) e.innerHTML = x; });
     // Un contador que llega a cero cambia de fase aunque no haya otro suceso
     const vence = v => v > visto && v <= S.t, fase = [...document.querySelectorAll("[data-r],[data-q]")].some(e => vence(+(e.dataset.r || e.dataset.q))) || S.mis.some(m => vence(m.reg));
@@ -560,7 +563,7 @@ ${porTipo(tarjeta) || "<p>No hay misiones en curso. Elige una para preparar la f
     if (!g) try { g = JSON.parse(localStorage.getItem(CLAVES[m])); } catch (e) { /* partida ilegible */ }
     S = g && g.S && g.S.v === 1 ? R.completar(g.S) : R.nuevo(m === "online"); V = { ...vista0(), ...(g && g.V) };
     if (!P[V.tab]) V.tab = "planeta"; if (!V.ult) V.ult = {}; if (V.L && !R.MISIONES[V.L.k]) V.L = null; if (V.bah === undefined) V.bah = "caza";
-    if (g && g.real) pasar(Math.max(0, Date.now() - g.real) / 1000);
+    if (g && g.real) { const partes = new Set(S.dfs); pasar(Math.max(0, Date.now() - g.real) / 1000); festejar(partes); }
     ultimo = Date.now(); enHora(); menu.aplicar(); pintar(); guardar(); scrollTo(0, 0);
   }
   function empezar(d) {
