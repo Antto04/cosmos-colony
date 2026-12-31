@@ -1,6 +1,6 @@
 # Cosmos Colony. Documento de diseño
 
-Nombre provisional, elegido por el autor. Icono: el mundo de pantanos (`iconos/`).
+Nombre provisional, elegido por el autor. Icono: un planeta con mares, montañas y desiertos, imagen del autor (`iconos/`).
 
 Los puntos marcados como **propuesta** aún no están confirmados.
 
