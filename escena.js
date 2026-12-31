@@ -230,8 +230,8 @@
   }
   let ultimoBrillo = 0;
   function brillar(h) {
-    const t = Date.now() / 1000, antes = ultimoBrillo; ultimoBrillo = t; const g = document.querySelector("[data-brillos]"), m = g && !quieto.matches && !document.hidden && t - antes < 3 && g.ownerSVGElement.getScreenCTM(); if (!m || !m.a) return;
-    const ve = momento(h).ast, H = hueco(m), izq = -m.e / m.a, der = (innerWidth - m.e) / m.a, dx = t * DERIVA - estrellas().base;
+    const t = Date.now() / 1000, antes = ultimoBrillo; ultimoBrillo = t; const g = document.querySelector("[data-brillos]"), m = g && !quieto.matches && !document.hidden && t - antes < 3 && medir(g); if (!m) return;
+    const ve = momento(h).ast, H = hueco(m), { izq, der } = m, dx = t * DERIVA - estrellas().base;
     campo.l.forEach(s => {
       const x = s.x + dx, luz = s.baja ? ve : Math.max(ve, lim((-s.y - 150) / 300)); if (Math.floor((t + s.fase) / s.cada) === Math.floor((antes + s.fase) / s.cada) || x < izq || x > der || s.y < -H || luz < 0.25) return;
       destello(g, x, s.y, 1.6 + s.r, COLORES[s.c], luz);
@@ -388,8 +388,8 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   const TALLA = { acorazado: 0, escolta: 0, carguero: 1, explorador: 2, caza: 2 };
   function moverVuelos() {
     const g = vuelos.length && document.querySelector("[data-vuelos]"); if (!g) return;
-    const m = g.ownerSVGElement.getScreenCTM(); if (!m || !m.a) return;
-    const t = Date.now(), pos = vuelos.map(f => trayecto(f, (t - f.t0) / 1000, -m.e / m.a, (innerWidth - m.e) / m.a));
+    const m = medir(g); if (!m) return;
+    const t = Date.now(), pos = vuelos.map(f => trayecto(f, (t - f.t0) / 1000, m.izq, m.der));
     vuelos = vuelos.filter((f, j) => { if (!pos[j]) { const e = g.querySelector(`[data-f="${f.i}"]`); if (e) e.remove(); } return pos[j]; });
     // Al redibujar la escena la capa queda vacía: se rellena y cada vuelo sigue por donde iba. Las grandes, detrás
     if (vuelos.length && !g.firstChild) g.innerHTML = vuelos.slice().sort((a, b) => TALLA[a.k] - TALLA[b.k]).map(f => `<g data-f="${f.i}">${f.sitios.map(([x, y, s, b]) => `<g transform="translate(${x} ${y})">${silueta(s, horaLocal(), BAHIAS[b])}</g>`).join("")}</g>`).join("");
@@ -412,7 +412,24 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     const nave = info.nave || "caza"; Object.assign(asalto, { modo: info.modo, nave, N: seVen(nave, info.N) }); if (info.n) asalto.n = seVen(nave, info.n);
   }
   // Al observar a pantalla completa puede haber cielo de más por encima (hueco): las naves que suben lo recorren entero antes de perderse
-  const hueco = m => document.body.classList.contains("mirar") ? Math.max(0, m.f / m.a) : 0;
+  /* En el modo observador la escena se desliza con el dedo: en vertical, hacia los llanos; en horizontal, hacia el cielo. Se mueve el origen del viewBox (mira); lo demás no se entera.
+     medir: a, escala; izq, der y alto, hasta dónde se puede llegar a ver, a lo ancho y por encima de la escena; izq0, der0 y alto0, lo que se ve sin deslizar; izqV, derV y altoV, lo que se ve ahora.
+     Lo que vuela usa lo primero, para que no aparezca ni desaparezca a la vista de quien desliza */
+  const mira = { x: 0, y: 0 }, PANORAMA = [-385, 1025], CIELO = 700, observa = () => document.body.classList.contains("mirar");
+  function medir(g) {
+    const m = g && g.ownerSVGElement.getScreenCTM(); if (!m || !m.a) return null; const v = g.ownerSVGElement.viewBox.baseVal, si = observa(), izqV = -m.e / m.a, derV = (innerWidth - m.e) / m.a, altoV = m.f / m.a, izq0 = izqV - v.x, der0 = derV - v.x, alto0 = Math.max(0, altoV + v.y);
+    return { a: m.a, izqV, derV, altoV: si ? Math.max(0, altoV) : 0, izq0, der0, alto0: si ? alto0 : 0, izq: si ? Math.min(izq0, PANORAMA[0]) : izq0, der: si ? Math.max(der0, PANORAMA[1]) : der0, alto: si ? Math.max(alto0, CIELO) : 0 };
+  }
+  // Desliza la escena dx, dy píxeles, sin pasar de los bordes. Devuelve lo que se ha movido de verdad
+  function deslizar(dx, dy) {
+    const g = document.querySelector("[data-idas]"), m = observa() && medir(g); if (!m) return [0, 0]; const { x, y } = mira;
+    mira.x = Math.max(m.izq - m.izq0, Math.min(m.der - m.der0, x - dx / m.a)); mira.y = Math.max(m.alto0 - m.alto, Math.min(0, y - dy / m.a)); encuadrar(g.ownerSVGElement); return [(x - mira.x) * m.a, (y - mira.y) * m.a];
+  }
+  const encuadre = () => `${mira.x.toFixed(2)} ${mira.y.toFixed(2)} 640 ${FONDO}`, encuadrar = svg => { const v = encuadre(); if (svg && svg.getAttribute("viewBox") !== v) svg.setAttribute("viewBox", v); };
+  const centrar = () => { mira.x = mira.y = 0; encuadrar(document.querySelector(".escena svg")); };
+  // Cuánto se puede deslizar, en píxeles: [a lo ancho, a lo alto]
+  const margen = () => { const m = observa() && medir(document.querySelector("[data-idas]")); return m ? [(m.izq0 - m.izq) * m.a, (m.alto - m.alto0) * m.a] : [0, 0]; };
+  const hueco = m => m.alto;
   const alto = (y, h) => y - h * (Math.max(0, 100 - y) / 230) ** 2;
   // Dónde está cada bando: { x, y, e: escala, g: giro, s: sentido, o: opacidad }. alza: cuánto han subido los tuyos (0-1). sube: cuánto llevan de la subida final (0-1), que cada nave hace por su cuenta (viraje). mas: recorrido extra para que las formaciones largas se pierdan de vista enteras
   function encuentro(u, modo, alza, izq, der, mas = 0) {
@@ -448,14 +465,14 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     if (!asalto) return; const t = Date.now(), f = asalto, u = (t - f.t1) / 1000, g = document.querySelector("[data-asalto]"), fin = u > ({ lucha: 5, frena: 14 }[f.modo] || 10);
     const meta = f.modo === "lucha" && u > -45 ? 1 : 0, paso = (t - f.ult) / 25000; f.ult = t; f.alza = meta ? Math.min(1, f.alza + paso) : Math.max(0, f.alza - paso);
     if (fin) { asalto = null; if (g) g.innerHTML = ""; return; }
-    const m = g && g.ownerSVGElement.getScreenCTM(); if (!m || !m.a) return;
+    const m = medir(g); if (!m) return;
     if (!g.firstChild || g.dataset.n !== f.N + "-" + (f.n || 0)) {
       g.dataset.n = f.N + "-" + (f.n || 0);
       g.innerHTML = [["rival", f.N], ["mia", f.n || 0]].map(([k, n]) => `<g data-b="${k}">${`<g>${silueta(f.nave, horaLocal(), k === "rival")}</g>`.repeat(n)}</g>`).join("");
     }
-    const p = encuentro(u, f.modo, f.alza, -m.e / m.a, (innerWidth - m.e) / m.a, f.nave === "acorazado" ? 260 : 0);
+    const p = encuentro(u, f.modo, f.alza, m.izq0, m.der0, f.nave === "acorazado" ? 260 : 0);
     g.querySelectorAll("[data-b]").forEach(e => { const q = p[e.dataset.b]; e.setAttribute("transform", `translate(${q.x.toFixed(2)} ${alto(q.y, hueco(m)).toFixed(2)}) scale(${(q.s * q.e).toFixed(3)} ${q.e.toFixed(3)}) rotate(${(-q.g).toFixed(2)})`); e.setAttribute("opacity", q.o.toFixed(2));
-      const n = e.children.length; if (n && p.vuelta && e.dataset.b === "rival") { e.dataset.c = 1; mediaVuelta(f.nave, formacion(n, f.nave), p.vuelta, (innerWidth - m.e) / m.a + 90 - q.x).forEach(([x, y, k, c], i) => e.children[i].setAttribute("transform", `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${(k * c).toFixed(3)} ${k.toFixed(3)})`)); }
+      const n = e.children.length; if (n && p.vuelta && e.dataset.b === "rival") { e.dataset.c = 1; mediaVuelta(f.nave, formacion(n, f.nave), p.vuelta, m.der + 90 - q.x).forEach(([x, y, k, c], i) => e.children[i].setAttribute("transform", `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${(k * c).toFixed(3)} ${k.toFixed(3)})`)); }
       else if (n && (p.sube || e.dataset.c !== "0")) { e.dataset.c = p.sube; viraje(f.nave, formacion(n, f.nave), p.sube).forEach(([x, y, g], i) => e.children[i].setAttribute("transform", `translate(${x.toFixed(2)} ${(p.sube ? alto(q.y + y, hueco(m)) - alto(q.y, hueco(m)) : y).toFixed(2)}) rotate(${g.toFixed(2)})`)); } });
   }
   /* Despegues y regresos de las misiones. Salen todas las naves, en oleadas de hasta 10 en formación, con los cazas de las bahías detrás. Cada misión tiene su silueta,
@@ -493,7 +510,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   // Segundos que tarda en posarse una flota entera desde que asoma la primera nave
   const baja = {}, tarda = (k, n) => {
     const N = [].concat(n).reduce((a, x) => a + x, 0);
-    if (!baja[k]) baja[k] = Math.max(...[0, 400].map(h => { const f = { k, sitios: puestos(IDAS[k][0], 10, 0, 0), vuelve: true, s: 1 }, c = carril(f, h); let p = 0; while (p < c.fin && !f.sitios.some(s => sitioIda(f, p, s, h).y > -h - 60)) p += 0.01; return (c.fin - p) * IDAS[k][1]; }));
+    if (!baja[k]) baja[k] = Math.max(...[0, 400, 735].map(h => { const f = { k, sitios: puestos(IDAS[k][0], 10, 0, 0), vuelve: true, s: 1 }, c = carril(f, h); let p = 0; while (p < c.fin && !f.sitios.some(s => sitioIda(f, p, s, h).y > -h - 60)) p += 0.01; return (c.fin - p) * IDAS[k][1]; }));
     return baja[k] + Math.max(0, Math.ceil(N / 10) - 1) * IDAS[k][2];
   };
   const enCielo = () => { const t = Date.now(); return idas.some(f => t >= f.ini); };
@@ -586,7 +603,8 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   // Cuánto tiempo ocupa una oleada su sitio en la plataforma
   const ocupa = (f, h) => f.vuelve ? [inicio(f, h) + (carril(f, h).toca * IDAS[f.k][1] - 4) * 1000, f.hora + (DESCARGA + MONTA) * 1000] : [f.hora - 5000, f.hora + 12000];
   /* Punto y lado de una oleada: el camino que pasa más lejos de las que ya los tienen; entre los despejados, al azar. Los de fuera se inclinan hacia dentro. Todas las naves usan todas las pistas:
-     con la pantalla ancha, el centro y los llanos por igual; en vertical, donde no se ven, solo si el centro está ocupado. ancho: cuánto se ve de la escena */
+     en el modo observador, el centro y los llanos por igual, con algo de preferencia por los llanos en horizontal, que se ven sin deslizar; fuera de él, donde no se ven, solo si el centro está ocupado.
+     ancho: 0, fuera del modo observador; 1, en vertical; 2, en horizontal */
   const RADIO = { caza: 21, explorador: 21, carguero: 38, acorazado: 52 };
   function elegirPunto(f, h, t, ancho) {
     // Las que acaban de descargar en una plataforma vuelven a salir desde allí
@@ -598,10 +616,10 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
       const c = { ...f, punto, s, carril: null, llano: { lado: l, fila: 0 } }, [a, b] = ocupa(c, h), usan = otras.filter(o => o.llano && o.llano.lado === l && (([x, y]) => x < b && y > a)(ocupa(o, h)));
       const fila = GRANDES[nave] ? usan.length ? -1 : 0 : usan.some(o => GRANDES[IDAS[o.k][0]]) ? -1 : [0, 1, 2].findIndex(j => !usan.some(o => o.llano.fila === j)); return fila < 0 ? [] : [[punto, s, { lado: l, fila }]];
     }), llanos = lado(-1).concat(lado(1));
-    (queda ? [llanos] : ancho > 900 ? [CENTRO.concat(llanos), FONDOS] : [CENTRO, llanos, FONDOS]).forEach(grupo => { if (!holgado) grupo.forEach(([punto, s, llano]) => {
+    (queda ? [llanos] : ancho ? [CENTRO.concat(llanos), FONDOS] : [CENTRO, llanos, FONDOS]).forEach(grupo => { if (!holgado) grupo.forEach(([punto, s, llano]) => {
       const c = { ...f, punto, s, llano, carril: null }, t0 = inicio(c, h); let libre = 80;
       fotos.forEach((l, n) => { if (l.length) c.sitios.forEach(x => { const q = sitioIda(c, (t + n * dt - t0) / 1000 / dura, x, h); if (visible(q)) l.forEach(o => { libre = Math.min(libre, Math.hypot(q.x - o.x, q.y - o.y) - r * q.e - o.R * o.e); }); }); });
-      const nota = libre + (libre < HOLGURA ? 0 : Math.random() * 20 + (llano ? 6 : 0));   // con sitio, algo de preferencia por las plataformas
+      const nota = libre + (libre < HOLGURA ? 0 : Math.random() * 20 + (llano && ancho > 1 ? 6 : 0));   // con sitio, algo de preferencia por las plataformas
       if (nota > mejor) { mejor = nota; elegido = c; }
       if (libre >= HOLGURA) holgado = true;
     }); });
@@ -634,11 +652,11 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     return tinte(Object.values(LLANOS).map(x => `<ellipse cx="${x}" cy="348" rx="168" ry="33" fill="#7d7088" opacity=".5"/><ellipse cx="${x}" cy="345" rx="168" ry="32" fill="${c}"/><ellipse cx="${x}" cy="345" rx="158" ry="28" fill="none" stroke="#fff6ea" stroke-width="1.6" opacity=".7"/>${Array.from({ length: 18 }, (_, j) => { const a = j * Math.PI / 9; return `<rect x="${(x + 164 * Math.cos(a) - 1.6).toFixed(1)}" y="${(343 + 30.5 * Math.sin(a)).toFixed(1)}" width="3.2" height="3.2" rx="1.2" fill="#5b2740"/>`; }).join("")}`).join(""), h, true); };
   const FOSOS = `<defs>${FILAS.flatMap(y => [y - 4, y, y + 4]).map(y => `<clipPath id="foso${y}"><path d="M-600 -700H1240V${y + 1}H-600z"/></clipPath>`).join("")}</defs>`;
   function moverIdas() {
-    const cieloG = document.querySelector("[data-idas]"), sueloG = document.querySelector("[data-llano]"), t = Date.now(), m = cieloG && cieloG.ownerSVGElement.getScreenCTM(); if (!m || !m.a) return;
-    const h = hueco(m), ancho = document.body.classList.contains("mirar") ? innerWidth / m.a : 640, paso = f => (t - inicio(f, h)) / 1000 / IDAS[f.k][1];
+    const cieloG = document.querySelector("[data-idas]"), sueloG = document.querySelector("[data-llano]"), t = Date.now(), m = medir(cieloG); if (!m) return;
+    const h = hueco(m), ancho = !observa() ? 0 : m.der0 - m.izq0 > 900 ? 2 : 1, paso = f => (t - inicio(f, h)) / 1000 / IDAS[f.k][1];
     idas = idas.filter(f => !f.lista || paso(f) < carril(f, h).fin + (f.llano && f.vuelve ? (DESCARGA + MONTA) / IDAS[f.k][1] : 0)); const quedan = new Set(idas.map(f => String(f.i))); [...cieloG.children, ...sueloG.children].forEach(e => { if (!quedan.has(e.dataset.f)) e.remove(); });
     idas.slice().forEach(f => {
-      if (t < f.ini || !idas.includes(f)) return; if (!f.lista || !f.vista && !f.releva && f.panorama !== ancho > 900) { f.lista = 0; f.llano = null; f.panorama = ancho > 900; elegirPunto(f, h, t, ancho); const e = cieloG.parentNode.querySelector(`[data-idas]>[data-f="${f.i}"],[data-llano]>[data-f="${f.i}"]`); if (e) e.remove(); }   // al girar el móvil, las que aún no se ven vuelven a elegir   // ini: cuándo se prepara, algo antes de verse
+      if (t < f.ini || !idas.includes(f)) return; if (!f.lista || !f.vista && !f.releva && f.panorama !== ancho) { f.lista = 0; f.llano = null; f.panorama = ancho; elegirPunto(f, h, t, ancho); const e = cieloG.parentNode.querySelector(`[data-idas]>[data-f="${f.i}"],[data-llano]>[data-f="${f.i}"]`); if (e) e.remove(); }   // al girar el móvil, las que aún no se ven vuelven a elegir   // ini: cuándo se prepara, algo antes de verse
       if (f.llano) return moverLlano(f, paso(f), h, sueloG);
       const g = cieloG, [nave] = IDAS[f.k]; let e = g.querySelector(`[data-f="${f.i}"]`);
       if (!e) {
@@ -663,8 +681,8 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     lejos.push({ i: ++serie, t0: Date.now(), k, sitios, ...(c => ({ luz: c, mot: mezcla(c, "#ffffff", 0.5), ven: c }))(color()), e: 1 / { caza: 3, explorador: 3, carguero: 4, acorazado: 5 }[k] / (k === "acorazado" ? SILUETAS[k].e : 1), v: 50 + 30 * az(), alto: az(), s: az() < 0.5 ? 1 : -1 });
   }
   function moverLejos() {
-    const g = lejos.length && document.querySelector("[data-lejos]"), m = g && g.ownerSVGElement.getScreenCTM(); if (!m || !m.a) return;
-    const t = Date.now(), izq = -m.e / m.a, der = (innerWidth - m.e) / m.a, techo = -hueco(m);
+    const g = lejos.length && document.querySelector("[data-lejos]"), m = medir(g); if (!m) return;
+    const t = Date.now(), { izq, der } = m, techo = -m.alto0;
     lejos = lejos.filter(f => {
       const p = (t - f.t0) / 1000 / f.v; let e = g.querySelector(`[data-f="${f.i}"]`); if (p >= 1) { if (e) e.remove(); return false; }
       const y = techo + 34 + f.alto * (66 - techo * 0.45);
@@ -705,7 +723,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   }
   const PLAZAS = 10;
   function moverPista() {
-    const g = bajan.size && document.querySelector("[data-pista]"), m = g && g.ownerSVGElement.getScreenCTM(); if (!m || !m.a) return; const t = Date.now(), H = hueco(m), S = dibujada.S;
+    const g = bajan.size && document.querySelector("[data-pista]"), m = medir(g); if (!m) return; const t = Date.now(), H = hueco(m), S = dibujada.S;
     bajan.forEach((t0, i) => {
       const c = g.querySelector(`[data-h="${i}"]`), x = S.hue.l.find(y => y.i === i); if (!c || !x) return; if (quieto.matches) { bajan.delete(i); return; }
       const [X, Y] = PLAZA(x.pl), T = POSADA[x.k], y1 = Y - T.b, s = (t - t0) / 1000, nave = c.lastElementChild, sombra = c.firstElementChild; if (s < 0) return;
@@ -736,8 +754,8 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   const espera = () => (10 + Math.random() * 10) * 60000; let fugaz = Date.now() + Math.random() * espera();
   const oscuro = h => momento(h).ast > 0.8;
   function estrellaFugaz() {
-    const g = document.querySelector("[data-fugaz]"), m = g && g.ownerSVGElement.getScreenCTM(); if (!m || !m.a) return;
-    const x0 = -m.e / m.a, W = innerWidth / m.a, H = hueco(m), s = Math.random() < 0.5 ? 1 : -1, a = 18 + Math.random() * 22, largo = 90 + Math.random() * 70, rad = a * Math.PI / 180;
+    const g = document.querySelector("[data-fugaz]"), m = medir(g); if (!m) return;
+    const x0 = m.izqV, W = m.derV - m.izqV, H = m.altoV, s = Math.random() < 0.5 ? 1 : -1, a = 18 + Math.random() * 22, largo = 90 + Math.random() * 70, rad = a * Math.PI / 180;
     const p = 0.05 + Math.random() * 0.5, x = x0 + W * (s > 0 ? p : 1 - p), y = 12 - H * 0.8 * Math.random() + Math.random() * 60, via = Math.min(230 + Math.random() * 130, W * (0.94 - p) / Math.cos(rad), (225 - y) / Math.sin(rad)), id = "cola" + Date.now();
     g.innerHTML = `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s} 1) rotate(${a.toFixed(1)})"><g opacity="0"><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${-largo}" x2="0"><stop stop-color="#cfe4ff" stop-opacity="0"/><stop offset="1" stop-color="#ffffff"/></linearGradient><path d="M${-largo} 0L0 -1.7A1.7 1.7 0 0 1 0 1.7Z" fill="url(#${id})"/><circle r="5" fill="#dcecff" opacity=".35"/><circle r="2.3" fill="#ffffff"/></g></g>`;
     const e = g.firstChild.firstChild, dura = 1100 + Math.random() * 500;
@@ -753,8 +771,8 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   /* Rayos: con tormenta, uno cada 30 a 120 segundos. Caen tras las montañas e iluminan la escena una vez, sin parpadeos bruscos */
   let rayo = 0;
   function caeRayo() {
-    const g = document.querySelector("[data-rayo]"), m = g && g.ownerSVGElement.getScreenCTM(); if (!m || !m.a) return;
-    const x0 = -m.e / m.a, W = innerWidth / m.a, y0 = 60 - hueco(m) * 0.35 * Math.random(), y1 = 330; let x = x0 + W * (0.1 + 0.8 * Math.random()), y = y0;
+    const g = document.querySelector("[data-rayo]"), m = medir(g); if (!m) return;
+    const x0 = m.izqV, W = m.derV - m.izqV, y0 = 60 - m.altoV * 0.35 * Math.random(), y1 = 330; let x = x0 + W * (0.1 + 0.8 * Math.random()), y = y0;
     const quiebro = (x, y, fin, dx) => { let d = `M${x.toFixed(1)} ${y.toFixed(1)}`; const p = []; while (y < fin) { y += 14 + Math.random() * 22; x += (Math.random() - 0.5) * 38 + dx; p.push([x, y]); d += `L${x.toFixed(1)} ${y.toFixed(1)}`; } return { d, p }; };
     const t = quiebro(x, y, y1, 0), ramas = [0.25, 0.5].map(k => { const [a, b] = t.p[Math.floor(t.p.length * (k + 0.15 * Math.random()))]; return quiebro(a, b, b + 60 + Math.random() * 50, Math.random() < 0.5 ? 13 : -13).d; }).join("");
     g.innerHTML = `<g opacity="0"><path d="M-600 -3000h1840v3400h-1840z" fill="#cdd9ff" opacity=".3"/><g fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="${t.d}" stroke="#a9c1ff" stroke-width="12" opacity=".35"/><path d="${ramas}" stroke="#dfe8ff" stroke-width="1.8"/><path d="${t.d}" stroke="#ffffff" stroke-width="3.6"/></g></g>`;
@@ -792,7 +810,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     });
     const [arriba, abajo] = aire(L, h), techo = mezcla(arriba, abajo, 0.5 * (1 - q)), mo = momento(h), brillan = mo.ast * (0.45 + 0.55 * q), tapa = Math.max(0, 1 - 1.3 * clima().g), cima = mezcla(ESPACIO, mezcla(techo, "#141824", 0.35), 0.9 * clima().g);
     document.documentElement.style.setProperty("--cima", cima);   // lo más alto del cielo: lo siguen el fondo del modo observador y la franja de la hora
-    return `<svg viewBox="0 0 640 ${FONDO}" aria-label="Tu planeta">
+    return `<svg viewBox="${encuadre()}" aria-label="Tu planeta">
 <defs><linearGradient id="espacio" x2="0" y1="1" y2="0">${[[0, 0], [0.25, 0.22], [0.5, 0.58], [0.75, 0.88], [1, 1]].map(([o, k]) => `<stop offset="${o}" stop-color="${mezcla(techo, cima, k)}"/>`).join("")}</linearGradient>${COLORES.map((c, i) => `<linearGradient id="altas${i}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="-600"><stop stop-color="${c}" stop-opacity="${brillan.toFixed(2)}"/><stop offset=".35" stop-color="${c}" stop-opacity="${Math.max(0.12 * tapa, brillan).toFixed(2)}"/><stop offset="1" stop-color="${c}" stop-opacity="${(0.95 * tapa).toFixed(2)}"/></linearGradient>`).join("")}<linearGradient id="cielo" x2="0" y2="1"><stop stop-color="${aire(L, h)[0]}"/><stop offset="1" stop-color="${aire(L, h)[1]}"/></linearGradient>${Object.entries(PLANETAS).map(([k, { c }]) => `<linearGradient id="cuerpo-${k}" x2="1" y2="1"><stop stop-color="${c[7]}"/><stop offset="1" stop-color="${c[8]}"/></linearGradient>`).join("")}</defs>
 ${cielo(L, h, cima)}
 <g data-vuelos pointer-events="none"></g><g data-idas pointer-events="none"></g><g data-asalto pointer-events="none"></g>
@@ -805,5 +823,5 @@ ${on ? `<path d="M-40 480A360 330 0 0 1 680 480" fill="#74e3d0" opacity=".1"/><p
 </svg>`.replace('fill="#74e3d0" opacity=".1"/>', 'fill="#74e3d0" opacity=".1" pointer-events="none"/>') + `<div class="hojas" aria-hidden="true" data-n="${clima().viento && clima().agua ? clima().tipo : ""}" style="opacity:${Math.min(1, clima().agua * 6).toFixed(2)}">${hojarasca(clima(), h)}</div><div class="lluvia${clima().nieve ? " copos" : clima().sol ? " brilla" : ""}" aria-hidden="true" style="${estiloLluvia(clima())}" ${clima().agua ? "" : "hidden"}><i></i><i></i><i></i></div>`;
   }
 
-  window.Escena = { jornada, SILUETAS, COLORES, PLANETAS, estrellas, brillar, viraje, BAHIAS, puestos, escuadras, seVen, planeta, fase, girar, eclipse, estacion, estrellaFugaz, clima, lluviaDe, caeRayo, posicion, volar, despegar, trayecto, silueta, asediar, encuentro, ASALTO, trafico, tarda, bajada, sitioIda, IDAS, formacion, pasaViajero };
+  window.Escena = { deslizar, centrar, margen, jornada, SILUETAS, COLORES, PLANETAS, estrellas, brillar, viraje, BAHIAS, puestos, escuadras, seVen, planeta, fase, girar, eclipse, estacion, estrellaFugaz, clima, lluviaDe, caeRayo, posicion, volar, despegar, trayecto, silueta, asediar, encuentro, ASALTO, trafico, tarda, bajada, sitioIda, IDAS, formacion, pasaViajero };
 })();
