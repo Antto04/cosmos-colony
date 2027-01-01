@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Cosmos Colony · Vuelo de prueba</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" sizes="64x64" href="iconos/icono-64.png"><link rel="apple-touch-icon" href="iconos/icono-180.png"><meta name="theme-color" content="#05040f">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--pan:#33202f;--pan2:#452c3e;--ink:#fff1e8;--mu:#d3b3b6;--sol:#ff9b73;--luz:#ffd3ad;--esc:#74e3d0;--ab:env(safe-area-inset-bottom);--tablero:132px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#05040f;color:var(--ink);font:500 15px/1.35 Saira,system-ui,sans-serif;touch-action:none;overscroll-behavior:none;position:fixed;inset:0;width:100%}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none}button:focus-visible{outline:3px solid var(--luz);outline-offset:2px}
+#cabina{position:absolute;inset:-14px;pointer-events:none;will-change:transform}#cabina svg{position:absolute;inset:0;width:100%;height:100%}
+#mandos{position:absolute;left:0;right:0;bottom:0;height:calc(var(--tablero) + var(--ab));padding:0 max(14px,env(safe-area-inset-right)) var(--ab) max(14px,env(safe-area-inset-left));display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:760px;margin:auto}
+.red{width:84px;height:84px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#5b3b52,#2b1828);box-shadow:inset 0 0 0 2px #6d4a62,0 4px 14px #0008;font-weight:600;font-size:13px;line-height:1.15;flex:none}.red span{display:block;font-size:24px}
+.red.on,.red:active{background:radial-gradient(circle at 50% 35%,var(--luz),var(--sol));color:#2b1018;box-shadow:inset 0 0 0 2px #fff6,0 0 26px var(--sol)}
+#panel{flex:1;min-width:0;max-width:300px;text-align:center;background:#120a14;border-radius:14px;padding:8px 10px;box-shadow:inset 0 0 0 1px #6d4a62,inset 0 0 22px #0009}
+#panel b{font-size:24px;line-height:1.1;color:var(--esc);font-variant-numeric:tabular-nums}#panel small{color:var(--mu);font-size:12px}#rumbo{display:block;width:100%;margin-top:4px;padding:7px 6px;border-radius:9px;background:var(--pan2);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#rumbo.on{box-shadow:inset 0 0 0 2px var(--esc);color:var(--esc)}
+.marca{pointer-events:none;position:absolute;left:0;top:0;padding:6px 10px;background:none;font-size:13px;font-weight:600;text-align:center;text-shadow:0 0 6px #000,0 0 2px #000;white-space:nowrap;will-change:transform}.marca small{display:block;font-weight:500;opacity:.85}.marca.on{color:var(--esc)}.marca i{display:none;font-style:normal;font-size:22px;line-height:1}.marca.fuera i{display:block}
+#mira{position:absolute;left:0;top:0;width:34px;height:34px;margin:-17px;border:2px solid #fff6;border-radius:50%;pointer-events:none}#mira:after{content:"";position:absolute;inset:13px;border-radius:50%;background:#fffc}
+#arriba{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left));pointer-events:none}#arriba>*{pointer-events:auto;background:#21131fcc;border-radius:10px;padding:10px 14px;min-height:44px;font-weight:600}
+#aviso{position:absolute;left:16px;right:16px;top:calc(68px + env(safe-area-inset-top));margin:auto;max-width:430px;width:fit-content;background:#21131fdd;border:1px solid #ffffff22;border-radius:12px;padding:10px 16px;text-align:center;opacity:0;transition:opacity .4s;pointer-events:none}#aviso.on{opacity:1}
+#carta{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:#05040f77;overflow:auto}#carta[hidden]{display:none}#carta>div{max-width:440px;background:#33202ff2;border-radius:18px;padding:20px 22px;box-shadow:0 12px 50px #000a}#carta h1{margin:0 0 8px;font-size:25px}#carta p{margin:8px 0}#carta ul{margin:8px 0;padding-left:20px}#carta li{margin:5px 0}#carta .ir{display:block;width:100%;margin-top:14px;min-height:52px;border-radius:12px;background:var(--sol);color:#2b1018;font-weight:700;font-size:18px}#carta .otro{display:block;width:100%;min-height:44px;background:none;color:var(--mu);margin-top:4px}
+#golpe{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 120px #ff5a4a;opacity:0}
+.quieto .marca,.quieto #mira{display:none}
+@media(orientation:landscape) and (max-height:520px){:root{--tablero:98px}.red{width:72px;height:72px}#panel{padding:5px 10px}#panel b{font-size:20px}#rumbo{padding:5px}#carta>div{max-width:620px;padding:14px 20px}#carta h1{font-size:21px}#carta p,#carta li{margin:3px 0}#aviso{top:calc(12px + env(safe-area-inset-top))}}
+</style>
+</head>
+<body class="quieto">
+<canvas id="lienzo" aria-label="Vista desde la cabina"></canvas>
+<div id="marcas"></div><div id="mira"></div><div id="golpe"></div>
+<div id="cabina" aria-hidden="true"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><defs><linearGradient id="m1" x2="0" y2="1"><stop stop-color="#4a3043"/><stop offset=".25" stop-color="#2c1a29"/><stop offset="1" stop-color="#170d17"/></linearGradient><linearGradient id="m2" x2="1"><stop stop-color="#180e18"/><stop offset="1" stop-color="#3d2738"/></linearGradient><linearGradient id="m3" x1="1" x2="0"><stop stop-color="#180e18"/><stop offset="1" stop-color="#3d2738"/></linearGradient><linearGradient id="vi" x2="1" y2="1"><stop stop-color="#fff" stop-opacity=".09"/><stop offset=".3" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+<path fill="url(#vi)" d="M8 2H46L14 60Z"/><path id="morro" fill="#2a1928"/><path id="filo" fill="none" stroke="var(--luz)" stroke-opacity=".5" stroke-width="1.5" vector-effect="non-scaling-stroke"/><path fill="url(#m2)" d="M-1 -1H5Q3 40 6 101H-1Z"/><path fill="url(#m3)" d="M101 -1H95Q97 40 94 101H101Z"/><path fill="#241523" d="M-1 -1H101V2Q50 6.500 -1 2Z"/><path id="salpi" fill="url(#m1)"/><path id="borde" fill="none" stroke="var(--luz)" stroke-opacity=".75" stroke-width="2" vector-effect="non-scaling-stroke"/></svg></div>
+<div id="arriba"><button id="salir">✕ Salir</button><div id="polvo" hidden>✨ 0</div></div>
+<div id="aviso" role="status"></div>
+<div id="mandos"><button class="red" id="freno"><span>✋</span>Frenar</button><div id="panel"><b id="vel">0</b> <small>km/s</small><button id="rumbo">🧭 Fijar rumbo</button></div><button class="red" id="impulso"><span>🔥</span>Impulso</button></div>
+<div id="carta"></div>
+<script src="vuelo.js"></script>
+</body>
+</html>

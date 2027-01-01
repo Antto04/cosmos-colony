@@ -186,3 +186,6 @@ Es una estimación con decisiones sencillas: hay que contrastarla con partidas r
 
 El prototipo guarda su partida con una clave propia y no toca las de Fusion Fleet.
 - `img/`: imágenes extraídas de Fusion Fleet 11 (build 3), sin sombras. Las de cargueros, exploradores y acorazados son del autor.
+
+## Vuelo de prueba (vuelo.html, vuelo.js)
+Página aparte, sin enlace desde el juego: no lee ni toca la partida. Sirve para saber si da gusto pilotar en primera persona antes de construir lo demás (aterrizar, casa del capitán, naves clonadas, otras cabinas, encuentros). Despegue desde la pista, la Luna y los tres planetas anillados del cielo (nombres provisionales: Jade, Violeta y Ámbar), dos pulgares (girar e impulso), piloto automático, asteroides que no castigan y polvo estelar simbólico. WebGL sin librerías; baja la resolución sola si el móvil no llega a 45 imágenes por segundo.
