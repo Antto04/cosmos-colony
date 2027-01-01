@@ -393,7 +393,7 @@ ${porTipo(x => tarjeta(x, enviada(x, ""))) || "<p>No hay misiones en curso. Elig
     return { id: o + a.t1, nave: R.FLOTAS[o].nave, faltan, N: a.en.length, n, modo: n ? "lucha" : on ? "frena" : "robo" };
   }
   const libresPorTipo = () => S.naves.reduce((a, h) => { if (R.lista(S, h)) { a[h.k] = (a[h.k] || 0) + 1; if (h.r) a["r" + h.r]++; if (h.k === "caza") a.cazas.push({ v: R.unidad(h)[0], b: h.r || 0 }); } return a; }, { r1: 0, r2: 0, cazas: [] });   // cazas: velocidad y bahía de cada uno, para las carreras
-  function relojes() { Escena.girar(); franja(); vigilarCielo(); Escena.asediar(cerca()); Escena.volar(libresPorTipo); Escena.obras({ fabrica: S.cont.some(c => c.rep), repara: S.naves.some(h => h.rep && !h.lis), alarma: OLAS.some(o => S[o].a) });
+  function relojes() { Guia.ver(S, V); Escena.girar(); franja(); vigilarCielo(); Escena.asediar(cerca()); Escena.volar(libresPorTipo); Escena.obras({ fabrica: S.cont.some(c => c.rep), repara: S.naves.some(h => h.rep && !h.lis), alarma: OLAS.some(o => S[o].a) });
     document.querySelectorAll("[data-t1]").forEach(e => { e.style.width = Math.min(100, 100 * (S.t - e.dataset.t0) / (e.dataset.t1 - e.dataset.t0)) + "%"; });
     document.querySelectorAll("[data-q]").forEach(e => { e.textContent = "Quedan " + Ts(e.dataset.q - S.t); });
     document.querySelectorAll("[data-r]").forEach(e => { e.textContent = Ts(e.dataset.r - S.t); });
@@ -555,6 +555,7 @@ ${porTipo(x => tarjeta(x, enviada(x, ""))) || "<p>No hay misiones en curso. Elig
       dialogo(`<h2 style="margin-top:0">¿Detener ${n} ${TIPOS[k]}?</h2><p>Dejarán de repetirse. Las misiones en curso terminan con normalidad y traen su botín.</p><div class="ops" style="justify-content:center">${btn("detenersi", k, "Detener", { p: 1 })}${btn("cerrar", "", "Cancelar")}</div>`); return 1;
     },
     detenersi(k) { const n = R.detenerTipo(S, k); $("#dlg").close(); avisar(`Automatización detenida en ${n} ${n === 1 ? "misión" : "misiones"}.`); },
+    guiasi() { const fin = S.tut === Guia.PASOS.length; Guia.seguir(S); if (fin) avisar("Tutorial terminado. Puedes repetirlo en ❓."); }, guiano() { Guia.dejar(S); avisar("Puedes ver el tutorial cuando quieras en ❓."); }, tutorial() { Guia.repasar(S); $("#dlg").close(); },
     detener(i) { R.detener(S, +i); }, visto(i) { S.an.splice(+i, 1); }
   };
   // Botones de la cabecera (menu.js)
@@ -643,6 +644,7 @@ ${porTipo(x => tarjeta(x, enviada(x, ""))) || "<p>No hay misiones en curso. Elig
     let g = d && d.S ? d : null; modo = m;
     if (!g) try { g = JSON.parse(localStorage.getItem(CLAVES[m])); } catch (e) { /* partida ilegible */ }
     S = g && g.S && g.S.v === 1 ? R.completar(g.S) : R.nuevo(m === "online"); V = { ...vista0(), ...(g && g.V) };
+    if (!(g && g.S)) { let otra = 0; try { otra = localStorage.getItem(CLAVES[m === "online" ? "libre" : "online"]); } catch (e) { /* sin almacenamiento */ } if (!otra) S.tut = 1; }   // tutorial, solo para quien empieza
     if (!P[V.tab]) V.tab = "planeta"; if (!V.ult) V.ult = {}; if (V.L && !R.MISIONES[V.L.k]) V.L = null; if (V.bah === undefined) V.bah = "caza";
     if (g && g.real) { const partes = new Set(S.dfs); pasar(Math.max(0, Date.now() - g.real) / 1000); festejar(partes); }
     ultimo = Date.now(); enHora(); menu.aplicar(); pintar(); guardar(); rodar(0, 0);
