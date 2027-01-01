@@ -476,7 +476,7 @@ ${porTipo(tarjeta) || "<p>No hay misiones en curso. Elige una para preparar la f
     reincorporar() { const n = R.reincorporarTodas(S); avisar(`${uno(n, "nave ha vuelto", "naves han vuelto")} a la flota.`); },
     yatodas() { avisar(`Naves reparadas al instante: ${R.repararYaTodas(S)}.`); }, ya(i) { R.repararYa(S, +i); },
     fusionar(v) { const h = R.fusionar(S, V.bah, ...v.split("-").map(Number)); if (h) avisar(`${R.NAVES[h.k].n} de nivel ${h.l} con ${h.s}★ añadido a la flota.`); }, fustodo() { avisar(`Fusiones hechas: ${R.fusionarTodo(S, V.bah)}.`); },
-    preparar(k) { V.L = { k, sn: k === "transporte" ? R.mejorSector(S) : V.ult[k] || 1, fl: [], carg: cargaUtil() }; pintar(); scrollTo(0, 0); return 1; },
+    preparar(k) { V.L = { k, sn: V.ult[k] || (k === "transporte" ? R.mejorSector(S) : 1), fl: [], carg: cargaUtil() }; pintar(); scrollTo(0, 0); return 1; },
     salir() { const L = V.L; V.L = null; if (!L || !L.r) return; pintar(); A.radar(""); return A.rsector(L.sn); }, carga(k) { V.L.carg = V.carg = k; },
     mejores() { V.L.fl = R.mejores(S, V.L.k, V.L.sn); }, flotilla() { V.L.fl = R.flotilla(S, V.L.k, V.L.sn, V.L.fl); }, deshacer() { V.L.fl = []; },
     quitar(v) { const [a, i] = v.split("-").map(Number); V.L.fl[a].s = V.L.fl[a].s.filter(x => x !== i); },
