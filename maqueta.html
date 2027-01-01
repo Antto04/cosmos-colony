@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Cosmos Colony · La base en 3D</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" sizes="64x64" href="iconos/icono-64.png"><link rel="apple-touch-icon" href="iconos/icono-180.png"><meta name="theme-color" content="#21131f">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wght@500;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#fff1e8;--mu:#d3b3b6;--sol:#ff9b73;--luz:#ffd3ad;--esc:#74e3d0}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#21131f;color:var(--ink);font:500 15px/1.35 Saira,system-ui,sans-serif;touch-action:none;overscroll-behavior:none;position:fixed;inset:0;width:100%}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button,a{font:inherit;font-weight:600;color:inherit;border:0;cursor:pointer;text-decoration:none}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--luz);outline-offset:2px}
+#arriba{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;padding:calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left));pointer-events:none}#arriba>*{pointer-events:auto;background:#21131fcc;border-radius:10px;padding:10px 14px;min-height:44px;line-height:24px}#fluidez{font-size:13px;color:var(--mu)}#fluidez:empty{display:none}
+#panel{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));margin:auto;width:min(430px,calc(100% - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)));background:#21131fe0;border-radius:18px;padding:10px 12px 8px;box-shadow:0 8px 30px #0007}
+#estilo{display:grid;grid-template-columns:1fr 1fr;gap:6px}#estilo button{min-height:48px;border-radius:12px;background:#452c3e;font-size:16px}#estilo button[aria-pressed=true]{background:var(--sol);color:#2b1018}
+#tiempo{display:flex;align-items:center;gap:10px;margin-top:6px;min-height:44px}#tiempo b{min-width:76px;font-variant-numeric:tabular-nums;font-size:14px;white-space:nowrap}#hora{flex:1;min-width:0;height:44px;margin:0;accent-color:var(--sol);touch-action:none}#ahora{min-height:44px;padding:0 12px;border-radius:10px;background:#452c3e;font-size:14px}
+#aviso{position:absolute;left:16px;right:16px;top:calc(66px + env(safe-area-inset-top));margin:auto;width:fit-content;background:#21131fcc;border-radius:12px;padding:8px 14px;text-align:center;transition:opacity .6s;pointer-events:none}#aviso.no{opacity:0}
+@media(orientation:landscape) and (max-height:520px){#panel{width:min(640px,calc(100% - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)));display:flex;gap:12px;padding:7px 10px;bottom:calc(8px + env(safe-area-inset-bottom))}#estilo{flex:none}#estilo button{min-height:44px;padding:0 12px;font-size:15px}#tiempo{flex:1;min-width:0;margin:0}#aviso{top:calc(10px + env(safe-area-inset-top))}}
+</style>
+</head>
+<body>
+<canvas id="lienzo" aria-label="Tu base en 3D. Arrastra para girarla"></canvas>
+<div id="arriba"><a href="index.html">✕ Salir</a><div id="fluidez"></div></div>
+<div id="aviso">Arrastra para girar · Pellizca para acercarte</div>
+<div id="panel"><div id="estilo"><button id="maq" aria-pressed="true">🏡 Maqueta</button><button id="rea" aria-pressed="false">🌋 Realista</button></div><div id="tiempo"><b id="reloj"></b><input id="hora" type="range" min="0" max="24" step="0.05" aria-label="Hora del día"><button id="ahora">Ahora</button></div></div>
+<script src="maqueta.js"></script>
+</body>
+</html>

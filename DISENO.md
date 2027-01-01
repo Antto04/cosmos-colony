@@ -193,7 +193,8 @@ Página aparte, sin enlace desde el juego: no lee ni toca la partida. Sirve para
 ### La Luna a pie (luna.js)
 Se aterriza desde el vuelo (botón cerca de la Luna) o desde la carta inicial. Dentro de la escafandra: caminar libremente en un radio de 92 m, saltar con 1/6 de gravedad, huellas, tu sombra, seis recuerdos (tres rocas, dos cristales y la placa de una sonda antigua) y fotos. El aire es decorativo: no hay peligro ni prisa. Nada se guarda todavía: los recuerdos duran lo que el vuelo.
 
-## Próxima etapa: el paisaje en 3D (plan, sin empezar)
+## El paisaje en 3D (primer paso hecho: maqueta.html y maqueta.js)
+Publicada la página de comparación: cúpula con sus seis edificios, dos pistas, villas, naves y planetas, hora ajustable y botón Maqueta/Realista. Falta que Toni decida. Plan acordado:
 Toni quiere ver el juego con un entorno 3D para quien no conecte con el estilo minimalista. Acordado:
 - **Página aparte** (por ejemplo `maqueta.html`), sin enlace desde el juego y sin escribir en la partida. El juego actual no se toca.
 - **Una escena, dos acabados, con un botón para comparar:** «Maqueta» (miniatura de formas limpias, colores cálidos del juego, luz suave, ventanas encendidas; acogedora) y «Realista» (texturas, relieve fino, brillos y sombras duras, como la Luna). Comparten geometría, cámara y animaciones; cambian materiales, luz y detalle.
