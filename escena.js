@@ -333,6 +333,7 @@
   function cielo(L, h, cima) {
     const q = L / 15, m = momento(h), [, abajo] = aire(L, h), polvo = 1 - q, ec = eclipse(h), w = clima(), claro = 1 - m.est;
     const sol = `<g data-astro="sol" ${orbita("sol", h)}><circle r="60" fill="#fff1c9" opacity=".16"/><circle r="38" fill="#fff1c9" opacity=".28"/><circle r="33" fill="#ffffff" opacity="${(0.55 * ec.total).toFixed(2)}"/><circle r="${SOL}" fill="#fff6dc"/></g>`, luna = `<g data-astro="luna" ${orbita("luna", h)}><circle r="60" fill="#dfe6ff" opacity="${(0.09 * m.est).toFixed(3)}"/><circle r="38" fill="#dfe6ff" opacity="${(0.17 * m.est).toFixed(3)}"/><g transform="scale(${LUNA / 20})"><circle r="20" fill="#f1edf8"/><g fill="#b9aecb" opacity=".6"><circle cx="-7" cy="-6" r="4.5"/><circle cx="5" cy="4" r="3.2"/><circle cx="-5" cy="9" r="2.4"/><circle cx="4" cy="-11" r="2"/></g><path d="M9 -17.9a20 20 0 0 1 -9 37.9q19 -14 9 -37.9z" fill="#5d4f7c" opacity=".3"/></g></g>`, contraluz = (k, r, f) => `<circle r="${r}" fill="#0b0a1c" opacity="${(f * ec[k] * ec.d).toFixed(3)}"/>`;   // el astro que tapa el sol se ve a contraluz
+    const k = 0.9 * w.g, bruma = 1 - (1 - polvo / 2) / (1 - (1 - k) * polvo / 2);   // polvo que va sobre el gris de la lluvia, para que empalme con el cielo alto
     return `<path fill="${cima}" d="M-600 -3000h1840v2300h-1840z"/><path fill="url(#espacio)" d="M-600 -701h1840v702h-1840z"/><path fill="url(#cielo)" d="M-600 0h1840v400h-1840z"/>
 <g stroke-linecap="round" data-estrellas="alta" transform="${deriva()}">${estrellas().alta}</g>
 <g opacity="${(m.ast * (0.45 + 0.55 * q)).toFixed(2)}"><g data-estrellas="baja" transform="${deriva()}">${estrellas().baja}</g></g><g data-brillos pointer-events="none"></g>
@@ -342,7 +343,7 @@ ${luna}${sol}${Object.keys(PLANETAS).map(k => anillado(k, h, q, contraluz)).join
 <g fill="${mezcla(abajo, "#fff1e8", 0.25)}" opacity="${(0.3 * polvo).toFixed(2)}"><path d="M-600 150q460 -40 920 0t920 0v34q-460 40 -920 0t-920 0z"/><path d="M-600 236q460 36 920 0t920 0v30q-460 -36 -920 0t-920 0z"/></g>
 <g data-lejos pointer-events="none"></g>
 <g opacity="${(Math.max(0, q - 0.4) * 1.3 * (0.25 + 0.75 * claro)).toFixed(2)}">${tinte(NUBES.map(n => nube(n, mezcla("#ffffff", "#8d96a6", w.g))).join(""), h)}</g>
-<path fill="url(#cielo)" opacity="${(0.9 * w.g).toFixed(3)}" d="M-600 0h1840v400h-1840z"/><path fill="url(#espacio)" opacity="${(0.9 * w.g).toFixed(3)}" d="M-600 -701h1840v702h-1840z"/>
+<path fill="url(#cielo)" opacity="${k.toFixed(3)}" d="M-600 0h1840v400h-1840z"/><path fill="${abajo}" opacity="${bruma.toFixed(3)}" d="M-600 0h1840v400h-1840z"/><path fill="url(#espacio)" opacity="${(0.9 * w.g).toFixed(3)}" d="M-600 -701h1840v702h-1840z"/>
 ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   }
 
