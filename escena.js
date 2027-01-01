@@ -446,7 +446,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   }
   // Posición del grupo tras t segundos, de un borde visible al otro. Como el avance no depende del ancho, girar el dispositivo no lo cambia. null: ya ha pasado
   function trayecto(f, t, izq, der) {
-    const xs = f.sitios.map(p => p[0]), g = Math.max(1, f.e), morro = 120 * g + Math.max(...xs) * f.e, cola = 135 * g - Math.min(...xs) * f.e, largo = der - izq + morro + cola, p = Math.max(0, t) / (f.v * largo / (der - izq + 255));   // v: lo que tarda una nave sola; las formaciones largas van a la misma velocidad y tardan más if (p >= 1) return null;
+    const xs = f.sitios.map(p => p[0]), g = Math.max(1, f.e), morro = 120 * g + Math.max(...xs) * f.e, cola = 135 * g - Math.min(...xs) * f.e, largo = der - izq + morro + cola, p = Math.max(0, t) / (f.v * largo / (der - izq + 255)); if (p >= 1) return null;   // v: lo que tarda una nave sola; las formaciones largas van a la misma velocidad y tardan más
     return { x: f.s > 0 ? izq - morro + p * largo : der + morro - p * largo, y: f.y + f.sube * (p - 0.5) + 2.5 * f.e * Math.sin(t * 0.9 + f.i) };
   }
   const TALLA = { acorazado: 0, escolta: 0, carguero: 1, explorador: 2, caza: 2 };
@@ -850,16 +850,19 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     if (pasa && !document.hidden && !document.querySelector("dialog[open]")) pasaViajero();
   }
   function mover() { cuadro = 0; if (!document.querySelector("[data-vuelos]")) return; moverVuelos(); moverIdas(); moverAsalto(); moverLejos(); moverPista(); if (destellos.length || vuelos.length || carreras.length || enCielo() || asalto || lejos.length || bajan.size) cuadro = requestAnimationFrame(mover); }
-  // Se llama cada segundo. Un despegue cada 30 a 60 segundos; el primero, a los 10 segundos de entrar
+  // Se llama cada segundo. Una salida cada 30 a 60 segundos; la primera, a los 10 segundos de entrar
   function volar(libres) {
     const t = Date.now(); if (!toca) toca = t + 10000;
     if (quieto.matches || !document.querySelector("[data-vuelos]")) return;
     vigilarFugaz(t); vigilarRayos(t); vigilarViajero(t);
     vuelos = vuelos.filter(f => t - f.t0 < 300000);
-    // A la hora de una patrulla se sortea. Las carreras y los fugaces salen aunque haya otras naves en el cielo, salvo en pleno ataque; las demás esperan a que esté libre
+    // A la hora de una patrulla se sortea, haya o no otras en el cielo y sin límite de grupos. Durante un ataque no sale ninguna; las normales esperan también a que acaben de despegar o aterrizar las misiones
+    // en: las naves libres que no están ya volando, para que ninguna salga dos veces a la vez
+    const en = () => { const q = libres(); q.cazas = q.cazas.slice(); vuelos.concat(carreras).forEach(f => (f.pistas || f.sitios).forEach((p, i) => { const s = f.sitios[i], k = s[2], b = (f.pistas ? p.b : s[3]) || 0; q[k] = Math.max(0, (q[k] || 0) - 1); if (k !== "caza") return;
+      if (b) q["r" + b] = Math.max(0, q["r" + b] - 1); let j = q.cazas.findIndex(c => c.b === b && c.v === p.v); if (j < 0) j = q.cazas.findIndex(c => c.b === b); if (j >= 0) q.cazas.splice(j, 1); })); return q; };
     const sale = (l, van) => { l.forEach(f => { f.t0 = t + f.en * 1000; }); toca = t + 30000 + Math.random() * 30000; if (van) pendiente = false; return l; };
-    if (t >= toca) { const l = despegar(libres()); if (l.length && l[0].pistas && !asalto && !carreras.length) carreras = sale(l, true); else { sale([]); pendiente = true; } }
-    if (pendiente && !vuelos.length && !asalto && !enCielo()) vuelos = sale(despegar({ ...libres(), cazas: [] }), true);
+    if (t >= toca) { const l = despegar(en()); if (l.length && l[0].pistas && !asalto) carreras = carreras.concat(sale(l, true)); else { sale([]); pendiente = true; } }
+    if (pendiente && !asalto && !enCielo()) vuelos = vuelos.concat(sale(despegar({ ...en(), cazas: [] }), true));
     if ((vuelos.length || carreras.length || enCielo() || asalto || lejos.length || bajan.size) && !cuadro) cuadro = requestAnimationFrame(mover);
   }
 
