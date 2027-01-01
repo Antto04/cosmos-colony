@@ -66,12 +66,12 @@ for (let sn = 1; sn <= 15; sn++) for (const w of ["ola", "ola2"]) for (const sob
 // Escanear un ataque: 100 de plasma por nivel, una sola vez y antes de la batalla
 { S = R.nuevo(); S.plasma = 1e5; S.ola.n = 1; R.avanzar(S, 1.01); const a = S.ola.a; ok(a && !a.es); a.sn = 7; S.plasma = 699; ok(!R.escanearOla(S) && S.plasma === 699); S.plasma = 700; ok(R.escanearOla(S) && S.plasma === 0 && a.es); S.plasma = 5000; ok(!R.escanearOla(S) && S.plasma === 5000 && !R.escanearOla(S, "ola2"));
   delete a.es; a.t2 = S.t + 1; ok(!R.escanearOla(S)); delete a.t2; delete S.radar; R.completar(S); ok(a.es === 1); }
-// Reincorporar: con 50 cargueros, la nave reparada espera a que se paguen 25 aleaciones por nivel; con menos, vuelve gratis
+// Reincorporar: la nave reparada espera a que se paguen 25 aleaciones por nivel. Gratis solo si no se puede pagar y no hay 10 cargueros para traer aleaciones
 { const X = (c, ale) => { const s = R.nuevo(); s.ola.n = s.ola2.n = s.hue.n = 1e9; s.rd = { taller: 0 }; s.ale = ale; s.naves = con(c, "carguero", 1, 1).concat(con(3, "acorazado", 4, 3).map((h, j) => ({ ...h, i: 2000 + j, l: 4 + j, rota: 1 }))); R.avanzar(s, 0); return s; };
-  S = X(49, 0); R.avanzar(S, 15.1); ok(!R.averiadas(S).length && S.ale === 0);
+  S = X(9, 0); R.avanzar(S, 15.1); ok(!R.averiadas(S).length && S.ale === 0); S = X(9, 1e4); R.avanzar(S, 15.1); ok(R.reparadas(S).length === 3); S.ale = 130; R.avanzar(S, 0.1); ok(R.reparadas(S).length === 2 && S.ale === 130); S = X(10, 0); R.avanzar(S, 15.1); ok(R.reparadas(S).length === 3); S.naves[0].rota = 1; R.avanzar(S, 0.1); ok(!R.reparadas(S).length);
   S = X(50, 0); R.avanzar(S, 15.1); ok(R.reparadas(S).length === 3 && !R.porReparar(S).length && !S.naves.some(h => h.rep) && S.naves.filter(h => R.lista(S, h)).length === 50); ok(R.reincorporarTodas(S) === 0 && !R.repararYa(S, 2000));
   S.ale = 260; ok.equal(R.reincorporarTodas(S), 2); ok(S.ale === 10 && R.reparadas(S)[0].l === 5 && !S.naves.find(h => h.i === 2002).rota && !S.naves.find(h => h.i === 2002).lis); S.ale = 125; ok(R.repararYa(S, 2001) && S.ale === 0 && !R.averiadas(S).length);
-  S = X(50, 1e4); ok(R.repararYa(S, 2002) && S.ale === 9400 && !R.reparadas(S).length); R.avanzar(S, 5.1); ok(R.reparadas(S).length === 1 && R.colaTaller(S).length === 1); S.naves = S.naves.filter((h, j) => j); R.avanzar(S, 0.1); ok(!R.reparadas(S).length); }   // al bajar de 50 cargueros, gratis
+  S = X(50, 1e4); ok(R.repararYa(S, 2002) && S.ale === 9400 && !R.reparadas(S).length); R.avanzar(S, 5.1); ok(R.reparadas(S).length === 1 && R.colaTaller(S).length === 1); }
 // Riesgo: la cuenta rápida coincide con la batalla, el resultado es estable y el verde no falla
 { const caza = (n, l, s) => Array.from({ length: n }, (_, i) => ({ i: 5000 + i, k: "caza", l, s, p: R.PIEZAS.map(() => [l, s]) })), U = (s, hs) => hs.map(h => { const v = R.unidad(h, R.potenciador(s)); return { i: h.i, atk: v[1], hp: v[2], dg: v[3] }; }), E = l => l.map(e => ({ hp: e[0], atk: e[1], dg: e[2], lv: e[3] }));
   for (const [n, l, e] of [[30, 15, 4], [50, 8, 3], [100, 13, 2]]) { S = R.nuevo(); S.naves = caza(n, l, e); const ids = S.naves.map(h => h.i), a = U(S, S.naves); let verdes = 0, mal = 0;
@@ -141,7 +141,7 @@ S = R.nuevo(); S.plasma = 4200; R.completar(S); ok.equal(S.plasma, 4200); delete
 for (const [l, m] of [[1, 1], [5, 5], [6, 6], [10, 10], [11, 11], [15, 15]]) {
   S = R.nuevo(); S.rd = { taller: 0 }; S.mis = []; S.naves = con(4, "acorazado", l, 3); S.naves.forEach(h => { h.rota = 1; });
   R.avanzar(S, m - 0.01); ok.equal(R.averiadas(S).length, 4); ok.equal(S.naves.filter(h => h.rep).length, 1);
-  R.avanzar(S, 0.02); ok.equal(R.averiadas(S).length, 3); ok(Math.abs(R.colaTaller(S)[2].t - 4 * m) < 1e-6); R.avanzar(S, 3 * m); ok.equal(R.averiadas(S).length, 0);
+  R.avanzar(S, 0.02); ok.equal(R.porReparar(S).length, 3); ok.equal(R.reparadas(S).length, 1); ok(Math.abs(R.colaTaller(S)[2].t - 4 * m) < 1e-6); R.avanzar(S, 3 * m); ok.equal(R.reparadas(S).length, 4); ok.equal(R.reincorporarTodas(S), 4); ok.equal(R.averiadas(S).length, 0);
 }
 S.rd = { taller: 18 }; S.naves.forEach(h => { h.rota = 1; }); R.avanzar(S, 0); ok(Math.abs(R.colaTaller(S)[3].t - S.t - 4 * 15 * 0.64) < 1e-6);
 // Una ausencia larga vacía toda la cola: 400 naves de nivel 5 son 2.000 minutos
@@ -284,7 +284,7 @@ ok.equal(inv(10, 5, 5, 6), null); ok(inv(10, 6, 1, 6));
 for (let j = 0; j < 200; j++) {
   S = flota(30, 3); S.escudoOn = false; const m = R.lanzar(S, "combate", 1, R.mejores(S, "combate", 1), { au: { c: 0 } }); m.enc = 0; const a = R.oleada(S); a.t1 = S.t + 5.5; R.avanzar(S, a.t1 + 5 - S.t + 1e-9);
   const vivas = new Set(S.mis.map(x => x.i)), en = new Set(S.mis.flatMap(x => x.ids)); ok(S.naves.every(h => h.mis ? vivas.has(h.mis) && en.has(h.i) && !h.rota : !en.has(h.i))); ok(S.mis.every(x => x.fl.every(f => f.s.includes(f.f))));
-  S.ola.n = 1e9; R.avanzar(S, 300); ok(S.naves.every(h => !h.rota));
+  S.ola.n = 1e9; R.avanzar(S, 300); ok(!R.porReparar(S).length); R.reincorporarTodas(S); ok(S.naves.every(h => !h.rota));
 }
 // Partida anterior: almacén lleno y escudo encendido
 S = R.nuevo(); delete S.ola; S.plasma = 0; S.escudoOn = false; S.atq = 5; R.completar(S); ok(S.plasma === 100000 && S.escudoOn && S.ola.n > S.t);

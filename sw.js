@@ -1,6 +1,6 @@
 /* Service worker de Cosmos Colony: permite jugar sin conexión.
    Al subir una versión nueva del juego hay que cambiar VERSION; si no, los dispositivos siguen con la anterior. */
-const VERSION = "144", CACHE = "cosmoscolony-" + VERSION;
+const VERSION = "145", CACHE = "cosmoscolony-" + VERSION;
 const ARCHIVOS = ["./", "index.html", "estilo.css", "reglas.js", "villas.js", "escena.js", "batalla.js", "radar.js", "menu.js", "guia.js", "app.js", "manifest.webmanifest",
   "iconos/icono-64.png", "iconos/icono-180.png", "iconos/icono-192.png", "iconos/icono-512.png",
   ..."acorazado-0.webp acorazado-1.webp acorazado-2.webp carguero-0.webp carguero-1.webp carguero-2.webp caza-0.webp caza-1.webp caza-2.webp contenedor-0.webp explorador-0.webp explorador-1.webp explorador-2.webp liga-0.webp liga-1.webp liga-2.webp liga-3.webp liga-4.webp liga-5.webp liga-6.webp liga-7.webp mundo-0.webp mundo-1.webp mundo-2.webp mundo-3.webp mundo-4.webp pieza-0-0.webp pieza-0-1.webp pieza-0-2.webp pieza-1-0.webp pieza-1-1.webp pieza-1-2.webp pieza-2-0.webp pieza-2-1.webp pieza-2-2.webp pieza-3-0.webp pieza-3-1.webp pieza-3-2.webp pieza-4-0.webp pieza-4-1.webp pieza-4-2.webp sector-0.webp sector-1.webp sector-2.webp region-0.webp region-1.webp region-2.webp".split(" ").map(x => "img/" + x)];
