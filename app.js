@@ -351,13 +351,19 @@ ${porTipo(tarjeta) || "<p>No hay misiones en curso. Elige una para preparar la f
     e.innerHTML = ws.map(o => `<div>${(() => { const w = R.enemigo(S, o), ac = o === "ola2" ? " de acorazados" : ""; return `<button class="al" data-a="veralerta" data-v="${o}">${w.t2 ? `⚔️ Batalla contra ${w.nf > 1 ? w.nf + " flotas" : "una flota"}${ac} de nivel ${w.sn}: <span data-r="${w.t2}"></span>` : !w.es ? `${cubre(o) ? "🛡️" : "🚨"} Ataque desde el ${sector(w.sn)}` : `${cubre(o) ? "🛡️" : "🚨"} ${w.nf > 1 ? w.nf + " flotas" : "Ataque"}${ac} de nivel ${w.sn} en <span data-r="${w.t1}"></span>`}</button>${w.es || w.t2 ? "" : `<button class="esc" data-a="escola" data-v="${o}">📡 Escanear: ${F(R.costeEscanear(w))}</button>`}`; })()}</div>`).join("");
   }
   let espera = 0, pintado = 0, visto = 0; const raton = matchMedia("(hover:hover) and (pointer:fine)");
+  // Cambia el contenido de la pantalla. La escena del planeta se conserva y se retoca: si se creara de nuevo, la nieve, el humo y los fuegos artificiales empezarían de cero
+  function poner(html) {
+    const m = $("#main"), e = poner.S === S && m.querySelector(":scope>.escena"); poner.S = S; if (!e) { m.innerHTML = html; return; }
+    const t = document.createElement("template"); t.innerHTML = html; const n = t.content.querySelector(".escena"); if (!n || !Escena.retocar(e.querySelector("svg"), n.querySelector("svg"))) { m.innerHTML = html; return; }
+    const l = [...t.content.childNodes], i = l.indexOf(n); [...m.childNodes].forEach(x => { if (x !== e) x.remove(); }); e.before(...l.slice(0, i)); e.after(...l.slice(i + 1));
+  }
   function pintar() {
     R.numerar(S);
     espera = 0; pintado = Date.now(); visto = S.t;
     const f = document.activeElement, foco = f && f.id && f.tagName === "SELECT" ? (raton.matches ? "#" + f.id : "") :   // en un móvil, devolver el foco volvería a abrir el menú
        f && f.dataset && f.dataset.a ? `[data-a="${f.dataset.a}"][data-v="${f.dataset.v}"]` : "", ab = [...document.querySelectorAll("main details[open]")].map(d => d.dataset.d || "x");
     $("#rec").hidden = V.tab !== "planeta"; menu.recordar(); alerta(); recursos(); const sec = seccion(V.tab);
-    $("#main").innerHTML = (sec[3] ? `<div class="sub">${sec[3].map(([k, n]) => btn("ir", k, n, { on: V.tab === k })).join("")}</div>` : "") + P[V.tab]();
+    poner((sec[3] ? `<div class="sub">${sec[3].map(([k, n]) => btn("ir", k, n, { on: V.tab === k })).join("")}</div>` : "") + P[V.tab]());
     $("#modo").textContent = modo === "online" ? "Online" : "Libre";
     document.querySelectorAll("main details").forEach(d => { if (ab.includes(d.dataset.d || "x") && !(V.tab === "informes")) d.open = true; });
     $("#nav").innerHTML = SEC.map(([k, i, n]) => `<button data-a="ir" data-v="${k}" ${sec[0] === k ? 'aria-current="page"' : ""}><span aria-hidden="true">${i}</span>${n}</button>`).join("");

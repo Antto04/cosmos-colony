@@ -277,10 +277,22 @@
   }
   // Mueve los astros sin redibujar la escena. Durante un eclipse retoca además los colores, sin sustituir nada: así no se pierde un toque
   let dibujada = null;
+  // Deja a como b cambiando solo lo distinto, para que siga moviéndose lo que se movía. Las capas con vida propia (VIVAS) no se tocan
+  const VIVAS = "[data-rayo],[data-fugaz],[data-vuelos],[data-carreras],[data-idas],[data-llano],[data-asalto],[data-lejos],[data-brillos],[data-fuegos],.aviso-vuelo";
   function igualar(a, b) {
-    if (a.matches("[data-rayo],[data-fugaz],[data-vuelos],[data-carreras],[data-idas],[data-llano],[data-asalto],[data-lejos],[data-brillos],[data-fuegos]")) return;
-    for (const { name, value } of b.attributes) if (a.getAttribute(name) !== value && !(name === "style" && a.matches("[data-nube]"))) a.setAttribute(name, value);
-    if (a.children.length === b.children.length) for (let i = 0; i < a.children.length; i++) igualar(a.children[i], b.children[i]); else a.innerHTML = b.innerHTML;   // los nubarrones aparecen y desaparecen
+    if (a.matches(VIVAS)) return; if (a.tagName !== b.tagName) { a.replaceWith(b.cloneNode(true)); return; }
+    const suyo = n => n === "style" && a.matches("[data-nube],.cede,.asoma");
+    for (const { name, value } of b.attributes) if (a.getAttribute(name) !== value && !suyo(name)) a.setAttribute(name, value);
+    for (const { name } of [...a.attributes]) if (!b.hasAttribute(name) && !suyo(name)) a.removeAttribute(name);
+    if (!b.children.length && !a.children.length) { if (a.textContent !== b.textContent) a.textContent = b.textContent; return; }
+    if (a.children.length === b.children.length) { const l = [...a.children]; l.forEach((x, i) => igualar(x, b.children[i])); } else a.innerHTML = b.innerHTML;   // los nubarrones aparecen y desaparecen
+  }
+  // El dibujo entero, por tramos entre capas vivas: si en uno cambia el número de piezas (escudo, visitantes, nieve…), se sustituye solo ese tramo
+  function retocar(a, b) {
+    const tramos = svg => { const r = [[]]; [...svg.children].forEach(e => { if (e.matches(VIVAS)) r.push(e, []); else r[r.length - 1].push(e); }); return r; }, A = tramos(a), B = tramos(b); if (A.length !== B.length) return false;
+    if (a.getAttribute("viewBox") !== b.getAttribute("viewBox")) a.setAttribute("viewBox", b.getAttribute("viewBox"));
+    A.forEach((x, i) => { if (!Array.isArray(x)) return; const y = B[i]; if (x.length === y.length) { x.forEach((e, j) => igualar(e, y[j])); return; } x.forEach(e => e.remove()); const sig = A[i + 1]; y.forEach(e => a.insertBefore(e, sig || null)); });
+    return true;
   }
   // Lo que necesitan saber las ventanas de las villas (villas.js)
   const velada = h => { const { sale, pone } = jornada(); return { h, noche: diaLocal() - (h < 12 ? 1 : 0), sale, pone, ven: momento(h).ven, si: tinte("#5b2740", h, true), no: tinte("#5b2741", h, true) }; };
@@ -290,7 +302,7 @@
       const v = document.querySelector(".hojas"), n = w.viento && w.agua ? w.tipo : ""; if (v) { if (v.dataset.n !== n) { v.dataset.n = n; v.innerHTML = hojarasca(w, h); } v.style.opacity = Math.min(1, w.agua * 6).toFixed(2); }
       const y = document.querySelector("[data-arco]"), z = colorArco(w, h); if (y && y.getAttribute("opacity") !== z) y.setAttribute("opacity", z);
       const o = document.querySelector("[data-ondas]"); if (o) o.setAttribute("display", w.agua && !w.nieve ? "inline" : "none"); }
-    if (svg && e.d !== dibujada.d && (Math.abs(e.d - dibujada.d) > 0.004 || !e.d || e.d === 1) || svg && w.cubre !== dibujada.w && (Math.abs(w.cubre - dibujada.w) > 0.008 || !w.cubre || w.cubre === 1)) { const t = document.createElement("template"); t.innerHTML = planeta(dibujada.S, dibujada.on, h); igualar(svg, t.content.firstElementChild); }
+    if (svg && e.d !== dibujada.d && (Math.abs(e.d - dibujada.d) > 0.004 || !e.d || e.d === 1) || svg && w.cubre !== dibujada.w && (Math.abs(w.cubre - dibujada.w) > 0.008 || !w.cubre || w.cubre === 1)) { const t = document.createElement("template"); t.innerHTML = planeta(dibujada.S, dibujada.on, h); retocar(svg, t.content.firstElementChild); }
     if (document.querySelector("[data-w]")) Villas.luces(velada(h));
     document.querySelectorAll("[data-astro]").forEach(e => { const p = posicion(e.dataset.astro, h); e.setAttribute("transform", `translate(${p.x.toFixed(2)} ${p.y.toFixed(2)})`); e.setAttribute("visibility", p.on ? "visible" : "hidden"); });
     const base = campo.base, c = estrellas(); document.querySelectorAll("[data-estrellas]").forEach(e => { if (base !== c.base) e.innerHTML = c[e.dataset.estrellas]; e.setAttribute("transform", deriva()); }); brillar(h);
@@ -904,5 +916,5 @@ ${on ? `<path d="M-40 480A360 330 0 0 1 680 480" fill="#74e3d0" opacity=".1"/><p
 </svg>`.replace('fill="#74e3d0" opacity=".1"/>', 'fill="#74e3d0" opacity=".1" pointer-events="none"/>') + `<div class="hojas" aria-hidden="true" data-n="${clima().viento && clima().agua ? clima().tipo : ""}" style="opacity:${Math.min(1, clima().agua * 6).toFixed(2)}">${hojarasca(clima(), h)}</div><div class="lluvia${clima().nieve ? " copos" : clima().sol ? " brilla" : ""}" aria-hidden="true" style="${estiloLluvia(clima())}" ${clima().agua ? "" : "hidden"}><i></i><i></i><i></i></div>`;
   }
 
-  window.Escena = { obras, senal, balizar, carrera, corren, cruza, deslizar, centrar, margen, jornada, SILUETAS, COLORES, PLANETAS, estrellas, brillar, viraje, BAHIAS, puestos, escuadras, seVen, planeta, fase, girar, eclipse, estacion, estrellaFugaz, clima, lluviaDe, caeRayo, posicion, volar, despegar, trayecto, silueta, asediar, encuentro, ASALTO, trafico, tarda, bajada, sitioIda, IDAS, formacion, pasaViajero };
+  window.Escena = { retocar, obras, senal, balizar, carrera, corren, cruza, deslizar, centrar, margen, jornada, SILUETAS, COLORES, PLANETAS, estrellas, brillar, viraje, BAHIAS, puestos, escuadras, seVen, planeta, fase, girar, eclipse, estacion, estrellaFugaz, clima, lluviaDe, caeRayo, posicion, volar, despegar, trayecto, silueta, asediar, encuentro, ASALTO, trafico, tarda, bajada, sitioIda, IDAS, formacion, pasaViajero };
 })();
