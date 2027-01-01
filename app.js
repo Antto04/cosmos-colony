@@ -50,9 +50,10 @@
   const fijo = h => `<div class="hueco"></div><div id="fp">${h}</div>`;
 
   const bahiaEspera = () => {
-    const l = R.enEspera(S);
+    const l = R.enEspera(S), v = l.length ? R.verFusionEspera(S) : [];
+    const fus = () => `<div class="zona"><h3>Fusionar con iguales de flota</h3><p class="mu">Une las que esperan con tus naves libres del mismo tipo, nivel y estrellas. La de tu flota sube de nivel y conserva su nombre.</p>${v.length ? `<ul class="fue">${v.map(x => `<li>${x.n > 1 ? `<b>${F(x.n)} veces:</b> ` : ""}${R.NAVES[x.k].n} de nivel ${x.l}, ${x.s}★: ${x.f} de flota + ${x.e} en espera → <b class="bien">nivel ${x.l + 1}, ${x.s}★</b></li>`).join("")}</ul>` : "<p><small>Ahora ninguna coincide con tus naves libres.</small></p>"}<div class="ops">${btn("fusespera", "", "Fusionar con iguales de flota", { p: v.length, no: !v.length })}</div></div>`;
     return `<p class="mu">Naves especiales que no caben en sus bahías. Cuando una nave tuya vuelve de una misión, se fusiona con las idénticas que esperan aquí, sube de nivel y sigue volando. Mientras esperan, no vuelan ni defienden.</p>
-${l.length ? `<div class="ops">${btn("reforzar", "", "Reforzar la flota ahora", { p: 1 })}</div><p class="mu"><small>Con tus naves libres: las fusiona, completa las bahías y cambia las más flojas por las mejores que esperan.</small></p>${["carguero", "explorador", "acorazado"].map(k => { const z = l.filter(x => x.k === k); return z.length ? `<h3>${R.NAVES[k].pl} <small>${F(z.reduce((a, x) => a + x.n, 0))}</small></h3><div class="chips">${z.map(x => `<span class="ch">N${x.l} ${x.s}★${x.n > 1 ? ` <b>x${x.n}</b>` : ""}</span>`).join("")}</div>` : ""; }).join("")}` : "<p>No espera ninguna nave.</p>"}`;
+${l.length ? `${fus()}<div class="ops">${btn("reforzar", "", "Reforzar la flota ahora", { p: 1 })}</div><p class="mu"><small>Con tus naves libres: las fusiona, completa las bahías y cambia las más flojas por las mejores que esperan.</small></p>${["carguero", "explorador", "acorazado"].map(k => { const z = l.filter(x => x.k === k); return z.length ? `<h3>${R.NAVES[k].pl} <small>${F(z.reduce((a, x) => a + x.n, 0))}</small></h3><div class="chips">${z.map(x => `<span class="ch">N${x.l} ${x.s}★${x.n > 1 ? ` <b>x${x.n}</b>` : ""}</span>`).join("")}</div>` : ""; }).join("")}` : "<p>No espera ninguna nave.</p>"}`;
   };
   const fusiones = k => {
     const f = [];
@@ -426,6 +427,7 @@ ${porTipo(tarjeta) || "<p>No hay misiones en curso. Elige una para preparar la f
       dialogo(`${hs.length === 1 ? grande(hs[0]) : ""}<h2 style="margin-top:0">${hs.length === 1 ? `${R.NAVES[hs[0].k].n} de nivel ${hs[0].l}` : hs.length + " naves para tu flota"}</h2>${hs.length === 1 ? `<p>${est(hs[0].s)}</p>` : `${hs.length > 10 ? "<p>Estas son las 10 mejores.</p>" : ""}<div class="naves">${hs.slice(0, 10).map(h => `<div class="nv">${imgN(h)}${R.NAVES[h.k].n}<br>Nivel ${h.l}<br>${est(h.s)}</div>`).join("")}</div>`}<div class="ops" style="justify-content:center">${btn("cerrar", "", "Hecho", { p: 1 })}</div>`);
     },
     bahia(k) { V.bah = k; },
+    fusespera() { const n = R.fusionarEspera(S).reduce((a, x) => a + x.n, 0); avisar(n ? `Fusiones con tu flota: ${F(n)}.` : "Ninguna de las que esperan coincide con tus naves libres."); },
     reforzar() { const r = R.reforzar(S), t = [r.fu && uno(r.fu, "nave mejorada", "naves mejoradas"), r.en && uno(r.en, "incorporada", "incorporadas"), r.ca && uno(r.ca, "cambiada por otra mejor", "cambiadas por otras mejores")].filter(Boolean).join(", "); avisar(t ? `Flota reforzada: ${t}.` : "Tus naves libres no pueden mejorar con las que esperan."); },
     montar(n) { avisar(`Cazas ensamblados: ${R.montar(S, +n)}.`); },
     mejorflota() { const a = R.poder(S); R.mejorFlota(S); const b = R.poder(S); avisar(b > a ? `Poder de flota: de ${F(a)} a ${F(b)}.` : "Ya tenías la mejor flota posible."); },

@@ -211,3 +211,4 @@ textarea{font:13px/1.4 monospace;width:100%;border:0;border-radius:8px;padding:8
 .barra+[data-a=acelerar]{margin-top:12px}
 .aviso-vuelo.patrulla .luz{fill:#f7b500}.aviso-vuelo.patrulla .resplandor{fill:#ffe27a;opacity:.6}
 [data-w]{transition:fill .35s}
+.fue{margin:10px 0;padding-left:20px}.fue li{margin:6px 0}
