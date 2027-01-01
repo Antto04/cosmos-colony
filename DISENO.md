@@ -80,6 +80,7 @@ Como en Fusion Fleet (`menu.js`): ayuda de la pantalla actual (en secciones pleg
 - **Guardado:** archivo con sello que detecta cambios, también como texto, y 3 copias automáticas, una por hora. A los 3 días sin guardar un archivo aparece un aviso.
 - **Personalización (🎨):** color de la interfaz, líneas de los bloques, tinte y colores de tus naves. Cada modo guarda los suyos.
 - **Editor de naves:** casco, cristales y llamas por separado, con nueve colores a mano y tres barras (tono, intensidad y claridad) para cualquier otro; se ve cada nave de día, al ocaso y de noche. Las luces y sombras se calculan a partir del casco (`CAPAS` y `silueta()` en `escena.js`). Los cazas rescatados, los de élite y las demás flotas conservan sus colores.
+- **Cuerpo con volumen (`cuerpo.js`):** el caza, cuando se da la vuelta, deja de ser una silueta y se dibuja con caras planas, con los mismos tonos: se le ven el morro, las alas y el motor, y se ladea hacia dentro de la curva. Lo usan los visitantes que bajan en zigzag, las plataformas y la flota que el escudo hace volver. En vuelo recto sigue la silueta. Faltan las otras tres naves, el despegue y el aterrizaje. Idea de Toni para más adelante: piruetas y acrobacias que den personalidad a los cazas.
 - **Vuelo:** las patrullas cruzan el cielo casi rectas; su vaivén es mínimo.
 - **Perfil:** nombre, fecha de inicio, liga, poder y las 5 mejores insignias. Se comparte entre los dos modos.
 
