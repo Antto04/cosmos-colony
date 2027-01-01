@@ -359,14 +359,15 @@ ${porTipo(x => tarjeta(x, enviada(x, ""))) || "<p>No hay misiones en curso. Elig
   const DESCARGA = 5, cieloAnt = { S: null, t: 0, mis: new Map(), d: {}, def: {}, junta: {}, sueltos: [], juntas: new Set(), id: 0 };
   // Naves de una misión que están en el cielo: [de la flota, cazas rescatados, cazas de élite], sin las averiadas al volver
   const vuelan = (m, sale, k) => { const r = [0, 0, 0], ids = new Set(m.ids); if (!sale) (m.lost || []).forEach(i => ids.delete(i)); S.naves.forEach(h => { if (ids.has(h.i) && (!k || h.k === k)) r[h.r || 0]++; }); return r; }, junto = l => l.reduce((a, x) => a.map((n, j) => n + x[j]), [0, 0, 0]), ultima = k => S.dfs.find(x => !!x.ac === (k === "ola2"));
+  const vence = m => (m.k === "piratas" || m.k === "armada") && m.dec === "c" && !!m.win;   // las victorias que se celebran en el cielo, además de la defensa del planeta
   function vigilarCielo() {
     const c = cieloAnt, n = Date.now(), otra = c.S !== S, al = !otra && n - c.t < 5000, mis = new Map(S.mis.map(m => [m.i, m])), d = {}, def = {}, J = {}, hora = t => ultimo + (t - S.t) * 60000;
     if (otra) { c.sueltos = []; c.juntas.clear(); }
-    const suelto = (k, q, v, t) => { const f = { id: "x" + ++c.id, k, n: q, vuelve: v, t }; c.sueltos.push(f); return f; }, baja = (k, q) => suelto(k, q, true, n + Escena.tarda(k, q) * 1000).t;
+    const suelto = (k, q, v, t, gana) => { const f = { id: "x" + ++c.id, k, n: q, vuelve: v, t, gana }; c.sueltos.push(f); return f; }, baja = (k, q, gana) => suelto(k, q, true, n + Escena.tarda(k, q) * 1000, gana).t;
     OLAS.forEach(o => {
       d[o] = ultima(o); def[o] = new Set(S.mis.filter(m => m.def && olaDe(m) === o).map(m => m.i)); if (!al) return;
       const base = R.FLOTAS[o].k, gana = d[o] && d[o] !== c.d[o] && !d[o].on && d[o].win; let j = c.junta[o], pie = 0;
-      if (gana) pie = baja(base, [d[o].n - d[o].av, 0, 0]);
+      if (gana) pie = baja(base, [d[o].n - d[o].av, 0, 0], true);
       else c.mis.forEach((m, i) => { if (!mis.has(i) && c.def[o].has(i)) pie = Math.max(pie, baja(m.k, c.van.get(i))); });   // volvían cuando llegó el ataque; tras una victoria ya bajan con los demás defensores
       if (c.def[o].size && !def[o].size) j = { fin: n + 4000, pie, mis: new Set(c.def[o]) };
       if (j) mis.forEach((m, i) => { if (!c.mis.has(i) && olaDe(m) === o && m.au) { j.mis.add(i); c.juntas.add(i); } });
@@ -376,9 +377,9 @@ ${porTipo(x => tarjeta(x, enviada(x, ""))) || "<p>No hay misiones en curso. Elig
     const van = new Map(S.mis.map(m => [m.i, m.t2 ? vuelan(m) : null])), plan = [];
     S.mis.forEach(m => {
       if (m.def) return;
-      if (m.k === "armada") { [["armada", "caza", ""], ["asedio", "acorazado", "a"]].forEach(([k, nave, z]) => { const a = vuelan(m, true, nave); if (!a.some(Boolean)) return; if (m.t2) plan.push({ id: "v" + z + m.i, mi: m.i, k, n: vuelan(m, false, nave), vuelve: true, t: hora(m.t2) - DESCARGA * 1000 }); plan.push({ id: "s" + z + m.i, mi: m.i, k, n: a, vuelve: false, t: hora(m.t0) + DESCARGA * 1000 }); }); return; }
+      if (m.k === "armada") { [["armada", "caza", ""], ["asedio", "acorazado", "a"]].forEach(([k, nave, z]) => { const a = vuelan(m, true, nave); if (!a.some(Boolean)) return; if (m.t2) plan.push({ id: "v" + z + m.i, mi: m.i, k, n: vuelan(m, false, nave), vuelve: true, gana: vence(m), t: hora(m.t2) - DESCARGA * 1000 }); plan.push({ id: "s" + z + m.i, mi: m.i, k, n: a, vuelve: false, t: hora(m.t0) + DESCARGA * 1000 }); }); return; }
       // Retirarse muy cerca de casa no deja tiempo para bajar antes: aterrizan lo antes posible
-      if (m.t2) plan.push({ id: "v" + m.i + "-" + m.t2.toFixed(3), mi: m.i, k: m.k, n: van.get(m.i), vuelve: true, t: Math.max(hora(m.t2) - DESCARGA * 1000, m.dec === "r" ? hora(m.tv) + Escena.tarda(m.k, van.get(m.i)) * 1000 : 0) });
+      if (m.t2) plan.push({ id: "v" + m.i + "-" + m.t2.toFixed(3), mi: m.i, k: m.k, n: van.get(m.i), vuelve: true, gana: vence(m), t: Math.max(hora(m.t2) - DESCARGA * 1000, m.dec === "r" ? hora(m.tv) + Escena.tarda(m.k, van.get(m.i)) * 1000 : 0) });
       if (!m.reg && !c.juntas.has(m.i)) plan.push({ id: "s" + m.i, mi: m.i, k: m.k, n: vuelan(m, true), vuelve: false, t: hora(m.t0) + DESCARGA * 1000 });
     });
     if (!otra) c.plan.forEach(f => { if (!mis.has(f.mi) && !c.enDef.has(f.mi) && (!f.vuelve || f.t > n)) c.sueltos.push(f); });   // la misión ya no está, pero el vuelo termina
