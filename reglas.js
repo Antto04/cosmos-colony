@@ -462,16 +462,13 @@
     while (cuantasEsperan(S) > ESPERA) { const x = enEspera(S).pop(); esperar(S, x.k, x.l, x.s, -1); esc += precioDesguace(x); n++; }
     return { esc, n };
   }
-  /* A petición del jugador: fusiona las que esperan con sus idénticas libres de la flota, de menos a más nivel y mientras se pueda. En cada una hay al menos una de la flota, que sube de nivel sin perder su nombre ni su sitio,
-     y al menos una de la espera; se gastan primero las que esperan. Devuelve las fusiones: [{ k, l, s, f: de la flota, e: de la espera, n: cuántas veces }] */
+  /* A petición del jugador: fusiona las que esperan con sus idénticas libres de la flota, de menos a más nivel y mientras se pueda. En cada una hay una sola de la flota, que sube de nivel sin perder su nombre ni su sitio
+     (así no quedan huecos en la bahía), y las demás son de la espera. Devuelve las fusiones: [{ k, l, s, e: cuántas de la espera en cada una, n: cuántas veces }] */
   function fusionarEspera(S) {
     const r = [];
     for (let l = 1; l < NIVEL_MAX; l++) for (const x of enEspera(S).filter(x => x.l === l)) {
-      const g = S.naves.filter(h => h.k === x.k && h.l === l && h.s === x.s && lista(S, h)).sort((a, b) => (b.prop ? 1 : 0) - (a.prop ? 1 : 0)), n = cuantas(l); let w = x.n;
-      while (w && g.length && w + g.length >= n) {
-        const e = Math.min(w, n - 1), f = n - e, fuera = g.splice(g.length - (f - 1), f - 1); g.shift().l++; w -= e; esperar(S, x.k, l, x.s, -e); if (fuera.length) S.naves = S.naves.filter(h => !fuera.includes(h));
-        const u = r[r.length - 1]; if (u && u.k === x.k && u.l === l && u.s === x.s && u.f === f) u.n++; else r.push({ k: x.k, l, s: x.s, f, e, n: 1 });
-      }
+      const g = S.naves.filter(h => h.k === x.k && h.l === l && h.s === x.s && lista(S, h)).sort((a, b) => (b.prop ? 1 : 0) - (a.prop ? 1 : 0)), e = cuantas(l) - 1, n = Math.min(g.length, Math.floor(x.n / e));
+      if (n) { g.slice(0, n).forEach(h => { h.l++; }); esperar(S, x.k, l, x.s, -n * e); r.push({ k: x.k, l, s: x.s, e, n }); }
     }
     if (r.length) numerar(S); return r;
   }
