@@ -39,13 +39,16 @@
     const [a, b, z] = [-6.8, -5, 0.9], V = (x, y, w) => [x, y, w], lado = s => cara("casco", V(a, -4.4, s), V(b, -4.4, s), V(b, -10.6, s), V(a, -10.6, s)), canto = (x, t) => cara(t, V(x, -4.4, z), V(x, -4.4, -z), V(x, -10.6, -z), V(x, -10.6, z));
     return { ...caza(), e: 0.9, mastil: pieza([lado(z), lado(-z), canto(a, "cola"), canto(b, "junta")]), dentro: pieza(dentro), fuera: pieza(fuera), plato: C, eje: n, senal: [[-5.4, -14.2, 0], [-6.6, -18.2, 0]] };
   }
-  /* Carguero: un autobús volador. Todo son cajas en fila a lo largo de x, tan anchas como altas: cuatro motores, cuatro contenedores con sus enganches y la cabina, de morro casi plano.
-     vagones: [desde, hasta, piezas]; basta con ordenarlos por lo lejos que quedan. Lo que va pintado sobre una cara (nervios, cristales, faros) se pone detrás de ella en la lista */
+  /* Piezas de cajas. Una nave grande es un árbol: { eje, l: [[desde, hasta, pieza o árbol]...] } con tramos separados a lo largo de un eje; para pintarla basta con ordenar cada lista por lo lejos que queda de quien mira.
+     Lo que va pintado sobre una cara (nervios, ventanas, faros) se pone detrás de ella en la lista */
+  const arriba = [0, -1, 0], abajo = [0, 1, 0], proa = [1, 0, 0], popa = [-1, 0, 0], lados = [1, -1];
+  const plano = (t, x, X, y, Y, s, w, W = w) => hacia([0, 0, s], cara(t, [x, y, s * w], [X, y, s * W], [X, Y, s * W], [x, Y, s * w]));                              // en un costado
+  const frente = (t, x, y, Y, z, Z, o) => hacia(o, cara(t, [x, y, z], [x, y, Z], [x, Y, Z], [x, Y, z])), techo = (t, x, X, y, z, o) => hacia(o, cara(t, [x, y, -z], [X, y, -z], [X, y, z], [x, y, z]));   // en un extremo; arriba o abajo
+  // Caja centrada en z = c, de medio ancho z. t: tono; a, el de arriba; d, el de proa; b, el de popa
+  const caja = (x, X, y, Y, z, t, { c = 0, a = t, d = t, b = t } = {}) => pieza([techo(a, x, X, y, z, arriba), techo(t, x, X, Y, z, abajo), frente(d, X, y, Y, -z, z, proa), frente(b, x, y, Y, -z, z, popa), ...lados.map(s => plano(t, x, X, y, Y, s, z))].map(f => Object.assign(f, { p: f.p.map(([x, y, Z]) => [x, y, Z + c]) })));
+  const cuatro = (M, x, h, w) => ({ eje: 1, l: [0, 2].map(i => [M[i][1] - h, M[i][1] + h, { eje: 2, l: [0, 1].map(j => { const [X, y, z] = M[i + j]; return [z - w, z + w, caja(X, x, y - h, y + h, w, "junta", { c: z, b: "tobera" })]; }) }]) });   // motores cuadrados
+  /* Carguero: un autobús volador. Todo son cajas en fila, tan anchas como altas: cuatro motores, cuatro contenedores con sus enganches y la cabina, de morro casi plano */
   function carguero() {
-    const arriba = [0, -1, 0], abajo = [0, 1, 0], proa = [1, 0, 0], popa = [-1, 0, 0], lados = [1, -1];
-    const plano = (t, x, X, y, Y, s, w, W = w) => hacia([0, 0, s], cara(t, [x, y, s * w], [X, y, s * W], [X, Y, s * W], [x, Y, s * w]));                              // en un costado
-    const frente = (t, x, y, Y, z, Z, o) => hacia(o, cara(t, [x, y, z], [x, y, Z], [x, Y, Z], [x, Y, z])), techo = (t, x, X, y, z, o) => hacia(o, cara(t, [x, y, -z], [X, y, -z], [X, y, z], [x, y, z]));   // en un extremo; arriba o abajo
-    const caja = (x, X, y, Y, z, t, a = t, c = 0) => [techo(a, x, X, y, z, arriba), techo(t, x, X, Y, z, abajo), frente(t, X, y, Y, c - z, c + z, proa), frente(a === t ? "tobera" : t, x, y, Y, c - z, c + z, popa), ...lados.map(s => plano(t, x, X, y, Y, s, z))];
     const W = 12.5, contenedor = x => [techo("tapa", x, x + 18, -14, W, arriba), techo("casco", x, x + 18, 13, W, abajo), ...[4.5, 8.55, 12.6].map(d => techo("nervio", x + d, x + d + 0.9, -14, W, arriba)),
       ...lados.flatMap(s => [["banda", -14, -10.8], ["casco", -10.8, 7.6], ["faldon", 7.6, 13]].map(([t, y, Y]) => plano(t, x, x + 18, y, Y, s, W)).concat([4.5, 8.55, 12.6].map(d => plano("junta", x + d, x + d + 0.9, -10.8, 7.6, s, W)))),
       ...[[x + 18, proa], [x, popa]].flatMap(([X, o]) => [["banda", -14, -10.8], ["casco", -10.8, 7.6], ["faldon", 7.6, 13]].map(([t, y, Y]) => frente(t, X, y, Y, -W, W, o)).concat([-6.6, -0.45, 5.7].map(z => frente("junta", X, -10.8, 7.6, z, z + 0.9, o))))];
@@ -57,11 +60,31 @@
     lados.forEach(s => cabina.push(costado("cristal", 36.5, 43, -6.6, -5.1, -4, -0.9, s), costado("cristal", 36.9, 43, -4, -4, -1.7, -0.9, s), costado("cristal", 43, 47.5, -5.1, -2.2, -0.9, -0.4, s), costado("cristal", 47.5, 49.6, -2.2, -0.2, -0.4, -0.1, s)));
     cabina.push(cubre("cristal", 43.4, 47.5, 1, 1.5, [0.7, -0.7, 0]), cubre("cristal", 47.5, 50.2, 1, 1.5, [0.7, -0.7, 0]));
     lados.forEach(s => cabina.push(hacia([0.8, 0.6, 0], cara("faro", [51.2, 5, s * 7.8], [51.2, 5, s * 4.6], [49.4, 7.2, s * 4.6], [49.4, 7.2, s * 7.8]))));
-    const motores = [-6, 7].flatMap(y => [6.3, -6.3].map(z => [-57, y, z, 3])), toberas = motores.map(([x, y, z]) => pieza([...caja(x, -53, y - 4, y + 4, 4.6, "junta", "junta", z).slice(0, 4), ...lados.map(s => plano("junta", x, -53, y - 4, y + 4, s, 4.6))].map(f => { if (Math.abs(f.o[0]) < 0.5) f.p = f.p.map(([X, Y, Z]) => [X, Y, Z + z]); return f; })));
-    const vagones = [[-57, -53, toberas]].concat([-53, -33, -13, 7].flatMap(x => [[x, x + 18, [pieza(contenedor(x))]], [x + 18, x + 20, [pieza(caja(x + 18, x + 20, -4, 5, 6, "junta"))]]]), [[27, 52, [pieza(cabina)], pieza(caja(29, 31, -17, -9, 1, "casco", "casco").map(f => Object.assign(f, { t: "casco" })))]]);
-    return { e: 0.874, ancha: 1, lejos: 430, fino: 2, vagones, motores };
+    const motores = [-6, 7].flatMap(y => [6.3, -6.3].map(z => [-57, y, z, 3]));
+    return { e: 0.874, ancha: 1, lejos: 430, fino: 2, motores, arbol: { eje: 0, l: [[-57, -53, cuatro(motores, -53, 4, 4.6)], ...[-53, -33, -13, 7].flatMap(x => [[x, x + 18, pieza(contenedor(x))], [x + 18, x + 20, caja(x + 18, x + 20, -4, 5, 6, "junta")]]), [27, 52, { eje: 1, l: [[-17, -9, caja(29, 31, -17, -9, 1, "casco")], [-9, 10, pieza(cabina)]] }]] } };
   }
-  const NAVES = { caza: caza(), explorador: explorador(), carguero: carguero() };
+  /* Acorazado: un barco de guerra. Casco largo de proa afilada y quilla estrecha, con la popa más alta; encima, el puente escalonado con sus mástiles y dos torretas de doble cañón; debajo, otra torreta */
+  function acorazado() {
+    // Cortes del casco: [x, cubierta, hombro, costado, quilla, medio ancho]
+    const corte = ([x, t, h, c, q, w]) => [[x, t, w * 0.84], [x, h, w], [x, c, w], [x, q, w * 0.42], [x, q, -w * 0.42], [x, c, -w], [x, h, -w], [x, t, -w * 0.84]], TONO = ["banda", "casco", "faldon", "faldon", "faldon", "casco", "banda", "cubierta"];
+    const tramo = R => R.slice(1).flatMap((r, i) => { const a = corte(R[i]), b = corte(r), m = (R[i][1] + R[i][4] + r[1] + r[4]) / 4; return a.map((p, j) => { const k = (j + 1) % 8, f = cara(TONO[j], p, a[k], b[k], b[j]), c = medio(f.p); return hacia([0, c[1] - m, c[2]], f); }); });
+    const P = [[-94, -15, -11, 12, 17, 12.5], [-79, -15, -11, 12, 17.3, 14.5], [-72, -7, -2.6, 12.9, 19.7, 15.5]], C = [P[2], [-66, -7, -2.6, 13.5, 21, 16], [44, -7, -2.6, 13.2, 21, 16], [74, -7, -2.3, 8.8, 13.2, 10.5], [91, 0, 1.9, 6, 8.7, 4.8], [104, 4.9, 5, 5.1, 5.2, 0.3]];
+    const fila = (x, X, y, w, alto = 1.8) => lados.flatMap(s => Array.from({ length: Math.round((X - x + 5) / 8) }, (_, i) => plano("ventana", x + i * 8, x + i * 8 + 3, y - alto / 2, y + alto / 2, s, w)));
+    const casco = pieza([...tramo(C), ...lados.flatMap(s => [-40, -5, 30].map(x => plano("junta", x, x + 0.9, -2.6, 13.3, s, 16))), ...fila(-60, 40, 2, 16), ...fila(-60, 24, 9, 16)]), popaAlta = pieza([...tramo(P), hacia(popa, cara("cola", ...corte(P[0])))]);
+    // Un piso del puente: techo claro, franja, costado con el frente oscuro y ventanas; por delante, el mirador
+    const piso = (x, X, y, Y, z, f, d, v) => pieza([techo("cubierta", x, X, y, z, arriba), ...lados.flatMap(s => [plano("casco", x, X, y, Y, s, z), plano("banda", x, X, y, y + f, s, z), plano("junta", X - d, X, y + f, Y, s, z)]), frente("cola", X, y, Y, -z, z, proa), frente("banda", X, y, y + f, -z, z, proa), frente("cola", x, y, Y, -z, z, popa), frente("banda", x, y, y + f, -z, z, popa), ...v, frente("cristal", X, y + f + 1, y + f + 3.2, 1.2 - z, z - 1.2, proa)]);
+    // Torreta: cuerpo achaflanado y dos cañones
+    const torreta = (x, X, y, Y, z, a, L, c, C) => {
+      const q = [[x, z], [X, z], [X, -z], [x, -z]], n = [[0, 0, 1], proa, [0, 0, -1], popa], m = y + a, v = (k, i, h) => [q[i][0] + (i === 0 || i === 3 ? k : -k), h, q[i][1] * (1 - k / z * 0.8)], body = [hacia(arriba, cara("cubierta", ...[0, 1, 2, 3].map(i => v(a, i, y))))];
+      n.forEach((o, i) => { const j = (i + 1) % 4; body.push(hacia(o, cara("casco", v(0, i, m), v(0, j, m), v(0, j, Y), v(0, i, Y))), hacia([o[0], -1, o[2]], cara("banda", v(a, i, y), v(a, j, y), v(0, j, m), v(0, i, m)))); });
+      lados.forEach(s => body.push(plano("junta", X - z * 0.8, X, m + 0.6, Y, s, z))); return { eje: 0, l: [[x, X, pieza(body)], [X, L, { eje: 2, l: [-1, 1].map(s => [s * z * 0.42 - 1.1, s * z * 0.42 + 1.1, caja(X, L, c, C, 1.1, "casco", { c: s * z * 0.42, a: "banda", d: "junta" })]) }]] };
+    };
+    const puente = { eje: 1, l: [[-52, -30, { eje: 0, l: [[-44, -32, { eje: 1, l: [[-52, -37, caja(-39, -37, -52, -37, 1, "casco")], [-37, -30, piso(-44, -32, -37, -30, 4.6, 2, 3.5, [])]] }], [-32, -30.5, caja(-32, -30.5, -44, -30, 0.8, "casco")]] }], [-30, -18, piso(-50, -24, -30, -18, 7.2, 2.6, 4, fila(-42, -30, -26, 7.2))], [-18, -7, piso(-58, -12, -18, -7, 10.5, 2.6, 6, fila(-52, -22, -13, 10.5))]] };
+    const abajoT = { eje: 0, l: [[-20, -3, pieza([[-20, -3, 20.9, 25, 6], [-17, -5, 25, 28, 4]].flatMap(([x, X, y, Y, z], i) => [...lados.map(s => plano("faldon", x, X, y, Y, s, z)), frente("faldon", X, y, Y, -z, z, proa), frente("faldon", x, y, Y, -z, z, popa), techo("faldon", x, X, Y, z, abajo)]))], [-3, 12, caja(-3, 12, 24, 26, 1.1, "faldon")]] };
+    const motores = [-7.5, 8.5].flatMap(y => [6.2, -6.2].map(z => [-100, y, z, 3.5]));
+    return { e: 0.735, ancha: 1, lejos: 760, fino: 3, motores, arbol: { eje: 0, l: [[-100, -94, cuatro(motores, -94, 4.5, 4.9)], [-94, -72, popaAlta], [-72, 104, { eje: 1, l: [[-52, -7, { eje: 0, l: [[-58, -12, puente], [-4, 34, torreta(-4, 14, -17, -7, 7.5, 3, 34, -14.5, -12)], [40, 70, torreta(40, 54, -14, -7, 6, 2.6, 70, -12, -10)]] }], [-7, 20.9, casco], [20.9, 28, abajoT]] }]] } };
+  }
+  const NAVES = { caza: caza(), explorador: explorador(), carguero: carguero(), acorazado: acorazado() };
 
   const ALTURA = 0.2;   // desde cuánto más arriba se mira, en radianes, y perspectiva
   const trazo = p => "M" + p.map(v => v[0].toFixed(2) + " " + v[1].toFixed(2)).join("L") + "Z";
@@ -79,7 +102,7 @@
     const gira = ([x, y, z]) => { const a = y * cl + z * sl, b = z * cl - y * sl, X = x * cm + a * sm; return [X * cr - b * sr, a * cm - x * sm, X * sr + b * cr]; };
     const ve = v => { const [x, y, z] = gira(v), e = LEJOS / (LEJOS - z * cp + y * sp); return [x * e * E, (y * cp + z * sp - 0.6) * e * E]; };
     const ojo = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(v => { const [, y, z] = gira(v); return z * cp - y * sp; }), lejos = ojo.map(v => v * LEJOS);   // dónde queda quien mira, en los ejes de la nave
-    const som = q => mezcla(c, "#08040f", Math.min(1, q)), FIJO = { junta: T.junta, tobera: som(0.72), faldon: T.panza, faro: T.brillo }, BRILLO = { ala: 0.18, raiz: 0.47, canto: 0.5, casco: 0.42, plato: 0.62, tapa: 0.52, nervio: 0.3 };
+    const som = q => mezcla(c, "#08040f", Math.min(1, q)), FIJO = { junta: T.junta, tobera: som(0.72), faldon: T.panza, faro: T.brillo, ventana: `color-mix(in srgb,${T.vent || "var(--nven,#ffdc82)"} ${Math.round(T.senal * 100)}%,${c})` }, BRILLO = { ala: 0.18, raiz: 0.47, canto: 0.5, casco: 0.42, plato: 0.62, tapa: 0.52, nervio: 0.3, cubierta: 0.5 };
     // Cada cara se aclara cuanto más mira al cielo, y un poco si mira a la derecha: así se distinguen los dos costados
     const color = f => {
       if (FIJO[f.t]) return FIJO[f.t]; const n = gira(f.n).map(v => Math.round(v * 8) / 8), alto = -n[1], lado = n[0] * T.lado;
@@ -98,10 +121,9 @@
     }), boca = llamas.map(l => l[1]).join(""), llama = fuego > 0.02 ? `<g opacity="${(T.llama * fuego).toFixed(2)}">${llamas.map(l => l[0]).join("")}</g>` : "", tras = lejos[0] > N.motores[0][0];   // tras: los motores quedan detrás de la nave
     /* De atrás adelante. Las piezas están separadas por planos, así que basta con saber a qué lado de cada uno está quien mira: las alas y el cuerpo, por el costado; lo del lomo, por encima de todo ello;
        y en el lomo, la cola, la antena y la cabina, por planos inclinados que pasan entre ellas */
-    if (N.vagones) {
-      const [x, y, z] = lejos, d = v => Math.abs((v[0] + v[1]) / 2 - x), fila = N.vagones.slice().sort((a, b) => d(b) - d(a)).map(([, , l, mastil]) => {
-        const c = (l.length < 4 ? l : [0, 1, 2, 3].sort((a, b) => ((a & 2) - (b & 2)) * (y > 0.5 ? 1 : -1) || ((b & 1) - (a & 1)) * (z > 0 ? 1 : -1)).map(i => l[i])).map(pinta).join(""); return !mastil ? c : y < -9 ? c + pinta(mastil) : pinta(mastil) + c; }).join("");
-      return tras ? llama + boca + fila : fila + boca + llama;
+    if (N.arbol) {
+      const lejania = ([a, b], v) => Math.max(a - v, v - b, 0), dibuja = n => n.eje === undefined ? pinta(n) : n.l.slice().sort((a, b) => lejania(b, lejos[n.eje]) - lejania(a, lejos[n.eje])).map(x => dibuja(x[2])).join(""), todo = dibuja(N.arbol);
+      return tras ? llama + boca + todo : todo + boca + llama;
     }
     const delante = (a, b, c) => a * lejos[0] + b * lejos[1] > c, [lejana, cercana] = ojo[2] > 0 ? ["izq", "der"] : ["der", "izq"], bajo = [lejana, "cuerpo", cercana].map(pinta).join("");
     let lomo;
