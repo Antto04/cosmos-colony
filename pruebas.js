@@ -376,7 +376,7 @@ S = flota(0); S.cajas = 3000; R.abrirCajas(S, 3000); const mk = ["0-1", "1-1", "
 { const mejor = flota(100, 15, 5), b = R.potenciador(mejor), a = mejor.naves.filter(h => h.k === "caza").map(h => { const v = R.unidad(h, b); return { i: h.i, atk: v[1], hp: v[2], dg: v[3] }; }); let max = 0, gana = 0, pierde = 0, res = 0;
   for (let j = 0; j < 400; j++) { const p = { ...R.PUNTOS.piratas(), t0: 0, t1: 100 }; max = Math.max(max, p.en.length); ok(p.en.length >= 1 && p.en.length <= 400 && p.en.every(([l, s]) => l >= 1 && l <= 15 && s >= 1 && s <= 5)); ok(R.prueba(a, p.en.map(R.pirata)).win); ok(R.censo(p, 0).n === Math.max(1, Math.round(p.en.length / 2)) && R.censo(p, 100).n === p.en.length); }
   ok(max > 350);
-  for (let j = 0; j < 150; j++) { const S = flota(100, 9, 4); S.ola.n = S.ola2.n = S.hue.n = 1e9; S.escudoOn = false; S.plasma = 2000; const c = R.costeRadar(S); ok(c === 2000); const l = R.escanearRadar(S); ok(l.length >= 3 && l.length <= 9 && !S.plasma);
+  for (let j = 0; j < 150; j++) { const S = flota(100, 9, 4); S.ola.n = S.ola2.n = S.hue.n = 1e9; S.escudoOn = false; S.plasma = 2000; const c = R.costeRadar(S); ok(c === 3000 && !R.escanearRadar(S)); R.escanearRadar(S, "convoy"); S.plasma = 2000; ok(R.costeRadar(S) === 2000); const l = R.escanearRadar(S); ok(l.length >= 3 && l.length <= 9 && !S.plasma);
     const p = l.find(x => x.k === "piratas"), fl = R.mejores(S, "piratas", 0), v = R.informePunto(S, p, fl.flatMap(f => f.s)).v, n = R.censo(p, S.t + 5).n, e0 = S.esc, m = R.visitar(S, p.i, fl); ok(m && m.en.length === n); R.avanzar(S, 20.01); const x = S.inf[0];
     ok(!S.mis.length && x.k === "piratas" && x.enc && x.ne === n && x.dec === "c"); ok.equal(x.win, v.r < 3); if (v.r === 0) ok(!x.av); if (x.win) { gana++; ok.equal(S.esc - e0, 10 * m.pt.en.reduce((q, y) => q + y[0], 0)); } else pierde++; res += x.res; ok(x.win || !x.res); }
   ok(gana > 20 && pierde > 5 && res > 20, [gana, pierde, res].join()); }
@@ -387,4 +387,13 @@ S = flota(0); S.cajas = 3000; R.abrirCajas(S, 3000); const mk = ["0-1", "1-1", "
     const v = R.informePunto(S, p, fl.flatMap(f => f.s)).v, e0 = S.esc, n0 = S.naves.length + R.cuantasEsperan(S), solo = j % 3 === 0, m = R.visitar(S, p.i, solo ? fl.slice(0, 10) : fl); ok(m && m.dura === (solo ? 10 : 50)); R.avanzar(S, m.dura + 10.01); const x = S.inf[0]; ok(!S.mis.length && x.k === "armada" && x.dec === "c");
     if (!solo) ok.equal(x.win, v.r < 3); if (x.win) { gana++; ok(S.esc - e0 >= R.botinPirata(m.pt.en)); nv += (x.nv || []).length; } else ok(!x.res && !x.nv); ok(S.naves.every(h => !h.mis)); }
   ok(gana > 20 && nv > 5, gana + " " + nv); }
+// Agujeros de gusano: carga multiplicada, averías leves nave por nave, hallazgos de hasta el nivel de cada explorador, y siempre rentables
+{ const mal = {}, tot = {}; let altas = 0;
+  for (let j = 0; j < 400; j++) { const S = flota(0); S.naves = [...con(60, "carguero", 12, 1 + j % 5), ...con(50, "explorador", 6, 4).map((h, i) => ({ ...h, i: 8000 + i }))]; S.ola.n = S.ola2.n = S.hue.n = 1e9; S.escudoOn = false; S.plasma = 1000; S.ale = 0;
+    const p = R.escanearRadar(S, "anomalias")[0], fl = R.mejores(S, p.k, 0), q = R.previstoPunto(S, p, fl); ok(!q.av && q.min === 60 && p.r >= 1 && p.r <= 5); const antes = new Set(S.naves.map(h => h.i)), m = R.visitar(S, p.i, fl); R.avanzar(S, 60 + 1e-7); const x = S.inf[0], n = m.ids.length; ok(!S.mis.length && x.win && x.k === p.k);
+    mal[p.r] = (mal[p.r] || 0) + x.av; tot[p.r] = (tot[p.r] || 0) + n; ok.equal(S.naves.filter(h => h.rota && h.leve).length, x.av);
+    if (p.k === "gcarga") { const g = S.naves.filter(h => m.ids.includes(h.i)).reduce((a, h) => a + R.carga(h), 0) * (p.r + 1); ok(Math.abs(S[p.carg] - g) < 1e-6 && g === q.gan[p.carg]); ok(g > 3 * n * 12 * 25 * 0.2 * 0.15 * p.r, "rentable"); }
+    else { ok(x.pz.every(y => y[1] <= 6) && x.nv.every(y => y[1] <= 6)); altas += x.pz.length; }
+    const h = S.naves.find(y => y.rota && !y.rep); if (h) { ok.equal(R.costeReparar(h), 20 * h.l); S.ale = 1e5; R.repararYa(S, h.i); ok(!h.rota && !h.leve); } R.avanzar(S, 2000); ok(S.naves.every(y => !y.rota || y.lis)); }
+  for (let r = 1; r <= 5; r++) ok(Math.abs(mal[r] / tot[r] - 0.15 * r) < 0.05, r + ": " + mal[r] / tot[r]); ok(altas > 100); ok(R.mejora([1, 1, 1], 5).join() === "1,1.25,1.5"); }
 console.log("Todo correcto");
