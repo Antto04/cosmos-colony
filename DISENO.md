@@ -189,3 +189,6 @@ El prototipo guarda su partida con una clave propia y no toca las de Fusion Flee
 
 ## Vuelo de prueba (vuelo.html, vuelo.js)
 Página aparte, sin enlace desde el juego: no lee ni toca la partida. Sirve para saber si da gusto pilotar en primera persona antes de construir lo demás (aterrizar, casa del capitán, naves clonadas, otras cabinas, encuentros). Despegue desde la pista, la Luna y los tres planetas anillados del cielo (nombres provisionales: Jade, Violeta y Ámbar), dos pulgares (girar e impulso), piloto automático, asteroides que no castigan y polvo estelar simbólico. WebGL sin librerías; baja la resolución sola si el móvil no llega a 45 imágenes por segundo.
+
+### La Luna a pie (luna.js)
+Se aterriza desde el vuelo (botón cerca de la Luna) o desde la carta inicial. Dentro de la escafandra: caminar libremente en un radio de 92 m, saltar con 1/6 de gravedad, huellas, tu sombra, seis recuerdos (tres rocas, dos cristales y la placa de una sonda antigua) y fotos. El aire es decorativo: no hay peligro ni prisa. Nada se guarda todavía: los recuerdos duran lo que el vuelo.
