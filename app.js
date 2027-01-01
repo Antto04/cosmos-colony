@@ -145,7 +145,12 @@ ${fijo(`<div class="ops">${btn("combatir", m.i, "Combatir ⚔️", { p: 1 })}${b
   const limpio = t => String(t).slice(0, 20).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), planeta = () => S.pn || "Tu planeta", flotillas = n => Math.ceil(n / R.FLOTILLA);
   const ESCANEOS = { piratas: "Escanear flotas", convoy: "Escanear convoyes", anomalias: "Escanear anomalías" };
   const cargaDe = g => g.pz === undefined ? `<b>${botin(g)}</b>` : `unas <b>${F(g.pz)} piezas</b> y <b>${F(g.nv)} naves</b> de media`;
-  const combateDe = p => R.informePunto(S, p, R.mejores(S, p.k, 0).flatMap(f => f.s));
+  // Qué pasaría con las mejores naves del jugador, aunque ahora no estén libres, y con las que puede enviar ya
+  function combateDe(p, li) {
+    const t = R.todasPara(S, p.k), ids = li.map(h => h.i), linea = (q, l) => { const r = R.RIESGO[R.informePunto(S, p, l).v.r]; return `<p>${q} (${enTropa(l.map(nombreDe))}): ${r[0]} <b>${r[1].toLowerCase()}</b>.</p>`; }; if (t.length < R.FLOTILLA) return "";
+    const van = new Set(ids), igual = t.length === ids.length && t.every(i => van.has(i));
+    return linea("Con tus mejores naves", t) + (igual ? "" : ids.length < R.FLOTILLA ? "<p>Ahora mismo no tienes 10 libres.</p>" : linea("Con las que tienes libres ahora", ids));
+  }
   const punto = p => { const q = R.previstoPunto(S, p, R.masDebil(S, p.k)), M = R.MISIONES[p.k];
     if (p.r) {
       const fl = R.mejores(S, p.k, 0), g = R.previstoPunto(S, p, fl), n = fl.flatMap(f => f.s).length, N = R.NAVES[M.nave];
@@ -153,7 +158,7 @@ ${fijo(`<div class="ops">${btn("combatir", m.i, "Combatir ⚔️", { p: 1 })}${b
     }
     if (p.en) {
       const a = R.censo(p, S.t), b = R.censo(p, S.t + 5), li = R.mejores(S, p.k, 0).flatMap(f => f.s).map(nombreDe), n = li.length;
-      return `<h2>${M.ic} ${M.n}</h2><div class="zona"><h3>${cuantosP(a)} de nivel ${a.de === a.a ? a.a : `${a.de} a ${a.a}`}</h3>${p.fija ? "" : `<p>Se les unen más: serán <b>${F(b.n)}</b> cuando llegues y ${F(p.en.length)} al final.</p>`}<p>Si ganas: unos <b>${botin(q.gan)}</b>, el doble de lo normal, y quizá alguna de sus naves 🛟. Desaparecen en <b data-r="${p.t1}"></b>.</p>${n >= R.FLOTILLA ? (r => `<p>Con tus mejores naves libres (${enTropa(li)}): ${r[0]} <b>${r[1].toLowerCase()}</b>.</p>`)(R.RIESGO[combateDe(p).v.r]) : ""}</div><div class="ops">${btn("rpreparar", p.i, n < R.FLOTILLA ? "Necesitas 10 naves libres" : S.t + 5 > p.t1 ? "Desaparecerá antes de que llegues" : "Preparar la flota", { p: 1, no: n < R.FLOTILLA || S.t + 5 > p.t1 })}</div>`;
+      return `<h2>${M.ic} ${M.n}</h2><div class="zona"><h3>${cuantosP(a)} de nivel ${a.de === a.a ? a.a : `${a.de} a ${a.a}`}</h3>${p.fija ? "" : `<p>Se les unen más: serán <b>${F(b.n)}</b> cuando llegues y ${F(p.en.length)} al final.</p>`}<p>Si ganas: unos <b>${botin(q.gan)}</b>, el doble de lo normal, y quizá alguna de sus naves 🛟. Desaparecen en <b data-r="${p.t1}"></b>.</p>${combateDe(p, li)}</div><div class="ops">${btn("rpreparar", p.i, n < R.FLOTILLA ? "Necesitas 10 naves libres" : S.t + 5 > p.t1 ? "Desaparecerá antes de que llegues" : "Preparar la flota", { p: 1, no: n < R.FLOTILLA || S.t + 5 > p.t1 })}</div>`;
     }
     return `<h2>${M.ic} ${M.n}</h2><div class="zona"><h3>${uno(p.n, "carguero", "cargueros")} de nivel ${p.de === p.a ? p.a : `${p.de} a ${p.a}`}</h3><p>Medio destruidos tras una batalla y sin nadie a bordo.</p><p>Botín: <b>${botin(p.gan)}</b>${R.bonusMundo(S) ? `, y un ${Math.round(R.bonusMundo(S) * 100)}% más de escombros por el mundo` : ""}.</p><p>Desaparece en <b data-r="${p.t1}"></b>.</p></div><div class="ops">${btn("rvisitar", p.i, q.av === "Elige naves" || q.av === "Necesitas 10 naves" ? "Necesitas 10 cazas libres" : q.av || "Enviar flotilla más débil", { p: 1, no: q.av })}${btn("rpreparar", p.i, "Elegir naves", { no: q.av })}</div><p class="mu">Una flotilla cualquiera lo trae todo en ${Ts(q.min)}, sin combatir.</p>`; };
   const radio = {
