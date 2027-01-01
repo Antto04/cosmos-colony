@@ -501,11 +501,49 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
       const f = grupo(ks[Math.floor(az() * ks.length)], q, az), { y0, y1 } = f, N = f.sitios.length;
       if (f.k === "caza" && (libres.cazas || []).length >= N) {   // las carreras y los fugaces van sin más patrullas a la vez
         if (s < FUGACES) return [fugaces(f, az)]; if (N > 1 && s < FUGACES + CARRERA) return [carrera(libres.cazas, Math.min(8, N), az)]; }
+      if (f.k === "caza" && az() < ACROBACIA) f.acro = piloto(f, libres.pilotos || [], az);
       // Altura separada de las demás: la mejor de varias
       const lejos = y => Math.min(...r.map(o => Math.abs(o.y - y))); if (r.length) for (let j = 0; j < 12; j++) { const y = y0 + (y1 - y0) * az(); if (lejos(y) > lejos(f.y)) f.y = y; }
       f.en = r.length * (1 + 3 * az()); r.push(f);
     }
     return r;
+  }
+  /* Acrobacias: en una de cada seis patrullas de cazas, una sola nave hace una figura, una vez, y luego acelera para volver a su puesto; las demás siguen rectas.
+     Los veteranos (los de élite y los de nivel VETERANO o más) hacen la versión difícil; los demás, la prudente. El rizo lo hace la última de la formación, para no cruzarse con nadie, y el tonel, una que no tenga a nadie encima.
+     FIGURAS: d, segundos; k, cuánto corre en la parte rápida; alto, lo que sube, en segundos de vuelo; f, postura en cada parte p (0-1) */
+  const ACROBACIA = 1 / 6, VETERANO = 8, VUELTA = 2 * Math.PI, fino = q => { q = lim(q); return q * q * q * (q * (6 * q - 15) + 10); };
+  const FIGURAS = {
+    tonel: [{ d: 2.6, k: 1, alto: 0.3, f: p => ({ ladeo: VUELTA * fino(p), morro: 0.24 * Math.sin(VUELTA * p) }) }, { d: 2.9, k: 1, alto: 0.4, f: p => ({ ladeo: 2 * VUELTA * fino(p), morro: 0.34 * Math.sin(VUELTA * p) }) }],
+    rizo: [{ d: 5.2, k: 1.25, alto: 1.5, f: p => ({ morro: VUELTA * fino(p), ladeo: 0.38 * Math.sin(Math.PI * fino(p)) }) }, { d: 4.6, k: 1.6, alto: 1.7, f: p => ({ morro: VUELTA * fino(p), ladeo: VUELTA * fino((p - 0.3) / 0.4) + 0.3 * Math.sin(Math.PI * fino(p)) * (1 - fino((p - 0.3) / 0.1) * fino((0.7 - p) / 0.1)) }) }]
+  };
+  function piloto(f, cazas, az) {
+    const rizo = az() < 0.5, l = f.sitios.map((p, i) => i).filter((_, i) => rizo || !f.sitios.some(([x, y], j) => y < f.sitios[i][1] && Math.abs(x - f.sitios[i][0]) < 60)), i = rizo ? l.sort((a, b) => f.sitios[a][0] - f.sitios[b][0] || f.sitios[a][1] - f.sitios[b][1])[0] : l[Math.floor(az() * l.length)], b = f.sitios[i][3] || 0, suyos = cazas.filter(c => (c.b || 0) === b), c = suyos[Math.floor(az() * suyos.length)];
+    return { i, figura: rizo ? "rizo" : "tonel", vet: b === 2 || c && c.l >= VETERANO ? 1 : 0 };
+  }
+  /* Recorrido de la figura, a 60 pasos por segundo, respecto al puesto de la nave y en unidades de la silueta: [x, y, ladeo, morro, empuje]. v: velocidad de la patrulla en esas unidades.
+     La posición sale de sumar velocidades, así que la nave va siempre hacia donde apunta y no hay saltos; al final recupera lo que se ha retrasado */
+  function pirueta({ d, k, f }, v) {
+    const r = [], n = Math.round(d * 60); let x = 0, y = 0;
+    for (let i = 0; i <= n; i++) { const p = i / n, q = f(p), im = Math.sin(Math.PI * p), u = v * (1 + (k - 1) * im); r.push([x, y, q.ladeo, q.morro, 1 + (k > 1 ? 0.55 : 0.28) * im]); x += (u * Math.cos(q.morro) - v) / 60; y -= u * Math.sin(q.morro) / 60; }
+    const [X, Y] = r[n], m = Math.round(60 * Math.max(1, 2.3 * Math.abs(X) / v)); r.forEach((a, i) => { a[1] -= Y * fino(i / n); });
+    for (let i = 1; i <= m; i++) { const q = i / m; r.push([X * (1 - fino(q)), 0, 0, 0, 1 + 0.6 * Math.sin(Math.PI * q) ** 2 * Math.min(1, Math.abs(X) / v)]); } r.figura = n; return r;
+  }
+  // q: dónde está la patrulla; m, lo que se ve; e, su dibujo
+  function moverAcrobacia(f, q, t, m, e) {
+    const A = f.acro, [px, py, k, b] = f.sitios[A.i], c = e.children[A.i], v = (m.der - m.izq + 255) / f.v / f.e;
+    if (!A.r) {   // empieza cuando la nave ha entrado en lo que se ve ahora; si ya va por la mitad, lo deja
+      const x = q.x + f.s * px * f.e, a = f.s > 0 ? (x - m.izqV) / (m.derV - m.izqV) : (m.derV - x) / (m.derV - m.izqV); if (a < 0.16) return; if (a > 0.5) { delete f.acro; return; }
+      let F = FIGURAS[A.figura][A.vet]; if (A.figura === "rizo") { const z = Math.max(0.6, Math.min(1.15, Math.sqrt(42 / v))); F = { ...F, d: F.d * z, alto: F.alto * z }; }   // más deprisa, rizo más corto: si no, sería enorme
+      if (q.y + (py - F.alto * v - 20) * f.e < Math.max(12, m.altoV === undefined ? 12 : 12 - m.altoV)) F = FIGURAS.tonel[A.vet];   // sin cielo por encima no hay rizo
+      A.r = pirueta(F, v); A.t = t;
+    }
+    const u = (t - A.t) * 60, en = u => { const i = Math.max(0, Math.min(A.r.length - 1.001, u)), j = Math.floor(i), a = A.r[j], z = A.r[Math.min(A.r.length - 1, j + 1)]; return a.map((v, n) => j === A.r.figura && (n === 2 || n === 3) ? 0 : v + (z[n] - v) * (i - j)); };
+    if (u >= A.r.length - 1) { voltear(c, [k, BAHIAS[b]], null); c.setAttribute("transform", `translate(${px} ${py})`); if (A.cola) A.cola.remove(); delete f.acro; return; }
+    const [x, y, ladeo, morro, empuje] = en(u); voltear(c, [k, BAHIAS[b]], { ladeo, morro, empuje }, ""); c.setAttribute("transform", `translate(${(px + x).toFixed(2)} ${(py + y).toFixed(2)})`);
+    // Estela blanca: lo recorrido en el último segundo y medio, solo durante la figura
+    if (!A.cola || A.cola.parentNode !== e) { A.cola = document.createElementNS("http://www.w3.org/2000/svg", "path"); Object.entries({ fill: "none", stroke: "#fff", "stroke-width": 1.2, "stroke-linecap": "round", "stroke-linejoin": "round", opacity: 0.4 }).forEach(([a, b]) => A.cola.setAttribute(a, b)); e.append(A.cola); }
+    const l = []; for (let w = Math.max(0, u - 90); w < Math.min(u, A.r.figura); w += 3) { const [X, Y, , M] = en(w); l.push(`${(px + X - 17 * Math.cos(M) - v * (u - w) / 60).toFixed(1)} ${(py + Y + 17 * Math.sin(M)).toFixed(1)}`); }
+    A.cola.setAttribute("d", l.length > 1 ? "M" + l.join("L") : "");
   }
   // Posición del grupo tras t segundos, de un borde visible al otro. Como el avance no depende del ancho, girar el dispositivo no lo cambia. null: ya ha pasado
   function trayecto(f, t, izq, der) {
@@ -525,7 +563,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
       if (!e) { e = document.createElementNS("http://www.w3.org/2000/svg", "g"); e.dataset.f = f.i; e.innerHTML = f.pistas ? f.pistas.map(corredora).join("") : f.sitios.map(([x, y, s, b]) => `<g transform="translate(${x} ${y})">${silueta(s, horaLocal(), BAHIAS[b])}</g>`).join(""); g.insertBefore(e, sig); } sig = e; });
     pos.filter(Boolean).forEach((q, j) => { const f = l[j], e = g.querySelector(`[data-f="${f.i}"]`);
       if (e && f.pistas) q.forEach((c, i) => { const n = e.children[i]; n.setAttribute("transform", `translate(${c.x.toFixed(2)} ${c.y.toFixed(2)}) scale(${f.s * (c.e || f.e)} ${c.e || f.e})`); n.children[1].setAttribute("d", estela(c.cola)); n.lastElementChild.setAttribute("transform", `rotate(${c.g.toFixed(2)})`); });
-      else if (e) e.setAttribute("transform", `translate(${q.x.toFixed(2)} ${q.y.toFixed(2)}) scale(${(f.s * f.e).toFixed(3)} ${f.e.toFixed(3)})`); });
+      else if (e) { e.setAttribute("transform", `translate(${q.x.toFixed(2)} ${q.y.toFixed(2)}) scale(${(f.s * f.e).toFixed(3)} ${f.e.toFixed(3)})`); if (f.acro) moverAcrobacia(f, q, (t - f.t0) / 1000, m, e); } });
     return l;
   }
 
@@ -952,7 +990,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
       if (b) q["r" + b] = Math.max(0, q["r" + b] - 1); let j = q.cazas.findIndex(c => c.b === b && c.v === p.v); if (j < 0) j = q.cazas.findIndex(c => c.b === b); if (j >= 0) q.cazas.splice(j, 1); })); return q; };
     const sale = (l, van) => { l.forEach(f => { f.t0 = t + f.en * 1000; }); toca = t + 30000 + Math.random() * 30000; if (van) pendiente = false; return l; };
     if (t >= toca) { const l = despegar(en()); if (l.length && l[0].pistas && !asalto) carreras = carreras.concat(sale(l, true)); else { sale([]); pendiente = true; } }
-    if (pendiente && !asalto && !enCielo()) vuelos = vuelos.concat(sale(despegar({ ...en(), cazas: [] }), true));
+    if (pendiente && !asalto && !enCielo()) vuelos = vuelos.concat(sale(despegar((q => ({ ...q, cazas: [], pilotos: q.cazas }))(en())), true));
     if ((vuelos.length || carreras.length || enCielo() || asalto || lejos.length || bajan.size) && !cuadro) cuadro = requestAnimationFrame(mover);
   }
 
@@ -1031,5 +1069,5 @@ ${on ? `<path d="M-40 480A360 330 0 0 1 680 480" fill="#74e3d0" opacity=".1"/><p
 </svg>`.replace('fill="#74e3d0" opacity=".1"/>', 'fill="#74e3d0" opacity=".1" pointer-events="none"/>') + `<div class="hojas" aria-hidden="true" data-n="${clima().viento && clima().agua ? clima().tipo : ""}" style="opacity:${Math.min(1, clima().agua * 6).toFixed(2)}">${hojarasca(clima(), h)}</div><div class="lluvia${clima().nieve ? " copos" : clima().sol ? " brilla" : ""}${clima().tipo === "tormenta" ? " ventisca" : ""}" aria-hidden="true" style="${estiloLluvia(clima())}" ${clima().agua ? "" : "hidden"}><i></i><i></i><i></i></div>`;
   }
 
-  window.Escena = { talla, fugaces, retocar, obras, senal, balizar, carrera, corren, cruza, deslizar, centrar, margen, jornada, SILUETAS, COLORES, PLANETAS, estrellas, brillar, viraje, BAHIAS, puestos, escuadras, seVen, planeta, fase, girar, eclipse, estacion, estrellaFugaz, sembrar, clima, lluviaDe, caeRayo, posicion, volar, despegar, trayecto, silueta, tonos, librea, pintarCasco, aire, asediar, encuentro, ASALTO, trafico, tarda, bajada, sitioIda, IDAS, formacion, pasaViajero };
+  window.Escena = { talla, fugaces, retocar, obras, senal, balizar, carrera, corren, cruza, deslizar, centrar, margen, jornada, SILUETAS, COLORES, PLANETAS, estrellas, brillar, viraje, BAHIAS, puestos, escuadras, seVen, planeta, fase, girar, eclipse, estacion, estrellaFugaz, sembrar, clima, lluviaDe, caeRayo, posicion, volar, despegar, trayecto, FIGURAS, pirueta, piloto, silueta, tonos, librea, pintarCasco, aire, asediar, encuentro, ASALTO, trafico, tarda, bajada, sitioIda, IDAS, formacion, pasaViajero };
 })();
