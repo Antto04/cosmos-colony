@@ -825,8 +825,8 @@
   // Informe del combate: se conoce a todos los rivales, así que el resultado es seguro. Recuerda los últimos de cada punto
   const vistas = new WeakMap();
   function informePunto(S, p, ids) {
-    const en = hayPiratas(p, S.t + IDA), a = busca(S, ids).map(aUnidad(potenciador(S))), c = en.length + "|" + firma(a), y = vistas.get(p) || new Map(); if (y.has(c)) return y.get(c);
-    const m = { en: en.map(pirata), rv: en.map(() => 1), t0: 0 }, r = { m, v: comparar(a, m, p.k) }; if (y.size > 5) y.clear(); y.set(c, r); vistas.set(p, y); return r;
+    const en = hayPiratas(p, S.t + IDA), hs = busca(S, ids), a = hs.map(aUnidad(potenciador(S))), c = en.length + "|" + firma(a), y = vistas.get(p) || new Map(), con = r => ({ ...r, caen: r.caen.map(j => hs[j]) }); if (y.has(c)) return con(y.get(c));   // caen: las naves que volverían averiadas
+    const m = { en: en.map(pirata), rv: en.map(() => 1), t0: 0 }, mal = new Set(batalla(a, m.en.map(rivalUnidad)).lost), r = { m, v: comparar(a, m, p.k), caen: a.map((x, j) => mal.has(x.i) ? j : -1).filter(j => j >= 0) }; if (y.size > 5) y.clear(); y.set(c, r); vistas.set(p, y); return con(r);
   }
   // Las mejores naves del jugador para un punto, estén libres, en misión o averiadas
   const todasPara = (S, k) => navesDe(k).flatMap(n => S.naves.filter(h => h.k === n).sort(porValor(k)).slice(0, MAX_NAVES)).map(h => h.i);
