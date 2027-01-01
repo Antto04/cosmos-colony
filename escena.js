@@ -850,12 +850,18 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     if (pasa && !document.hidden && !document.querySelector("dialog[open]")) pasaViajero();
   }
   function mover() { cuadro = 0; if (!document.querySelector("[data-vuelos]")) return; moverVuelos(); moverIdas(); moverAsalto(); moverLejos(); moverPista(); if (destellos.length || vuelos.length || carreras.length || enCielo() || asalto || lejos.length || bajan.size) cuadro = requestAnimationFrame(mover); }
+  // Quita del cielo las naves que ya no vuelan. Hace falta al volver al juego: la escena se conserva y sus vuelos caducan mientras no se mira
+  function limpiar() {
+    const vivas = new Set(vuelos.concat(carreras, idas, lejos).map(f => String(f.i)));
+    document.querySelectorAll(["vuelos", "carreras", "idas", "llano", "lejos"].map(k => `[data-${k}]>[data-f]`).join()).forEach(e => { if (!vivas.has(e.dataset.f)) e.remove(); });
+    const g = !asalto && document.querySelector("[data-asalto]"); if (g && g.firstChild) g.innerHTML = "";
+  }
   // Se llama cada segundo. Una salida cada 30 a 60 segundos; la primera, a los 10 segundos de entrar
   function volar(libres) {
-    const t = Date.now(); if (!toca) toca = t + 10000;
+    const t = Date.now(); if (!toca) toca = t + 10000; vuelos = vuelos.filter(f => t - f.t0 < 300000);
+    if (quieto.matches) { vuelos = []; carreras = []; lejos = []; } limpiar();
     if (quieto.matches || !document.querySelector("[data-vuelos]")) return;
     vigilarFugaz(t); vigilarRayos(t); vigilarViajero(t);
-    vuelos = vuelos.filter(f => t - f.t0 < 300000);
     // A la hora de una patrulla se sortea, haya o no otras en el cielo y sin límite de grupos. Durante un ataque no sale ninguna; las normales esperan también a que acaben de despegar o aterrizar las misiones
     // en: las naves libres que no están ya volando, para que ninguna salga dos veces a la vez
     const en = () => { const q = libres(); q.cazas = q.cazas.slice(); vuelos.concat(carreras).forEach(f => (f.pistas || f.sitios).forEach((p, i) => { const s = f.sitios[i], k = s[2], b = (f.pistas ? p.b : s[3]) || 0; q[k] = Math.max(0, (q[k] || 0) - 1); if (k !== "caza") return;
