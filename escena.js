@@ -171,8 +171,8 @@
     tramo = { id, k }; if (az() >= 0.25) return tramo;
     const r = az(), tipo = r < 0.5 ? "suave" : r < 0.75 ? "fuerte" : "tormenta", dura = 40 + 60 * az(), a = CUBRE + 5 + (360 - CUBRE - DESPEJA - 10 - dura) * az();   // de 40 a 100 minutos
     const x = 0.85 + 0.3 * az(), cara = az() < 0.5, e = estacion(d.getTime()).nombre, claro = az() < 0.2, i = k * 360 + a, J = jornada(diaDe(d));
-    // Viento: desde la izquierda (1) o la derecha (-1). En el 40% de las tormentas cambia de lado cada gira minutos (6 a 12); con hojas de otoño, no
-    const lado = az() < 0.5 ? 1 : -1, muda = az() < 0.4, cada = 6 + 6 * az(), gira = muda && tipo === "tormenta" && !(cara && e === "otoño") ? cada : 0;
+    // Viento: desde la izquierda (1) o la derecha (-1). En el 40% de las tormentas cambia de lado cada gira minutos (6 a 12)
+    const lado = az() < 0.5 ? 1 : -1, muda = az() < 0.4, cada = 6 + 6 * az(), gira = muda && tipo === "tormenta" ? cada : 0;
     return tramo = { id, k, tipo, a, b: a + dura, x, desde: lado, gira, nieve: cara && e === "invierno", viento: cara && e === "otoño",
       sol: claro && tipo === "suave" && (e === "primavera" || e === "verano") && i > J.sale * 60 + 90 && i + dura < J.pone * 60 - 60 };   // en invierno, la mitad son nevadas; en otoño, la mitad traen viento con hojas; en primavera y verano, 1 de cada 5 lluvias suaves de día (desde hora y media tras salir el sol hasta una hora antes de ponerse) cae a pleno sol
   }
@@ -281,7 +281,7 @@
   const RAFAGA = { suave: [15, 13], fuerte: [28, 8], tormenta: [44, 4.8] };   // hojas y segundos que tardan en cruzar
   function hojarasca(w, h) {
     if (!w.viento || !w.agua) return ""; const [n, seg] = RAFAGA[w.tipo], t = Date.now() / 1000;
-    return HOJAS.slice(0, n).map((o, i) => { const T = seg * (0.75 + 0.6 * o.d); return `<b style="top:${o.y.toFixed(1)}%;--e:${o.e.toFixed(2)};--a:${(o.alta ? 34 : 13) + 14 * o.c | 0}px;background:${mezcla(tinte(OCRES[i % 4], h), "#e8a04a", 0.3)};animation-duration:${T.toFixed(2)}s;animation-delay:-${((t + o.c * T) % T).toFixed(2)}s"></b>`; }).join("");
+    return HOJAS.slice(0, n).map((o, i) => { const T = seg * (0.75 + 0.6 * o.d); return `<b data-y="${o.y.toFixed(1)}" style="top:${o.y.toFixed(1)}%;--e:${o.e.toFixed(2)};--a:${(o.alta ? 34 : 13) + 14 * o.c | 0}px;background:${mezcla(tinte(OCRES[i % 4], h), "#e8a04a", 0.3)};animation-duration:${T.toFixed(2)}s;animation-delay:-${((t + o.c * T) % T).toFixed(2)}s"></b>`; }).join("");
   }
   // Mueve los astros sin redibujar la escena. Durante un eclipse retoca además los colores, sin sustituir nada: así no se pierde un toque
   let dibujada = null;
@@ -304,10 +304,20 @@
   }
   // Lo que necesitan saber las ventanas de las villas (villas.js)
   const velada = h => { const { sale, pone } = jornada(); return { h, noche: diaLocal() - (h < 12 ? 1 : 0), sale, pone, ven: momento(h).ven, si: tinte("#5b2740", h, true), no: tinte("#5b2741", h, true) }; };
+  // El viento (-1 a 1) lleva las hojas: al amainar frenan y se posan, y al arreciar desde el otro lado se levantan y vuelan hacia allí
+  function aventar(v, w) {
+    if (v.w === w || !v.clientHeight) return; const x = Math.pow(1 - Math.abs(w), 2), alto = v.clientHeight / 100;
+    for (const b of v.children) {
+      const a = b.getAnimations().find(a => a.animationName === "vuela"); if (!a) return;
+      if (!b.lista) { b.lista = true; a.currentTime = (+a.currentTime || 0) + 5000 * a.effect.getTiming().duration; }   // con vueltas de sobra por detrás, para poder ir hacia atrás
+      a.updatePlaybackRate(w); b.style.translate = `0 ${(x * Math.max(0, 70 + b.dataset.y % 7 * 3 - b.dataset.y) * alto).toFixed(1)}px`;
+    }
+    v.w = w;
+  }
   function girar(h = horaLocal()) {
     const e = eclipse(h), w = clima(), agua = document.querySelector(".lluvia"), svg = dibujada && document.querySelector(".escena svg");
     if (agua) { const x = estiloLluvia(w); if (agua.getAttribute("style") !== x) agua.setAttribute("style", x); agua.hidden = !w.agua; agua.classList.toggle("copos", w.nieve); agua.classList.toggle("brilla", w.sol); agua.classList.toggle("ventisca", w.tipo === "tormenta");
-      const v = document.querySelector(".hojas"), n = w.viento && w.agua ? w.tipo : ""; if (v) { if (v.dataset.n !== n) { v.dataset.n = n; v.innerHTML = hojarasca(w, h); } v.style.opacity = Math.min(1, w.agua * 6).toFixed(2); v.style.scale = w.w < 0 ? "-1 1" : "1 1"; }
+      const v = document.querySelector(".hojas"), n = w.viento && w.agua ? w.tipo : ""; if (v) { if (v.dataset.n !== n) { v.dataset.n = n; v.innerHTML = hojarasca(w, h); v.w = null; } v.style.opacity = Math.min(1, w.agua * 6).toFixed(2); aventar(v, w.w); }
       const y = document.querySelector("[data-arco]"), z = colorArco(w, h); if (y && y.getAttribute("opacity") !== z) y.setAttribute("opacity", z);
       const o = document.querySelector("[data-ondas]"); if (o) o.setAttribute("display", w.agua && !w.nieve ? "inline" : "none"); }
     if (svg && e.d !== dibujada.d && (Math.abs(e.d - dibujada.d) > 0.004 || !e.d || e.d === 1) || svg && w.cubre !== dibujada.w && (Math.abs(w.cubre - dibujada.w) > 0.008 || !w.cubre || w.cubre === 1)) { const t = document.createElement("template"); t.innerHTML = planeta(dibujada.S, dibujada.on, h); retocar(svg, t.content.firstElementChild); }
@@ -957,7 +967,7 @@ ${tinte(Villas.dibujo(A, L, velada(h)), h, true)}<g data-fuegos pointer-events="
 ${["escudo", "mando", "planta", "observatorio", "astillero", "taller"].map(b).join("")}
 ${pista(S, h, A, L)}
 ${on ? `<path d="M-40 480A360 330 0 0 1 680 480" fill="#74e3d0" opacity=".1"/><path d="M-40 480A360 330 0 0 1 680 480" fill="none" stroke="#74e3d0" stroke-width="4" opacity=".8" pointer-events="none"/>` : ""}
-</svg>`.replace('fill="#74e3d0" opacity=".1"/>', 'fill="#74e3d0" opacity=".1" pointer-events="none"/>') + `<div class="hojas" aria-hidden="true" data-n="${clima().viento && clima().agua ? clima().tipo : ""}" style="opacity:${Math.min(1, clima().agua * 6).toFixed(2)};scale:${clima().w < 0 ? -1 : 1} 1">${hojarasca(clima(), h)}</div><div class="lluvia${clima().nieve ? " copos" : clima().sol ? " brilla" : ""}${clima().tipo === "tormenta" ? " ventisca" : ""}" aria-hidden="true" style="${estiloLluvia(clima())}" ${clima().agua ? "" : "hidden"}><i></i><i></i><i></i></div>`;
+</svg>`.replace('fill="#74e3d0" opacity=".1"/>', 'fill="#74e3d0" opacity=".1" pointer-events="none"/>') + `<div class="hojas" aria-hidden="true" data-n="${clima().viento && clima().agua ? clima().tipo : ""}" style="opacity:${Math.min(1, clima().agua * 6).toFixed(2)}">${hojarasca(clima(), h)}</div><div class="lluvia${clima().nieve ? " copos" : clima().sol ? " brilla" : ""}${clima().tipo === "tormenta" ? " ventisca" : ""}" aria-hidden="true" style="${estiloLluvia(clima())}" ${clima().agua ? "" : "hidden"}><i></i><i></i><i></i></div>`;
   }
 
   window.Escena = { talla, fugaces, retocar, obras, senal, balizar, carrera, corren, cruza, deslizar, centrar, margen, jornada, SILUETAS, COLORES, PLANETAS, estrellas, brillar, viraje, BAHIAS, puestos, escuadras, seVen, planeta, fase, girar, eclipse, estacion, estrellaFugaz, clima, lluviaDe, caeRayo, posicion, volar, despegar, trayecto, silueta, asediar, encuentro, ASALTO, trafico, tarda, bajada, sitioIda, IDAS, formacion, pasaViajero };
