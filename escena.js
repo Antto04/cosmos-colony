@@ -390,8 +390,23 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     let T = 0; const pistas = c.map((x, i) => { T = Math.max(i ? T + 0.06 + 0.1 * az() : 0, cruza(x.v)); return { ...x, T, f: 1.3 + 1.2 * empuje(x.v), y: y0 + calles[i] * hueco, a: Math.min(8, hueco * 0.24) * (0.8 + 0.4 * az()), w: 1.7 + 0.8 * az(), o: 7 * az(), d: 0.03 * (az() - 0.5) * 2, z: 7 * az() }; });
     return { i: ++serie, k: "caza", s: az() < 0.5 ? 1 : -1, e: 0.95, en: 0, sitios: pistas.map(p => [0, 0, "caza", p.b]), pistas };
   }
+  /* Cazas fugaces: otra de cada cuatro veces, los cazas que salen (también si es uno solo) cruzan el cielo en línea recta en 1 a 3 segundos. La mitad de los grupos van en formación; en el resto, cada uno por su altura y a su velocidad.
+     pistas: b, bahía; T, segundos de un borde visible al otro; en, retraso al salir; x, puesto en la formación; f, tamaño de la llama; y, altura */
+  const FUGACES = 0.25, RELAMPAGO = [1, 3];
+  function fugaces(g, az = Math.random) {
+    const n = g.sitios.length, seg = () => RELAMPAGO[0] + (RELAMPAGO[1] - RELAMPAGO[0]) * az(), junta = n === 1 || n > 8 || az() < 0.5, T = seg(), hueco = Math.min(36, 180 / Math.max(1, n - 1)), y0 = 42 + (180 - hueco * (n - 1)) * az(), calles = g.sitios.map((_, i) => [az(), i]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+    const Y = Math.max(g.y0, Math.min(g.y, 225 - g.e * Math.max(...g.sitios.map(p => p[1]))));   // por encima de las montañas
+    return { ...g, en: 0, fugaz: true, pistas: g.sitios.map(([x, y, , b], i) => junta ? { b, T, f: 2.6, en: 0, x: x * g.e, y: Y + y * g.e } : { b, T: seg(), f: 2.6, en: 0.7 * az(), x: 0, y: y0 + calles[i] * hueco }) };
+  }
+  // Como corren(), pero rectas y sin vaivén. La estela mide siempre el doble que la de la corredora más rápida
+  function cruzan(f, t, izq, der) {
+    const W = der - izq, estela = 2 * (W + 330) / META[1], at = Math.atan2(f.sube, W), c = Math.cos(at), s = Math.sin(at), a = 20 + 11 * 2.6, b = a + estela / f.e;
+    const l = f.pistas.map(p => ({ p, x: p.x - 40 + W * (t - p.en) / p.T })); if (l.every(({ x }) => x > W + 60 + estela)) return null;
+    return l.map(({ p, x }) => ({ x: f.s > 0 ? izq + x : der - x, y: p.y + f.sube * (x / W - 0.5), g: at * 180 / Math.PI, cola: [[-a * c, -a * s], [-b * c, -b * s]] }));
+  }
   // Dónde va cada corredora a los t segundos: { x, y, g: grados, cola: por dónde ha pasado, para la estela }. Se adelantan unas a otras hasta el último tercio, en el que manda la velocidad. null: han llegado todas
   function corren(f, t, izq, der) {
+    if (f.fugaz) return cruzan(f, t, izq, der);
     if (f.pistas.every(p => t > p.T)) return null; const largo = der - izq + 330;
     return f.pistas.map(p => {
       const X = u => { const q = u / p.T, k = lim(q / 0.7); return largo * (q + p.d * Math.sin(Math.PI * k) ** 2 * Math.sin(p.z + 5 * q)); }, Y = u => p.y + p.a * (Math.sin(u * p.w + p.o) + 0.45 * Math.sin(u * p.w * 2.3 + p.z));
@@ -407,7 +422,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   /* Decide qué despega con las naves libres ({ tipo: cuántas }): casi siempre un grupo; 1 de cada 4 veces, dos o tres a la vez,
      de tipos distintos si se puede y a otras alturas; rara vez, un acorazado escoltado por cazas. Nunca más naves de las libres */
   function despegar(libres, az = Math.random) {
-    const q = { ...libres }, r = [], d = az();
+    const q = { ...libres }, r = [], d = az(), s = az();   // s: fugaces, carrera o patrulla normal; un solo sorteo por salida
     const mios = q.caza - (q.r1 || 0) - (q.r2 || 0);   // la escolta, solo de los tuyos
     if (d < ESCOLTA && q.acorazado > 0 && mios > 1) {
       const f = grupo("acorazado", q, az, 1), n = Math.min(GUARDIA.length, mios - mios % 2);
@@ -416,7 +431,8 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     for (let n = d < ESCOLTA + VARIOS ? 2 + Math.floor(az() * 2) : 1; n; n--) {
       const hay = Object.keys(VUELOS).filter(k => q[k] > 0), otros = hay.filter(k => !r.some(f => f.k === k)), ks = otros.length ? otros : hay; if (!ks.length) break;
       const f = grupo(ks[Math.floor(az() * ks.length)], q, az), { y0, y1 } = f, N = f.sitios.length;
-      if (f.k === "caza" && N > 1 && (libres.cazas || []).length >= N && az() < CARRERA) return [carrera(libres.cazas, Math.min(8, N), az)];   // las carreras van sin más patrullas a la vez
+      if (f.k === "caza" && (libres.cazas || []).length >= N) {   // las carreras y los fugaces van sin más patrullas a la vez
+        if (s < FUGACES) return [fugaces(f, az)]; if (N > 1 && s < FUGACES + CARRERA) return [carrera(libres.cazas, Math.min(8, N), az)]; }
       // Altura separada de las demás: la mejor de varias
       const lejos = y => Math.min(...r.map(o => Math.abs(o.y - y))); if (r.length) for (let j = 0; j < 12; j++) { const y = y0 + (y1 - y0) * az(); if (lejos(y) > lejos(f.y)) f.y = y; }
       f.en = r.length * (1 + 3 * az()); r.push(f);
@@ -429,7 +445,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     return { x: f.s > 0 ? izq - morro + p * largo : der + morro - p * largo, y: f.y + f.sube * (p - 0.5) + 2.5 * Math.sin(t * 0.9 + f.i) };
   }
   const TALLA = { acorazado: 0, escolta: 0, carguero: 1, explorador: 2, caza: 2 };
-  // Las carreras van en su propia capa, por delante de todas las demás naves y por detrás de los edificios
+  // Las carreras y los fugaces van en su propia capa, por delante de todas las demás naves y por detrás de los edificios
   const moverVuelos = () => { const t = Date.now(); vuelos.forEach(f => { if (!f.luz && t >= f.t0) { f.luz = 1; if (t < f.t0 + 900) senal("patrulla"); } }); vuelos = moverCapa(vuelos, "[data-vuelos]"); carreras = moverCapa(carreras, "[data-carreras]"); };
   function moverCapa(vuelos, capa) {
     const g = vuelos.length && document.querySelector(capa); if (!g) return vuelos;
@@ -834,7 +850,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     if (quieto.matches || !document.querySelector("[data-vuelos]")) return;
     vigilarFugaz(t); vigilarRayos(t); vigilarViajero(t);
     vuelos = vuelos.filter(f => t - f.t0 < 180000);
-    // A la hora de una patrulla se sortea. Las carreras salen aunque haya otras naves en el cielo, salvo en pleno ataque; las demás esperan a que esté libre
+    // A la hora de una patrulla se sortea. Las carreras y los fugaces salen aunque haya otras naves en el cielo, salvo en pleno ataque; las demás esperan a que esté libre
     const sale = (l, van) => { l.forEach(f => { f.t0 = t + f.en * 1000; }); toca = t + 30000 + Math.random() * 30000; if (van) pendiente = false; return l; };
     if (t >= toca) { const l = despegar(libres()); if (l.length && l[0].pistas && !asalto && !carreras.length) carreras = sale(l, true); else { sale([]); pendiente = true; } }
     if (pendiente && !vuelos.length && !asalto && !enCielo()) vuelos = sale(despegar({ ...libres(), cazas: [] }), true);
@@ -916,5 +932,5 @@ ${on ? `<path d="M-40 480A360 330 0 0 1 680 480" fill="#74e3d0" opacity=".1"/><p
 </svg>`.replace('fill="#74e3d0" opacity=".1"/>', 'fill="#74e3d0" opacity=".1" pointer-events="none"/>') + `<div class="hojas" aria-hidden="true" data-n="${clima().viento && clima().agua ? clima().tipo : ""}" style="opacity:${Math.min(1, clima().agua * 6).toFixed(2)}">${hojarasca(clima(), h)}</div><div class="lluvia${clima().nieve ? " copos" : clima().sol ? " brilla" : ""}" aria-hidden="true" style="${estiloLluvia(clima())}" ${clima().agua ? "" : "hidden"}><i></i><i></i><i></i></div>`;
   }
 
-  window.Escena = { retocar, obras, senal, balizar, carrera, corren, cruza, deslizar, centrar, margen, jornada, SILUETAS, COLORES, PLANETAS, estrellas, brillar, viraje, BAHIAS, puestos, escuadras, seVen, planeta, fase, girar, eclipse, estacion, estrellaFugaz, clima, lluviaDe, caeRayo, posicion, volar, despegar, trayecto, silueta, asediar, encuentro, ASALTO, trafico, tarda, bajada, sitioIda, IDAS, formacion, pasaViajero };
+  window.Escena = { fugaces, retocar, obras, senal, balizar, carrera, corren, cruza, deslizar, centrar, margen, jornada, SILUETAS, COLORES, PLANETAS, estrellas, brillar, viraje, BAHIAS, puestos, escuadras, seVen, planeta, fase, girar, eclipse, estacion, estrellaFugaz, clima, lluviaDe, caeRayo, posicion, volar, despegar, trayecto, silueta, asediar, encuentro, ASALTO, trafico, tarda, bajada, sitioIda, IDAS, formacion, pasaViajero };
 })();
