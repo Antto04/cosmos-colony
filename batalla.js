@@ -20,11 +20,12 @@
   function dibujos(nave, largo, dpr) {
     const s = Escena.SILUETAS[nave], css = getComputedStyle(document.documentElement), va = (n, d) => css.getPropertyValue(n).trim() || d, e = largo / LARGO[nave] * dpr, W = 270 * (nave === "caza" ? 0.32 : 1), H = nave === "caza" ? 44 : 120;
     B.luz = [va("--nluz", "#ffd9a0"), "#ff5a4a"];
-    return [[va("--ncas", "#8e88bd"), "#dcd8ff", B.luz[0], va("--nmot", "#fff1c9"), va("--nven", "#ffdc82")], ["#b0384a", "#ffb0b0", "#ff7a6b", "#ffd2c4", "#ffd0c0"], ["#4a4666", "#6d6990", "", "", ""]].map(([casco, borde, luz, mot, ven]) => LLAMAS.map(f => {
+    return [[va("--ncas", "#8e88bd"), "#dcd8ff", B.luz[0], va("--nmot", "#fff1c9"), va("--nven", nave === "caza" ? "#4a7f96" : "#ffdc82")], ["#b0384a", "#ffb0b0", "#ff7a6b", "#ffd2c4", "#ffd0c0"], ["#4a4666", "#6d6990", "", "", ""]].map(([casco, borde, luz, mot, ven]) => LLAMAS.map(f => {
       const c = document.createElement("canvas"); c.width = Math.ceil(W * e); c.height = Math.ceil(H * e); const x = c.getContext("2d"); x.translate(c.width / 2, c.height / 2 + (nave === "caza" ? 0 : 12 * e)); x.scale(e, e);
       if (luz) s.m.forEach(([a, b, t]) => { x.fillStyle = luz; x.beginPath(); x.moveTo(a, b - t / 2); x.lineTo(a - t * 4 * f, b); x.lineTo(a, b + t / 2); x.fill(); x.fillStyle = mot; x.beginPath(); x.arc(a, b, t * 0.7, 0, 7); x.fill(); });
       const p = new Path2D(s.d); x.lineJoin = "round"; x.lineWidth = 1.1 / e * dpr; x.strokeStyle = borde; x.stroke(p); x.fillStyle = casco; x.fill(p);
-      if (ven) { x.strokeStyle = ven; x.lineWidth = nave === "caza" ? 2.6 : 3; if (nave !== "caza") x.setLineDash([5, 6]); x.stroke(new Path2D(s.l)); }
+      if (ven && nave === "caza") { x.fillStyle = ven; x.fill(new Path2D(s.l)); }   // la cabina, lisa
+      else if (ven) { x.strokeStyle = ven; x.lineWidth = 3; x.setLineDash([5, 6]); x.stroke(new Path2D(s.l)); }
       return c;
     }));
   }

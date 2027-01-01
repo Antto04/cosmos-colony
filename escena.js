@@ -349,10 +349,10 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   }
 
   /* Naves libres que sobrevuelan el planeta, entre el cielo y las montañas. Tres siluetas de perfil, con el morro a la derecha:
-     caza, explorador (algo menor y con una antena entre la cola y la cabina), carguero con sus contenedores y acorazado con torre y cañones. l: ventanas (en el explorador, la punta de la antena; en el caza, la cabina, solo para el plano de la batalla); m: motores [x, y, alto]; e: tamaño respecto al dibujo
+     caza, explorador (algo menor y con una antena entre la cola y la cabina), carguero con sus contenedores y acorazado con torre y cañones. l: ventanas (en el explorador, la punta de la antena; en el caza, el cristal entero, solo para el plano de la batalla); m: motores [x, y, alto]; e: tamaño respecto al dibujo
      (el acorazado, un 25% menor que el primero; el carguero, un 10%). Todas las naves propias y enemigas se ven a su tamaño; solo los viajeros se reducen */
   const SILUETAS = {
-    caza: { d: "M23 1.5L11 -3Q5 -8.5 -1 -5.5L-8 -5L-15 -14H-19L-17 -4.5L-20 -3.5V3.5L-12 4L-18 11H-12L4 4.5H13Z", l: "M3 -5.3l4 1.7", m: [[-20, 0, 5]] },
+    caza: { d: "M23 1.5L11 -3Q5 -8.5 -1 -5.5L-8 -5L-15 -14H-19L-17 -4.5L-20 -3.5V3.5L-12 4L-18 11H-12L4 4.5H13Z", l: "M11 -3Q5 -8.5 -1 -5.5L1.6 -3.2Q6 -2.7 11 -3Z", m: [[-20, 0, 5]] },
     explorador: { e: 0.9, d: "M23 1.5L11 -3Q5 -8.5 -1 -5.5L-5 -5.2V-10.4Q-0.6 -10.6 1.2 -15.6L-11.6 -12.4Q-10 -10.6 -6.8 -10.4V-5.1L-8 -5L-15 -14H-19L-17 -4.5L-20 -3.5V3.5L-12 4L-18 11H-12L4 4.5H13Z", l: "M-5.4 -14.2l-1.2 -4", m: [[-20, 0, 5]] },
     carguero: { e: 0.9, d: "M-46 -4H30V5H-46ZM-57 -10H-51V-2H-57ZM-57 3H-51V11H-57ZM-53 -14H-35V13H-53ZM-33 -14H-15V13H-33ZM-13 -14H5V13H-13ZM7 -14H25V13H7ZM27 -9H37Q49 -7 52 4L47 10H27ZM29 -9V-17H31V-9Z", m: [[-57, -6, 6], [-57, 7, 6]] },
     acorazado: { e: 0.75, d: "M104 5L74 -7H-72L-78 -15H-94V17H-80L-68 21H44ZM-100 -12H-93V-3H-100ZM-100 4H-93V13H-100ZM-58 -6V-18H-50V-29H-44V-37H-39V-52H-37V-37H-32V-44H-30.5V-30H-24V-18H-12V-6ZM-4 -6V-13L0 -17H11L14 -14.5H34V-12H14V-6ZM40 -6V-11L43 -14H51L54 -12H70V-10H54V-6ZM-20 20V25L-16 28H-6L-4 26H12V24H-3V20Z", l: "M-52 -13h30M-42 -26h12M-60 2h112M-60 9h84", m: [[-100, -7.5, 7], [-100, 8.5, 7]] }
