@@ -380,7 +380,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   let tuyo = CASCO; const CON_NAVES = "[data-vuelos],[data-carreras],[data-idas],[data-llano],[data-asalto]";
   function pintarCasco(c) { const l = c ? [c, mezcla(c, "#0a0820", 0.7)] : CASCO; if (l[0] === tuyo[0]) return; tuyo = l; document.querySelectorAll(CON_NAVES).forEach(g => { g.innerHTML = ""; }); }
   function silueta(k, h, rival) {
-    const s = SILUETAS[k], n = momento(h).est, propia = rival && rival.mia, ajena = rival && rival.luz && !propia, c = mezcla(...(propia || (!rival ? tuyo : ajena ? CASCO : ROJIZO)), n), [luz, brillo, borde, vent] = ajena || propia ? [rival.luz, rival.mot, "#b9b2e0", rival.ven] : rival ? ["#ff7a6b", "#ffd2c4", "#ff9aa6", "#ff6a5e"] : ["var(--nluz,#ffd9a0)", "var(--nmot,#fff1c9)", "#b9b2e0", ""];
+    const s = SILUETAS[k], n = momento(h).est, propia = rival && rival.mia, ajena = rival && rival.luz && !propia, c = mezcla(...(propia || (!rival ? tuyo : ajena ? rival.cas || CASCO : ROJIZO)), n), [luz, brillo, borde, vent] = ajena || propia ? [rival.luz, rival.mot, "#b9b2e0", rival.ven] : rival ? ["#ff7a6b", "#ffd2c4", "#ff9aa6", "#ff6a5e"] : ["var(--nluz,#ffd9a0)", "var(--nmot,#fff1c9)", "#b9b2e0", ""];
     const sol = n < 0.5 ? mezcla("#f4f9ff", "#ffc3a0", 2 * n) : mezcla("#ffc3a0", "#a9b4ff", 2 * n - 1), rebote = n < 0.5 ? mezcla("#4f7d78", "#5d5068", 2 * n) : mezcla("#5d5068", "#2a4152", 2 * n - 1), sombra = q => mezcla(c, "#08040f", q);
     const T = { casco: c, luz: mezcla(c, sol, 0.3), luz2: mezcla(c, sol, 0.46), ala: mezcla(c, sol, 0.17), cola: sombra(0.18), panza: mezcla(sombra(0.5), rebote, 0.1), junta: sombra(0.6), cristal: `color-mix(in srgb,${vent || "var(--nven,#4a7f96)"} ${ajena ? 100 : Math.round(100 - 22 * n)}%,#0a0820)` };
     const linea = `stroke="${borde}" stroke-width="${ajena ? 2.2 : 1.2}" stroke-opacity="${(0.75 * (ajena ? Math.max(n, rival.osc) : n)).toFixed(2)}" stroke-linejoin="round" paint-order="stroke"`;
@@ -825,12 +825,18 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     });
   }
   /* Viajeros: cada 30 a 60 minutos, una nave o una formación que no es tuya cruza a lo lejos lo alto del cielo, por detrás de las nubes. El tipo, cuántas son
-     y el color de sus luces (el mismo para cabina, ventanas y estela) salen al azar, de todo el espectro. Tamaños elegidos por el autor. Pasan a su hora: si nadie mira el planeta, se pierden */
+     y sus colores (librea) salen al azar, de todo el espectro. Tamaños elegidos por el autor. Pasan a su hora: si nadie mira el planeta, se pierden */
   const demora = () => (30 + Math.random() * 30) * 60000; let viajero = Date.now() + Math.random() * demora(), lejos = [];
-  const color = () => { const h = Math.random() * 360, s = 0.55 + 0.45 * Math.random(), l = 0.35 + 0.35 * Math.random(), a = s * Math.min(l, 1 - l); return "#" + [0, 8, 4].map(n => { const k = (n + h / 30) % 12; return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, "0"); }).join(""); };
+  /* Colores de una flotilla ajena, viajera o visitante: casco, cristales y llamas, cada uno por su lado y de todo el espectro. Salen de un número al azar de 0 a 1, así que la misma flotilla lleva siempre los mismos */
+  const matiz = (h, s, l) => { const a = s * Math.min(l, 1 - l); return "#" + [0, 8, 4].map(n => { const k = (n + h * 12) % 12; return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, "0"); }).join(""); };
+  function librea(c) {
+    let n = Math.floor(c * 4294967296) >>> 0; const az = () => { n = n + 0x6d2b79f5 | 0; let t = Math.imul(n ^ n >>> 15, 1 | n); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    const casco = matiz(az(), 0.25 + 0.65 * az(), 0.2 + 0.42 * az()), ven = matiz(az(), 0.5 + 0.5 * az(), 0.4 + 0.38 * az()), luz = matiz(az(), 0.65 + 0.35 * az(), 0.52 + 0.24 * az());
+    return { cas: [casco, mezcla(casco, "#0a0820", 0.5)], luz, mot: mezcla(luz, "#ffffff", 0.5), ven };
+  }
   function pasaViajero(az = Math.random) {
     const ks = Object.keys(VUELOS), k = ks[Math.floor(az() * ks.length)], n = 1 + Math.floor(az() * 10), sitios = formacion(n, k);
-    lejos.push({ i: ++serie, t0: Date.now(), k, sitios, ...(c => ({ luz: c, mot: mezcla(c, "#ffffff", 0.5), ven: c }))(color()), e: 1 / { caza: 3, explorador: 3, carguero: 4, acorazado: 5 }[k] / (k === "acorazado" ? SILUETAS[k].e : 1), v: 50 + 30 * az(), alto: az(), s: az() < 0.5 ? 1 : -1 });
+    lejos.push({ i: ++serie, t0: Date.now(), k, sitios, ...librea(Math.random()), e: 1 / { caza: 3, explorador: 3, carguero: 4, acorazado: 5 }[k] / (k === "acorazado" ? SILUETAS[k].e : 1), v: 50 + 30 * az(), alto: az(), s: az() < 0.5 ? 1 : -1 });
   }
   function moverLejos() {
     const g = lejos.length && document.querySelector("[data-lejos]"), m = medir(g); if (!m) return;
@@ -859,7 +865,6 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     return { px: h(kx, X0, d * vx, X, Dx), py: h(k, Q, vy, y1, seg), ang: k < 1 ? Math.atan2(vy, vx + 45) * 180 / Math.PI * (1 - sua(Math.min(1, k / 0.3))) - 10 * Math.sin(Math.PI * Math.min(1, k / 0.6)) : 0,
       ch: lim((k - 0.1) / 0.2) * lim((1 - k) / 0.04), gira: d > 0 ? 1 : -Math.cos(Math.PI * sua(lim((k - 0.5) / 0.3))), fin: k >= 1 };
   }
-  const tono = c => { const f = n => { const k = (n + c * 12) % 12; return Math.round(255 * (0.55 - 0.4 * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, "0"); }; return "#" + f(0) + f(8) + f(4); };
   const PATAS = { caza: [[-9, 4], [9, 5]], explorador: [[-8, 4], [8, 5]], carguero: [[-38, 11.7], [32, 9.9]], acorazado: [[-45, 15], [28, 15]] };
   let asoma = 0;   // cuándo empezó a verse la pista
   function pista(S, h, A, L) {
@@ -869,8 +874,8 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     const asfalto = mezcla("#b3a6b4", "#e6ecf6", 0.6 * nieva(A, 3)), raya = "#fff6ea", orden = l.slice().sort((a, b) => a.pl - b.pl);
     const suelo = `<path d="M-600 592H1240V${FONDO + 1}H-600Z" fill="${asfalto}"/><path d="M-600 592H1240" stroke="${raya}" stroke-width="2" opacity=".6"/>` + Array.from({ length: PLAZAS }, (_, j) => { const [x, y] = PLAZA(j); return `<ellipse cx="${x}" cy="${y}" rx="50" ry="7" fill="#7d7088" opacity=".45"/><ellipse cx="${x}" cy="${y}" rx="50" ry="7" fill="none" stroke="${raya}" stroke-width="1.6" opacity=".7"/>`; }).join("")
       + `<path d="${Array.from({ length: 47 }, (_, j) => j * 39 - 594).filter(x => x < -10 || x > 645).map(x => `M${x} 622h20`).join("")}" stroke="${raya}" stroke-width="2.6" opacity=".7"/>` + Array.from({ length: 47 }, (_, j) => `<rect x="${j * 39 - 596}" y="589" width="4" height="4" rx="1.5" fill="#5b2740"/>`).join("");
-    const naves = orden.map(x => { const [a, b] = PLAZA(x.pl), T = POSADA[x.k], c = tono(x.c || 0), baja = bajan.has(x.i) && !quieto.matches, e = SILUETAS[x.k].e || 1;
-      return `<g data-h="${x.i}"><ellipse cx="${a}" cy="${b}" rx="${{ caza: 20, explorador: 18, carguero: 38, acorazado: 52 }[x.k]}" ry="4" fill="#1d1730" opacity=".5"/><g transform="translate(${a} ${b - T.b}) scale(${T.e})">${chorros(x.k)}<path d="${PATAS[x.k].map(([p, q]) => `M${p} ${q - 2}V${T.b / T.e}m-3 0h6`).join("")}" stroke="#2a2340" stroke-width="2" fill="none"/>${silueta(x.k, h, { luz: c, mot: mezcla(c, "#ffffff", 0.5), ven: c, osc: 0.4 })}</g></g>`.replace('data-h=', baja ? 'display="none" data-h=' : 'class="posada" data-h='); }).join("");
+    const naves = orden.map(x => { const [a, b] = PLAZA(x.pl), T = POSADA[x.k], baja = bajan.has(x.i) && !quieto.matches, e = SILUETAS[x.k].e || 1;
+      return `<g data-h="${x.i}"><ellipse cx="${a}" cy="${b}" rx="${{ caza: 20, explorador: 18, carguero: 38, acorazado: 52 }[x.k]}" ry="4" fill="#1d1730" opacity=".5"/><g transform="translate(${a} ${b - T.b}) scale(${T.e})">${chorros(x.k)}<path d="${PATAS[x.k].map(([p, q]) => `M${p} ${q - 2}V${T.b / T.e}m-3 0h6`).join("")}" stroke="#2a2340" stroke-width="2" fill="none"/>${silueta(x.k, h, { ...librea(x.c || 0), osc: 0.4 })}</g></g>`.replace('data-h=', baja ? 'display="none" data-h=' : 'class="posada" data-h='); }).join("");
     return `${campo}<g ${va ? `class="asoma" ${tr}` : ""} role="button" tabindex="0" data-a="edificio" data-v="pista" aria-label="Pista de visitantes: ${l.length} de ${PLAZAS} plazas ocupadas">${tinte(suelo, h, true)}<rect class="et" x="-600" y="592" width="1840" height="58" style="fill:transparent"/></g><g data-pista pointer-events="none">${naves}</g>`;
   }
   const PLAZAS = 10;
@@ -988,5 +993,5 @@ ${on ? `<path d="M-40 480A360 330 0 0 1 680 480" fill="#74e3d0" opacity=".1"/><p
 </svg>`.replace('fill="#74e3d0" opacity=".1"/>', 'fill="#74e3d0" opacity=".1" pointer-events="none"/>') + `<div class="hojas" aria-hidden="true" data-n="${clima().viento && clima().agua ? clima().tipo : ""}" style="opacity:${Math.min(1, clima().agua * 6).toFixed(2)}">${hojarasca(clima(), h)}</div><div class="lluvia${clima().nieve ? " copos" : clima().sol ? " brilla" : ""}${clima().tipo === "tormenta" ? " ventisca" : ""}" aria-hidden="true" style="${estiloLluvia(clima())}" ${clima().agua ? "" : "hidden"}><i></i><i></i><i></i></div>`;
   }
 
-  window.Escena = { talla, fugaces, retocar, obras, senal, balizar, carrera, corren, cruza, deslizar, centrar, margen, jornada, SILUETAS, COLORES, PLANETAS, estrellas, brillar, viraje, BAHIAS, puestos, escuadras, seVen, planeta, fase, girar, eclipse, estacion, estrellaFugaz, sembrar, clima, lluviaDe, caeRayo, posicion, volar, despegar, trayecto, silueta, pintarCasco, aire, asediar, encuentro, ASALTO, trafico, tarda, bajada, sitioIda, IDAS, formacion, pasaViajero };
+  window.Escena = { talla, fugaces, retocar, obras, senal, balizar, carrera, corren, cruza, deslizar, centrar, margen, jornada, SILUETAS, COLORES, PLANETAS, estrellas, brillar, viraje, BAHIAS, puestos, escuadras, seVen, planeta, fase, girar, eclipse, estacion, estrellaFugaz, sembrar, clima, lluviaDe, caeRayo, posicion, volar, despegar, trayecto, silueta, librea, pintarCasco, aire, asediar, encuentro, ASALTO, trafico, tarda, bajada, sitioIda, IDAS, formacion, pasaViajero };
 })();

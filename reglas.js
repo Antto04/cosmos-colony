@@ -358,7 +358,7 @@
   function desmontarBahias(S) { let n = 0; for (;;) { const h = S.naves.find(x => x.r && suelta(x)); if (!h) return n; desmontar(S, h.i); n++; } }
 
   /* Visitantes: pilotos sin rumbo que aterrizan cada 12 a 24 horas, de 1 a 10, en una pista de 10 plazas. S.hue: n, cuándo llegan los próximos; l, los que esperan,
-     fuera de S.naves (pl: plaza; lle: cuándo llegaron; c: color de sus luces, de 0 a 1). Primero se sortea qué tipos vienen, en cualquier combinación, y luego cada nave.
+     fuera de S.naves (pl: plaza; lle: cuándo llegaron; c: número del que salen sus colores, de 0 a 1). Primero se sortea qué tipos vienen, en cualquier combinación, y luego cada nave.
      Niveles y estrellas salen como en los contenedores. Si la pista está llena, pasan de largo */
   const PLAZAS = 10, PRIMERA = 10;
   function visita(S) {
