@@ -384,7 +384,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     const n = momento(h).est, propia = rival && rival.mia, ajena = rival && rival.luz && !propia, c = mezcla(...(propia || (!rival ? tuyo : ajena ? rival.cas || CASCO : ROJIZO)), n), [luz, brillo, borde, vent] = ajena || propia ? [rival.luz, rival.mot, "#b9b2e0", rival.ven] : rival ? ["#ff7a6b", "#ffd2c4", "#ff9aa6", "#ff6a5e"] : ["var(--nluz,#ffd9a0)", "var(--nmot,#fff1c9)", "#b9b2e0", ""];
     const sol = n < 0.5 ? mezcla("#f4f9ff", "#ffc3a0", 2 * n) : mezcla("#ffc3a0", "#a9b4ff", 2 * n - 1), rebote = n < 0.5 ? mezcla("#4f7d78", "#5d5068", 2 * n) : mezcla("#5d5068", "#2a4152", 2 * n - 1), sombra = q => mezcla(c, "#08040f", q);
     return { n, ajena, luz, brillo, borde, vent, sol, mezcla, casco: c, luz1: mezcla(c, sol, 0.3), luz2: mezcla(c, sol, 0.46), ala: mezcla(c, sol, 0.17), cola: sombra(0.18), panza: mezcla(sombra(0.5), rebote, 0.1), junta: sombra(0.6), cristal: `color-mix(in srgb,${vent || "var(--nven,#4a7f96)"} ${ajena ? 100 : Math.round(100 - 22 * n)}%,#0a0820)`,
-      grueso: ajena ? 2.2 : 1.2, filo: +(0.75 * (ajena ? Math.max(n, rival.osc) : n)).toFixed(2), llama: ajena ? 0.95 : 0.55, lado: 0.13 * (1 - 0.4 * n) };
+      grueso: ajena ? 2.2 : 1.2, filo: +(0.75 * (ajena ? Math.max(n, rival.osc) : n)).toFixed(2), llama: ajena ? 0.95 : 0.55, senal: ajena ? 1 : (0.65 + 0.35 * n).toFixed(2), lado: 0.13 * (1 - 0.4 * n) };
   }
   function silueta(k, h, rival) {
     const s = SILUETAS[k], T = tonos(h, rival), { n, ajena, luz, brillo, vent } = T;
@@ -397,8 +397,8 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   function voltear(c, [k, rival], giro, resto) {
     const con = giro && Cuerpo.tiene(k), plana = c.plana = c.plana && c.contains(c.plana) ? c.plana : c.querySelector("[data-plana]"); let g = c.cuerpo && c.contains(c.cuerpo) ? c.cuerpo : null; if (!con && !g) return false;
     if (!con) { g.remove(); plana.removeAttribute("display"); [...c.children].forEach(x => x.removeAttribute("transform")); c.resto = ""; return false; }
-    if (!g) { g = document.createElementNS("http://www.w3.org/2000/svg", "g"); c.cuerpo = g; c.resto = ""; g.dataset.cuerpo = ""; plana.after(g); plana.setAttribute("display", "none"); g.tonos = tonos(horaLocal(), rival); }
-    const [id, d, r] = Cuerpo.dibuja(k, g.tonos, giro), gr = (Math.round(r * 2) / 2).toFixed(1); if (g.clave !== id) { g.clave = id; g.innerHTML = d; } if (g.gr !== gr) { g.gr = gr; g.setAttribute("transform", `rotate(${gr})`); } if (resto && c.resto !== resto) { c.resto = resto; for (const x of c.children) if (x !== g && x !== plana) x.setAttribute("transform", resto); } return true;
+    if (!g) { g = document.createElementNS("http://www.w3.org/2000/svg", "g"); c.cuerpo = g; c.resto = ""; g.azar = Math.random() * 283; g.dataset.cuerpo = ""; plana.after(g); plana.setAttribute("display", "none"); g.tonos = tonos(horaLocal(), rival); }
+    const [id, d, r] = Cuerpo.dibuja(k, g.tonos, giro), gr = (Math.round(r * 2) / 2).toFixed(1); if (g.clave !== id) { g.clave = id; g.style.setProperty("--fase", `-${Math.round((performance.now() + g.azar) % 283)}ms`); g.innerHTML = d; } if (g.gr !== gr) { g.gr = gr; g.setAttribute("transform", `rotate(${gr})`); } if (resto && c.resto !== resto) { c.resto = resto; for (const x of c.children) if (x !== g && x !== plana) x.setAttribute("transform", resto); } return true;
   }
   /* Postura de una nave que despega o aterriza, con el recorrido y el morro de siempre (q, de sitioIda). En la subida y la bajada inclinadas enseña el lomo; sobre los chorros se abre en tres cuartos
      hacia quien mira, y se endereza al posarse. Devuelve [giro, resto], para voltear; sin resto cuando no se ven ni los chorros ni las patas */

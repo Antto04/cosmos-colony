@@ -30,7 +30,16 @@
     const cabina = [p, q].flatMap(([c, d, e, f]) => [[c, d, f, e], [a, c, e], [d, b, f]]).concat([[p[2], p[3], q[3], q[2]], [a, p[2], q[2]], [b, p[3], q[3]]]).map(v => cara("cristal", ...v));
     return { cuerpo: pieza(cuerpo, 1), der: pieza(ala(1)), izq: pieza(ala(-1)), cola: pieza(cola), cabina: pieza(cabina), motor: [-20, 2.5] };
   }
-  const NAVES = { caza: caza() };
+  /* Explorador: el caza, un poco más pequeño (e), con una antena en el lomo. El plato es un cuenco hueco: por dentro y por fuera son piezas distintas.
+     señal: por dónde sale, del foco hacia el cielo */
+  function explorador() {
+    const C = [-5.2, -14, 0], u = [0.97, -0.243, 0], n = [-0.243, -0.97, 0], dentro = [], fuera = [], foco = [-6.4, -18.9, 0];   // centro del borde, dirección de proa del plato y hacia dónde mira
+    const aro = (r, h) => Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6; return [0, 1, 2].map(j => C[j] + u[j] * r * Math.cos(a) - n[j] * h + (j === 2 ? r * Math.sin(a) : 0)); }), A = [aro(6.6, 0), aro(4.5, 2.4), aro(0.05, 3.7)];
+    A.slice(1).forEach((b, k) => b.forEach((p, i) => { const j = (i + 1) % 12, l = [A[k][i], A[k][j], b[j], p], o = res(foco, medio(l)); dentro.push(hacia(o, cara("plato", ...l))); fuera.push(hacia(o.map(v => -v), cara("casco", ...l))); }));
+    const [a, b, z] = [-6.8, -5, 0.9], V = (x, y, w) => [x, y, w], lado = s => cara("casco", V(a, -4.4, s), V(b, -4.4, s), V(b, -10.6, s), V(a, -10.6, s)), canto = (x, t) => cara(t, V(x, -4.4, z), V(x, -4.4, -z), V(x, -10.6, -z), V(x, -10.6, z));
+    return { ...caza(), e: 0.9, mastil: pieza([lado(z), lado(-z), canto(a, "cola"), canto(b, "junta")]), dentro: pieza(dentro), fuera: pieza(fuera), plato: C, eje: n, senal: [[-5.4, -14.2, 0], [-6.6, -18.2, 0]] };
+  }
+  const NAVES = { caza: caza(), explorador: explorador() };
 
   const ALTURA = 0.2, LEJOS = 190, cp = Math.cos(ALTURA), sp = Math.sin(ALTURA);   // desde cuánto más arriba se mira, en radianes, y perspectiva
   const trazo = p => "M" + p.map(v => v[0].toFixed(2) + " " + v[1].toFixed(2)).join("L") + "Z";
@@ -43,11 +52,11 @@
   /* Dibujo de una nave. En radianes: rumbo (0, a la derecha; π/2, hacia quien mira; π, a la izquierda), ladeo (positivo, baja el ala de quien mira cuando va a la derecha) y morro (positivo, arriba).
      T: los tonos de Escena.tonos. fuego: fuerza de los motores, de 0 a 1; empuje: largo de la llama */
   function hacer(k, T, rumbo, ladeo, morro, fuego, empuje) {
-    const N = NAVES[k], { mezcla, casco: c, sol } = T, cr = Math.cos(rumbo), sr = Math.sin(rumbo), cl = Math.cos(ladeo), sl = Math.sin(ladeo), cm = Math.cos(morro), sm = Math.sin(morro);
+    const N = NAVES[k], E = N.e || 1, { mezcla, casco: c, sol } = T, cr = Math.cos(rumbo), sr = Math.sin(rumbo), cl = Math.cos(ladeo), sl = Math.sin(ladeo), cm = Math.cos(morro), sm = Math.sin(morro);
     const gira = ([x, y, z]) => { const a = y * cl + z * sl, b = z * cl - y * sl, X = x * cm + a * sm; return [X * cr - b * sr, a * cm - x * sm, X * sr + b * cr]; };
-    const ve = v => { const [x, y, z] = gira(v), e = LEJOS / (LEJOS - z * cp + y * sp); return [x * e, (y * cp + z * sp - 0.6) * e]; };
+    const ve = v => { const [x, y, z] = gira(v), e = LEJOS / (LEJOS - z * cp + y * sp); return [x * e * E, (y * cp + z * sp - 0.6) * e * E]; };
     const ojo = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(v => { const [, y, z] = gira(v); return z * cp - y * sp; }), lejos = ojo.map(v => v * LEJOS);   // dónde queda quien mira, en los ejes de la nave
-    const som = q => mezcla(c, "#08040f", Math.min(1, q)), FIJO = { junta: T.junta, tobera: som(0.72) }, BRILLO = { ala: 0.18, raiz: 0.47, canto: 0.5, casco: 0.42 };
+    const som = q => mezcla(c, "#08040f", Math.min(1, q)), FIJO = { junta: T.junta, tobera: som(0.72) }, BRILLO = { ala: 0.18, raiz: 0.47, canto: 0.5, casco: 0.42, plato: 0.62 };
     // Cada cara se aclara cuanto más mira al cielo, y un poco si mira a la derecha: así se distinguen los dos costados
     const color = f => {
       if (FIJO[f.t]) return FIJO[f.t]; const n = gira(f.n).map(v => Math.round(v * 8) / 8), alto = -n[1], lado = n[0] * T.lado;
@@ -58,11 +67,20 @@
     // Las caras de una pieza que quedan a la vista no se tapan entre sí: las del mismo color van en un solo trazo, que cuesta mucho menos de pintar
     const pinta = p => { const u = new Map(); N[p].filter(f => pun(f.n, res(lejos, f.m)) > 0).forEach(f => { const q = color(f); u.set(q, (u.get(q) || "") + trazo(f.p.map(ve))); }); const v = [...u].map(([q, d]) => [d, q]); return (T.filo && p !== "cabina" ? `<path d="${v.map(x => x[0]).join("")}" fill="none" stroke="${T.borde}" stroke-width="${T.grueso}" stroke-opacity="${T.filo}" stroke-linejoin="round"/>` : "") + v.map(([d, q]) => `<path d="${d}" ${q[0] === "#" ? `fill="${q}" stroke="${q}"` : `style="fill:${q};stroke:${q}"`} stroke-width=".18" stroke-linejoin="round"/>`).join(""); };
     // Llama: lo que envuelve el círculo del motor y la punta. De frente se acorta y de espaldas es un disco
-    const [mx, r] = N.motor, cono = (r, L) => envuelve(Array.from({ length: 14 }, (_, i) => ve([mx - 0.1, r * Math.cos(i * 0.4488), r * Math.sin(i * 0.4488)])).concat([ve([mx - L, 0, 0])]));
-    const llama = fuego > 0.02 ? `<g opacity="${(T.llama * fuego).toFixed(2)}"><g class="llamea"><path d="${cono(r, 19 * empuje)}" style="fill:${T.luz}"/><path d="${cono(r * 0.52, 11.5 * empuje)}" style="fill:color-mix(in srgb,${T.brillo} 50%,#fff)"/></g></g>` : "", boca = `<path d="${cono(r * 0.96, 1.6)}" style="fill:${T.brillo}"/>`;
-    // De atrás adelante. Las piezas están separadas por planos, así que basta con saber a qué lado de cada uno está quien mira
-    const [lejana, cercana] = ojo[2] > 0 ? ["izq", "der"] : ["der", "izq"], lomo = ojo[0] > 0 ? ["cola", "cabina"] : ["cabina", "cola"], centro = ojo[1] < 0 ? ["cuerpo", ...lomo] : [...lomo, "cuerpo"];
-    return (ojo[0] > 0 ? llama + boca : "") + [lejana, ...centro, cercana].map(pinta).join("") + (ojo[0] > 0 ? "" : boca + llama);
+    const [mx, r] = N.motor, cono = (r, L) => envuelve(Array.from({ length: 14 }, (_, i) => ve([mx - 0.1, r * Math.cos(i * 0.4488), r * Math.sin(i * 0.4488)])).concat([ve([mx - L, 0, 0])]).map(p => local(p)));
+    // El temblor de la llama la encoge a lo largo: se dibuja desde la boca del motor (o) y en su dirección (da)
+    const o = ve([mx, 0, 0]), po = ve([mx - 20, 0, 0]), da = Math.atan2(po[1] - o[1], po[0] - o[0]), ca = Math.cos(da), sa = Math.sin(da), local = ([x, y]) => [(x - o[0]) * ca + (y - o[1]) * sa, (y - o[1]) * ca - (x - o[0]) * sa], enBoca = `transform="translate(${o[0].toFixed(2)} ${o[1].toFixed(2)}) rotate(${(da * 180 / Math.PI).toFixed(1)})"`;
+    const llama = fuego > 0.02 ? `<g ${enBoca} opacity="${(T.llama * fuego).toFixed(2)}"><g class="llamea"><path d="${cono(r, 19 * empuje)}" style="fill:${T.luz}"/><path d="${cono(r * 0.52, 11.5 * empuje)}" style="fill:color-mix(in srgb,${T.brillo} 50%,#fff)"/></g></g>` : "", boca = `<path ${enBoca} d="${cono(r * 0.96, 1.6)}" style="fill:${T.brillo}"/>`;
+    /* De atrás adelante. Las piezas están separadas por planos, así que basta con saber a qué lado de cada uno está quien mira: las alas y el cuerpo, por el costado; lo del lomo, por encima de todo ello;
+       y en el lomo, la cola, la antena y la cabina, por planos inclinados que pasan entre ellas */
+    const delante = (a, b, c) => a * lejos[0] + b * lejos[1] > c, [lejana, cercana] = ojo[2] > 0 ? ["izq", "der"] : ["der", "izq"], bajo = [lejana, "cuerpo", cercana].map(pinta).join("");
+    let lomo;
+    if (N.plato) {
+      const haz = N.senal.map(ve), abierto = pun(N.eje, res(lejos, N.plato)) > 0, senal = `<path d="M${haz.map(v => v[0].toFixed(2) + " " + v[1].toFixed(2)).join("L")}" fill="none" style="stroke:${T.luz}" stroke-width="1.35" stroke-linecap="round" opacity="${T.senal}"/>`;
+      const plato = abierto ? pinta("dentro") + senal + pinta("fuera") : senal + pinta("fuera"), antena = pun(N.eje, res(lejos, N.plato)) > -3.5 ? pinta("mastil") + plato : plato + pinta("mastil");
+      const resto = delante(1, 0.6, -5.7) ? antena + pinta("cabina") : pinta("cabina") + antena; lomo = delante(9.2, -7, -35) ? pinta("cola") + resto : resto + pinta("cola");
+    } else lomo = (ojo[0] > 0 ? ["cola", "cabina"] : ["cabina", "cola"]).map(pinta).join("");
+    return (ojo[0] > 0 ? llama + boca : "") + (ojo[1] < 0 ? bajo + lomo : lomo + bajo) + (ojo[0] > 0 ? "" : boca + llama);
   }
   /* Las posturas se redondean (3° de rumbo y ladeo, 6° de morro) y las naves que coinciden comparten el dibujo. Devuelve [clave, dibujo, grados]: si la clave no cambia, no hay nada que repintar;
      grados: lo que falta de morro, que se consigue girando el dibujo ya hecho, casi gratis */

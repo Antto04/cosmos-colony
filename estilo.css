@@ -197,7 +197,7 @@ textarea{font:13px/1.4 monospace;width:100%;border:0;border-radius:8px;padding:8
 .llama{transform-box:fill-box;transform-origin:100% 50%;animation:llama .1415s ease-in-out infinite alternate}@keyframes llama{from{transform:scaleX(.7)}to{transform:scaleX(1)}}
 /* La pista aparece poco a poco sobre el campo */
 .asoma{animation:asoma 2.5s ease-in-out both}.cede{animation:asoma 2.5s ease-in-out reverse both}@keyframes asoma{from{opacity:0}to{opacity:1}}
-.llamea{animation:llamea .11s ease-in-out infinite alternate}@keyframes llamea{from{opacity:.72}to{opacity:1}}
+.llamea{transform-origin:0 0;animation:llama .1415s ease-in-out var(--fase,0s) infinite alternate}   /* en cuerpo.js. --fase: por dónde iba, para que no vuelva a empezar al repintar */
 /* Naves de visitantes ya posadas: motores apagados */
 .posada .llama{display:none}
 .tj .ops button.p{background:var(--sol)}.tj .ops button:disabled{color:inherit}
