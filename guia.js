@@ -45,16 +45,21 @@
   }
   function ver(S, V) {
     while (S.tut && !S.trep && PASOS[S.tut - 1].hecho && PASOS[S.tut - 1].hecho(S)) S.tut++;
-    const c = S.trep ? null : toca(S, V), e = $("#guia"), p = c || S.tut && PASOS[S.tut - 1], raiz = document.documentElement; document.querySelectorAll("." + LUZ).forEach(b => b.classList.remove(LUZ)); e.hidden = !p;
-    if (!p) { raiz.style.removeProperty("--guia"); antes = ""; return; }
+    const c = S.trep ? null : toca(S, V), e = $("#guia"), p = c || S.tut && PASOS[S.tut - 1], raiz = document.documentElement; e.hidden = !p;
+    if (!p) { iluminar([]); raiz.style.removeProperty("--guia"); antes = ""; return; }
     const sigue = c ? "Entendido" : S.trep && S.tut < PASOS.length ? "Siguiente" : p.hecho && !S.trep ? "" : "Entendido";
     let h = c ? "" : `<div><h3>${p.t} <small>${S.tut} de ${PASOS.length}</small></h3>${S.tut < PASOS.length ? `<button data-a="guiano" data-v="" aria-label="${S.trep ? "Cerrar" : "Saltar"} tutorial">${S.trep ? "Cerrar" : "Saltar"}</button>` : ""}</div><p>${p.x(S, V)}</p>${sigue ? `<div class="ops"><button class="p" data-a="guiasi" data-v="">${sigue}</button></div>` : ""}`;
     if (c) h = `<div><h3>${c.t}</h3><button data-a="guiacalla" data-v="">No más avisos</button></div><p>${c.x}</p><div class="ops"><button class="p" data-a="guiasi" data-v="${c.k}">Entendido</button></div>`;
     if (h !== antes) e.innerHTML = antes = h;
     const f = $("#fp"), abajo = innerHeight - (f || $("#nav")).getBoundingClientRect().top; e.style.bottom = abajo + 8 + "px"; raiz.style.setProperty("--guia", e.offsetHeight + 16 + "px");
-    const clave = c ? c.k : S.tut, s = (c ? c.va : p.va(S, V)).find(x => $(x)), l = s ? [...document.querySelectorAll(s)] : []; l.forEach(b => b.classList.add(LUZ));
+    const clave = c ? c.k : S.tut, s = (c ? c.va : p.va(S, V)).find(x => $(x)), l = s ? [...document.querySelectorAll(s)] : []; iluminar(l);
     // La primera vez que algo se ilumina en la pantalla, se acerca si queda fuera de la vista. Un momento después: al cambiar de sección, la pantalla vuelve arriba
     if (s && llevado !== clave + s) { llevado = clave + s; setTimeout(acercar, 80); }
+  }
+  // Solo toca lo que cambia, y todas las luces laten al mismo compás: quitarla y ponerla en cada latido del juego la cortaba a medias
+  function iluminar(l) {
+    document.querySelectorAll("." + LUZ).forEach(b => { if (!l.includes(b)) b.classList.remove(LUZ); });
+    l.forEach(b => { if (b.classList.contains(LUZ)) return; b.classList.add(LUZ); if (b.getAnimations) b.getAnimations().forEach(a => { if (a.animationName === LUZ) a.startTime = 0; }); });
   }
   function acercar() {
     const b = $("#pagina ." + LUZ), e = $("#guia"); if (!b || e.hidden) return; const r = b.getBoundingClientRect(), g = e.getBoundingClientRect().top; if (r.top >= 60 && r.bottom <= g - 10) return;
