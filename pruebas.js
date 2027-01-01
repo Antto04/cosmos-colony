@@ -354,6 +354,10 @@ S = flota(100, 12, 4); S.vis = 0; R.lanzar(S, "combate", 2, R.mejores(S, "combat
 ok(S.mis.length === 0 && S.an.length === 1 && S.an[0].a.c > 20 && S.t - S.vis > 2880 && /48 horas|averiada/.test(S.an[0].why));
 S = flota(100, 12, 4); R.lanzar(S, "exploracion", 2, R.mejores(S, "exploracion", 2), { au: { c: 0 } }); ok(R.detener(S, S.mis[0].i)); R.avanzar(S, 400);
 if (S.mis.length) { ok(R.pendiente(S, S.mis[0])); R.combatir(S, S.mis[0].i); R.avanzar(S, 400); } ok(!S.mis.length && S.an.length === 1);
+// Detener de una vez todas las automáticas de un tipo: un solo resumen con las cuentas sumadas; lo demás sigue
+S = flota(100, 12, 4); for (let j = 0; j < 3; j++) R.lanzar(S, "exploracion", 2, R.flotilla(S, "exploracion", 2, []), { au: { c: j, pz: 5 } }); R.lanzar(S, "exploracion", 2, R.flotilla(S, "exploracion", 2, [])); R.lanzar(S, "combate", 1, R.flotilla(S, "combate", 1, []), { au: { c: 9 } });
+ok(S.mis.length === 5 && R.detenerTipo(S, "exploracion") === 3 && S.an.length === 1 && S.an[0].n === 3 && S.an[0].a.c === 3 && S.an[0].a.pz === 15 && S.mis.length === 5 && S.mis.filter(m => m.au).length === 1);
+ok(R.detenerTipo(S, "exploracion") === 0 && R.detenerTipo(S, "combate") === 1 && S.an.length === 2 && !S.an[0].n && S.an[0].sn === 1);
 // Misión guardada con las reglas anteriores
 S = R.nuevo(); const v0 = S.naves.slice(0, 3); S.mis = [{ i: 77, k: "combate", sn: 1, ids: v0.map(h => h.i), p: 1, r: 1, ec: 0, gan: { esc: 50 }, t0: 0, t1: 20 }]; S.naves.forEach(h => { delete h.mis; }); v0.forEach(h => { h.mis = 77; }); R.completar(S); R.avanzar(S, 21); ok(!S.mis.length && S.esc === 650 && v0.every(h => !h.mis));
 // Fusión por casillas: la vista previa coincide con el resultado
