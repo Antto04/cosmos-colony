@@ -446,7 +446,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   }
   const TALLA = { acorazado: 0, escolta: 0, carguero: 1, explorador: 2, caza: 2 };
   // Las carreras y los fugaces van en su propia capa, por delante de todas las demás naves y por detrás de los edificios
-  const moverVuelos = () => { const t = Date.now(); vuelos.forEach(f => { if (!f.luz && t >= f.t0) { f.luz = 1; if (t < f.t0 + 900) senal("patrulla"); } }); vuelos = moverCapa(vuelos, "[data-vuelos]"); carreras = moverCapa(carreras, "[data-carreras]"); };
+  const moverVuelos = () => { const t = Date.now(); vuelos.concat(carreras).forEach(f => { if (!f.luz && t >= f.t0) { f.luz = 1; if (t < f.t0 + 900) senal("patrulla"); } }); vuelos = moverCapa(vuelos, "[data-vuelos]"); carreras = moverCapa(carreras, "[data-carreras]"); };
   function moverCapa(vuelos, capa) {
     const g = vuelos.length && document.querySelector(capa); if (!g) return vuelos;
     const m = medir(g); if (!m) return vuelos;
