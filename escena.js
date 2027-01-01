@@ -395,10 +395,22 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   /* Nave de canto: si tiene cuerpo, sustituye a la silueta dentro de c mientras se da la vuelta. giro: { rumbo, ladeo, morro, fuego }, o null si va de lado. Devuelve si lo ha dibujado.
      de: [tipo, colores]. Lo demás que lleva la nave (chorros y patas) sigue como estaba, así que recibe aquí la transformación que tenía todo junto (resto) */
   function voltear(c, [k, rival], giro, resto) {
-    const con = giro && Cuerpo.tiene(k), plana = c.querySelector("[data-plana]"); let g = c.querySelector("[data-cuerpo]"); if (!con && !g) return false;
-    if (!con) { g.remove(); plana.removeAttribute("display"); [...c.children].forEach(x => x.removeAttribute("transform")); return false; }
-    if (!g) { g = document.createElementNS("http://www.w3.org/2000/svg", "g"); g.dataset.cuerpo = ""; plana.after(g); plana.setAttribute("display", "none"); g.tonos = tonos(horaLocal(), rival); }
-    g.innerHTML = Cuerpo.dibuja(k, g.tonos, giro); [...c.children].forEach(x => { if (x !== g && x !== plana) x.setAttribute("transform", resto); }); return true;
+    const con = giro && Cuerpo.tiene(k), plana = c.plana = c.plana && c.contains(c.plana) ? c.plana : c.querySelector("[data-plana]"); let g = c.cuerpo && c.contains(c.cuerpo) ? c.cuerpo : null; if (!con && !g) return false;
+    if (!con) { g.remove(); plana.removeAttribute("display"); [...c.children].forEach(x => x.removeAttribute("transform")); c.resto = ""; return false; }
+    if (!g) { g = document.createElementNS("http://www.w3.org/2000/svg", "g"); c.cuerpo = g; c.resto = ""; g.dataset.cuerpo = ""; plana.after(g); plana.setAttribute("display", "none"); g.tonos = tonos(horaLocal(), rival); }
+    const [id, d, r] = Cuerpo.dibuja(k, g.tonos, giro), gr = (Math.round(r * 2) / 2).toFixed(1); if (g.clave !== id) { g.clave = id; g.innerHTML = d; } if (g.gr !== gr) { g.gr = gr; g.setAttribute("transform", `rotate(${gr})`); } if (resto && c.resto !== resto) { c.resto = resto; for (const x of c.children) if (x !== g && x !== plana) x.setAttribute("transform", resto); } return true;
+  }
+  /* Postura de una nave que despega o aterriza, con el recorrido y el morro de siempre (q, de sitioIda). En la subida y la bajada inclinadas enseña el lomo; sobre los chorros se abre en tres cuartos
+     hacia quien mira, y se endereza al posarse. Devuelve [giro, resto], para voltear; sin resto cuando no se ven ni los chorros ni las patas */
+  function postura(q, sube) {
+    const r = q.g * Math.PI / 180, d = q.l > 0 ? 1 : -1, ch = q.chorro || 0, morro = Math.atan2(-Math.sin(r), d * Math.cos(r)), abre = 0.62 * ch * suave(((q.aire === undefined ? 400 : q.aire) - 3) / 90);
+    return [{ rumbo: (d > 0 ? 0 : Math.PI) + d * abre, ladeo: d * 0.85 * suave((Math.abs(morro) - 0.3) / 0.8), morro, fuego: 1 - ch, empuje: !sube ? 1 : ch ? 1 + 0.9 * Math.sin(Math.PI * (1 - ch)) : 1.35 }, (ch > 0 || q.aire < 95) && `scale(${(d * Math.cos(abre)).toFixed(2)} 1) rotate(${Math.round(-morro * 180 / Math.PI)})`];
+  }
+  /* Polvo que levantan los chorros cerca del suelo: bocanadas que se abren hacia los lados. g: dónde; x, y: bajo la nave; ch: fuerza de los chorros; aire: altura; e: tamaño */
+  const POLVO = { caza: 1, explorador: 1, carguero: 1.9, acorazado: 2.4 };
+  function polvo(g, x, y, ch, aire, e, i) {
+    const k = ch * lim(1 - aire / 46), t = Date.now() / 1000; if (k < 0.03) { if (g.firstChild) g.innerHTML = ""; return; } const paso = Math.floor(t * 20); if (g.paso === paso) return; g.paso = paso; const c = mezcla("#efe2cf", "#8d8aa0", momento(horaLocal()).est);
+    g.innerHTML = Array.from({ length: 8 }, (_, n) => { const f = (t * 0.9 + n * 0.377 + i * 0.21) % 1, d = n % 2 ? 1 : -1; return `<ellipse cx="${(x + d * (4 + f * (20 + n * 2.5)) * e).toFixed(1)}" cy="${(y + ((n % 3 - 1) * 2 - f * 3) * e).toFixed(1)}" rx="${((3 + f * 7) * e).toFixed(1)}" ry="${((1.6 + f * 3.4) * e).toFixed(1)}" fill="${c}" opacity="${(0.75 * k * (1 - f) * Math.min(1, f * 6)).toFixed(2)}"/>`; }).join("");
   }
   const estrecha = x => Math.abs(x) < 0.14 ? 0.14 * (Math.sign(x) || 1) : x, DE_LADO = 0.03;
   let vuelos = [], carreras = [], pendiente = false, toca = 0, cuadro = 0, serie = 0; const quieto = matchMedia("(prefers-reduced-motion:reduce)");
@@ -537,9 +549,15 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
      medir: a, escala; izq, der y alto, hasta dónde se puede llegar a ver, a lo ancho y por encima de la escena; izq0, der0 y alto0, lo que se ve sin deslizar; izqV, derV y altoV, lo que se ve ahora.
      Lo que vuela usa lo primero, para que no aparezca ni desaparezca a la vista de quien desliza */
   const mira = { x: 0, y: 0 }, PANORAMA = [-385, 1025], CIELO = 700, observa = () => document.body.classList.contains("mirar");
-  function medir(g) {
+  function tomarMedidas(g) {
     const m = g && g.ownerSVGElement.getScreenCTM(); if (!m || !m.a) return null; const v = g.ownerSVGElement.viewBox.baseVal, si = observa(), izqV = -m.e / m.a, derV = (innerWidth - m.e) / m.a, altoV = m.f / m.a, izq0 = izqV - v.x, der0 = derV - v.x, alto0 = Math.max(0, altoV + v.y);
     return { a: m.a, izqV, derV, altoV: si ? Math.max(0, altoV) : 0, izq0, der0, alto0: si ? alto0 : 0, izq: si ? Math.min(izq0, PANORAMA[0]) : izq0, der: si ? Math.max(der0, PANORAMA[1]) : der0, alto: si ? Math.max(alto0, CIELO) : 0 };
+  }
+  // Preguntar por la posición obliga al navegador a recalcular la escena, así que se hace una vez por fotograma
+  let medida = null, medidaDe = "";
+  function medir(g) {
+    if (!g || !g.ownerSVGElement) return null; const v = g.ownerSVGElement.viewBox.baseVal, id = [document.timeline.currentTime, v.x, v.y, v.width, v.height, innerWidth, innerHeight, observa()].join();
+    if (id !== medidaDe || !medida) { medidaDe = id; medida = tomarMedidas(g); } return medida && { ...medida };
   }
   // Desliza la escena dx, dy píxeles, sin pasar de los bordes. Devuelve lo que se ha movido de verdad
   function deslizar(dx, dy) {
@@ -796,7 +814,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     const [nave, dura] = IDAS[f.k], G = EN_SUELO[nave], t = Date.now(); let e = g.querySelector(`[data-f="${f.i}"]`); const Q = f.sitios.map(s => sitioIda(f, p, s, h));
     if (!e) {
       f.orden = Q.map((q, i) => i).sort((a, b) => Q[a].Y - Q[b].Y); const patas = `<path data-patas d="${PATAS[nave].map(([x, y]) => `M${x} ${y - 2}V${(G.b / G.e).toFixed(1)}m-3 0h6`).join("")}" stroke="#2a2340" stroke-width="2.4" fill="none"/>`;
-      g.insertAdjacentHTML("beforeend", `<g data-f="${f.i}" data-k="${f.k}">${f.orden.map(i => { const { Y } = Q[i], [X] = plazas(f, h)[f.sitios[i][0] + "," + f.sitios[i][1]]; return `<g><ellipse cx="${X}" cy="${Y}" rx="${{ caza: 13, explorador: 12, carguero: 27, acorazado: 36 }[nave]}" ry="3" fill="#1d1730" opacity="0"/><g><g>${chorros(nave)}${patas}${silueta(nave, horaLocal(), BAHIAS[f.sitios[i][3]])}</g></g></g>`; }).join("")}</g>`); e = g.lastElementChild;
+      g.insertAdjacentHTML("beforeend", `<g data-f="${f.i}" data-k="${f.k}">${f.orden.map(i => { const { Y } = Q[i], [X] = plazas(f, h)[f.sitios[i][0] + "," + f.sitios[i][1]]; return `<g><ellipse cx="${X}" cy="${Y}" rx="${{ caza: 13, explorador: 12, carguero: 27, acorazado: 36 }[nave]}" ry="3" fill="#1d1730" opacity="0"/><g data-polvo></g><g><g>${chorros(nave)}${patas}${silueta(nave, horaLocal(), BAHIAS[f.sitios[i][3]])}</g></g></g>`; }).join("")}</g>`); e = g.lastElementChild;
     }
     f.orden.forEach((i, n) => {
       const q = Q[i]; if (q.y > -h - 60 && (!q.suelo || f.vuelve || q.antes > -4)) f.vista = 1;
@@ -805,8 +823,9 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
       const monta = !q.suelo ? 0 : f.vuelve ? suave(lim(seg / MONTA)) : f.releva ? 0 : 1 - suave(lim((q.antes + 4) / MONTA)), gira = !f.vuelve && q.suelo && f.releva > 1 ? -Math.cos(Math.PI * suave(lim((q.antes + 3.6) / 2))) : 1;
       const se = q.y > -h - 90 && monta < 1; if (se) caja.removeAttribute("display"); else { caja.setAttribute("display", "none"); return; }
       const corte = monta ? `url(#foso${Math.round(q.Y)})` : ""; if ((marco.getAttribute("clip-path") || "") !== corte) { if (corte) marco.setAttribute("clip-path", corte); else marco.removeAttribute("clip-path"); }
-      const gi = estrecha(gira), cara = Math.cos(q.g * Math.PI / 180) * f.s * gira, vuelta = voltear(c, [nave, BAHIAS[f.sitios[i][3]]], gira < 1 && Math.abs(gira) < 0.9995 && { rumbo: Math.acos(Math.max(-1, Math.min(1, cara))), fuego: 0 }, `scale(${(f.s * gi * Math.sign(Math.cos(q.g * Math.PI / 180))).toFixed(3)} 1)`); sombra.setAttribute("opacity", (0.5 * lim(1 - q.aire / 130) + 0.35 * Math.min(1, monta * 3)).toFixed(2));
-      c.setAttribute("transform", `translate(${q.x.toFixed(2)} ${(q.y + monta * 60 * G.e).toFixed(2)}) ${vuelta ? `scale(${q.e.toFixed(3)})` : `scale(${(f.s * gi).toFixed(3)} 1) rotate(${q.g.toFixed(2)}) scale(${q.e.toFixed(3)} ${(q.l * q.e).toFixed(3)})`}`);
+      const pos = !q.suelo && !monta && postura(q, !f.vuelve), gi = estrecha(gira), cara = Math.cos(q.g * Math.PI / 180) * f.s * gira, vuelta = pos ? voltear(c, [nave, BAHIAS[f.sitios[i][3]]], ...pos) : voltear(c, [nave, BAHIAS[f.sitios[i][3]]], gira < 1 && Math.abs(gira) < 0.9995 && { rumbo: Math.acos(Math.max(-1, Math.min(1, cara))), fuego: 0 }, `scale(${(f.s * gi * Math.sign(Math.cos(q.g * Math.PI / 180))).toFixed(3)} 1)`); sombra.setAttribute("opacity", (0.5 * lim(1 - q.aire / 130) + 0.35 * Math.min(1, monta * 3)).toFixed(2));
+      c.setAttribute("transform", `translate(${q.x.toFixed(2)} ${(q.y + monta * 60 * G.e).toFixed(2)}) ${vuelta ? `scale(${((pos ? f.s : 1) * q.e).toFixed(3)} ${q.e.toFixed(3)})` : `scale(${(f.s * gi).toFixed(3)} 1) rotate(${q.g.toFixed(2)}) scale(${q.e.toFixed(3)} ${(q.l * q.e).toFixed(3)})`}`);
+      polvo(caja.children[1], q.x, q.Y, monta ? 0 : q.chorro, q.aire, G.e * POLVO[nave], i);
       const a = c.firstElementChild, patas = c.children[1]; patas.setAttribute("opacity", lim(1 - q.aire / 90).toFixed(2));
       if (q.chorro > 0.02 && !monta) { a.removeAttribute("display"); a.setAttribute("opacity", Math.min(1, q.chorro * 1.5).toFixed(2)); [...a.children].forEach((x, j) => x.lastElementChild.setAttribute("transform", `scale(1 ${(q.chorro * lim(0.25 + q.aire / 30) * (0.88 + 0.12 * Math.sin(t / 45 + i * 2 + j))).toFixed(3)})`)); } else a.setAttribute("display", "none");
       const llama = q.suelo ? 0 : 0.55 * (1 - q.chorro); c.querySelectorAll("[data-llama]").forEach(x => x.setAttribute("opacity", llama.toFixed(2)));
@@ -830,7 +849,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
       }
       f.sitios.forEach((s, i) => {
         const q = sitioIda(f, paso(f), s, h), se = q.y > -h - 90 && q.y < 440, c = e.children[i]; if (q.y > -h - 60 && q.y < 330) f.vista = 1; if (c.hasAttribute("display") === se) { if (se) c.removeAttribute("display"); else c.setAttribute("display", "none"); }
-        if (se) c.setAttribute("transform", `translate(${q.x.toFixed(2)} ${q.y.toFixed(2)}) scale(${f.s} 1) rotate(${q.g.toFixed(2)}) scale(${q.e.toFixed(3)} ${(q.l * q.e).toFixed(3)})`);
+        if (se) c.setAttribute("transform", `translate(${q.x.toFixed(2)} ${q.y.toFixed(2)}) scale(${f.s} 1) ${voltear(c, [nave, BAHIAS[s[3]]], ...postura(q, !f.vuelve)) ? `scale(${q.e.toFixed(3)})` : `rotate(${q.g.toFixed(2)}) scale(${q.e.toFixed(3)} ${(q.l * q.e).toFixed(3)})`}`);
         if (se && q.chorro) {   // los chorros tiemblan un poco, y la llama de los motores se apaga
           const a = c.firstElementChild; a.removeAttribute("display"); a.setAttribute("opacity", Math.min(1, q.chorro * 1.5).toFixed(2)); [...a.children].forEach((x, j) => x.lastElementChild.setAttribute("transform", `scale(1 ${(q.chorro * (0.88 + 0.12 * Math.sin(t / 45 + i * 2 + j))).toFixed(3)})`));
           c.querySelectorAll("[data-llama]").forEach(x => x.setAttribute("opacity", (0.55 * (1 - q.chorro)).toFixed(2)));
@@ -889,7 +908,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     const suelo = `<path d="M-600 592H1240V${FONDO + 1}H-600Z" fill="${asfalto}"/><path d="M-600 592H1240" stroke="${raya}" stroke-width="2" opacity=".6"/>` + Array.from({ length: PLAZAS }, (_, j) => { const [x, y] = PLAZA(j); return `<ellipse cx="${x}" cy="${y}" rx="50" ry="7" fill="#7d7088" opacity=".45"/><ellipse cx="${x}" cy="${y}" rx="50" ry="7" fill="none" stroke="${raya}" stroke-width="1.6" opacity=".7"/>`; }).join("")
       + `<path d="${Array.from({ length: 47 }, (_, j) => j * 39 - 594).filter(x => x < -10 || x > 645).map(x => `M${x} 622h20`).join("")}" stroke="${raya}" stroke-width="2.6" opacity=".7"/>` + Array.from({ length: 47 }, (_, j) => `<rect x="${j * 39 - 596}" y="589" width="4" height="4" rx="1.5" fill="#5b2740"/>`).join("");
     const naves = orden.map(x => { const [a, b] = PLAZA(x.pl), T = POSADA[x.k], baja = bajan.has(x.i) && !quieto.matches, e = SILUETAS[x.k].e || 1;
-      return `<g data-h="${x.i}"><ellipse cx="${a}" cy="${b}" rx="${{ caza: 20, explorador: 18, carguero: 38, acorazado: 52 }[x.k]}" ry="4" fill="#1d1730" opacity=".5"/><g transform="translate(${a} ${b - T.b}) scale(${T.e})">${chorros(x.k)}<path d="${PATAS[x.k].map(([p, q]) => `M${p} ${q - 2}V${T.b / T.e}m-3 0h6`).join("")}" stroke="#2a2340" stroke-width="2" fill="none"/>${silueta(x.k, h, { ...librea(x.c || 0), osc: 0.4 })}</g></g>`.replace('data-h=', baja ? 'display="none" data-h=' : 'class="posada" data-h='); }).join("");
+      return `<g data-h="${x.i}"><ellipse cx="${a}" cy="${b}" rx="${{ caza: 20, explorador: 18, carguero: 38, acorazado: 52 }[x.k]}" ry="4" fill="#1d1730" opacity=".5"/><g data-polvo></g><g transform="translate(${a} ${b - T.b}) scale(${T.e})">${chorros(x.k)}<path d="${PATAS[x.k].map(([p, q]) => `M${p} ${q - 2}V${T.b / T.e}m-3 0h6`).join("")}" stroke="#2a2340" stroke-width="2" fill="none"/>${silueta(x.k, h, { ...librea(x.c || 0), osc: 0.4 })}</g></g>`.replace('data-h=', baja ? 'display="none" data-h=' : 'class="posada" data-h='); }).join("");
     return `${campo}<g ${va ? `class="asoma" ${tr}` : ""} role="button" tabindex="0" data-a="edificio" data-v="pista" aria-label="Pista de visitantes: ${l.length} de ${PLAZAS} plazas ocupadas">${tinte(suelo, h, true)}<rect class="et" x="-600" y="592" width="1840" height="58" style="fill:transparent"/></g><g data-pista pointer-events="none">${naves}</g>`;
   }
   const PLAZAS = 10;
@@ -904,6 +923,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
       const de = !fin && rumbo > DE_LADO && rumbo < Math.PI - DE_LADO, vira = de ? (bajada(X, y1, T.seg, s + 0.05, H).rumbo - bajada(X, y1, T.seg, s - 0.05, H).rumbo) * 10 : 0;
       const vuelta = voltear(nave, [x.k, { ...librea(x.c || 0), osc: 0.4 }], de && { rumbo, ladeo: 0.3 * lim(1 - ch * 1.5) * Math.max(-1.8, Math.min(1.8, vira)), morro: -ang * Math.PI / 180, fuego: 1 - ch }, en);
       nave.setAttribute("transform", `translate(${px.toFixed(2)} ${py.toFixed(2)}) ${vuelta ? "" : en} scale(${T.e})`); sombra.setAttribute("opacity", (0.5 * lim(1 - (y1 - py) / 160)).toFixed(2));
+      polvo(c.children[1], px, Y, fin ? 0 : ch, y1 - py, T.e * POLVO[x.k], i % 10);
       const a = nave.firstElementChild; if (ch) { a.removeAttribute("display"); a.setAttribute("opacity", ch.toFixed(2)); [...a.children].forEach((z, j) => z.lastElementChild.setAttribute("transform", `scale(1 ${(ch * (0.88 + 0.12 * Math.sin(t / 45 + i * 2 + j))).toFixed(3)})`)); } else a.setAttribute("display", "none");
       nave.querySelectorAll("[data-llama]").forEach(z => z.setAttribute("opacity", (0.95 * (1 - ch)).toFixed(2)));
     });

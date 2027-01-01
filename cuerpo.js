@@ -41,8 +41,8 @@
     return trazo(h);
   }
   /* Dibujo de una nave. En radianes: rumbo (0, a la derecha; π/2, hacia quien mira; π, a la izquierda), ladeo (positivo, baja el ala de quien mira cuando va a la derecha) y morro (positivo, arriba).
-     T: los tonos de Escena.tonos. fuego: fuerza de los motores, de 0 a 1 */
-  function dibuja(k, T, { rumbo = 0, ladeo = 0, morro = 0, fuego = 1 }) {
+     T: los tonos de Escena.tonos. fuego: fuerza de los motores, de 0 a 1; empuje: largo de la llama */
+  function hacer(k, T, rumbo, ladeo, morro, fuego, empuje) {
     const N = NAVES[k], { mezcla, casco: c, sol } = T, cr = Math.cos(rumbo), sr = Math.sin(rumbo), cl = Math.cos(ladeo), sl = Math.sin(ladeo), cm = Math.cos(morro), sm = Math.sin(morro);
     const gira = ([x, y, z]) => { const a = y * cl + z * sl, b = z * cl - y * sl, X = x * cm + a * sm; return [X * cr - b * sr, a * cm - x * sm, X * sr + b * cr]; };
     const ve = v => { const [x, y, z] = gira(v), e = LEJOS / (LEJOS - z * cp + y * sp); return [x * e, (y * cp + z * sp - 0.6) * e]; };
@@ -50,18 +50,27 @@
     const som = q => mezcla(c, "#08040f", Math.min(1, q)), FIJO = { junta: T.junta, tobera: som(0.72) }, BRILLO = { ala: 0.18, raiz: 0.47, canto: 0.5, casco: 0.42 };
     // Cada cara se aclara cuanto más mira al cielo, y un poco si mira a la derecha: así se distinguen los dos costados
     const color = f => {
-      if (FIJO[f.t]) return FIJO[f.t]; const n = gira(f.n), alto = -n[1], lado = n[0] * T.lado;
+      if (FIJO[f.t]) return FIJO[f.t]; const n = gira(f.n).map(v => Math.round(v * 8) / 8), alto = -n[1], lado = n[0] * T.lado;
       if (f.t === "cristal") { const q = 0.16 * (alto - 0.55) + lado * 0.9; return q > 0 ? `color-mix(in srgb,#dff3ff ${Math.round(q * 100)}%,${T.cristal})` : `color-mix(in srgb,#08040f ${Math.round(Math.max(0, -lado - alto * 0.1) * 100)}%,${T.cristal})`; }
       if (f.t === "luz") return mezcla(c, sol, 0.3 + lado); if (f.t === "cola") return som(0.18 - lado);
       const b = alto > 0 ? mezcla(c, sol, BRILLO[f.t] * alto) : mezcla(c, T.panza, Math.min(1, -alto * 1.35)); return lado > 0 ? mezcla(b, sol, lado) : mezcla(b, "#08040f", -lado * 1.5);
     };
-    const pinta = p => { const v = N[p].filter(f => pun(f.n, res(lejos, f.m)) > 0).map(f => [trazo(f.p.map(ve)), color(f)]); return (T.filo && p !== "cabina" ? `<path d="${v.map(x => x[0]).join("")}" fill="none" stroke="${T.borde}" stroke-width="${T.grueso}" stroke-opacity="${T.filo}" stroke-linejoin="round"/>` : "") + v.map(([d, q]) => `<path d="${d}" style="fill:${q};stroke:${q}" stroke-width=".18" stroke-linejoin="round"/>`).join(""); };
+    // Las caras de una pieza que quedan a la vista no se tapan entre sí: las del mismo color van en un solo trazo, que cuesta mucho menos de pintar
+    const pinta = p => { const u = new Map(); N[p].filter(f => pun(f.n, res(lejos, f.m)) > 0).forEach(f => { const q = color(f); u.set(q, (u.get(q) || "") + trazo(f.p.map(ve))); }); const v = [...u].map(([q, d]) => [d, q]); return (T.filo && p !== "cabina" ? `<path d="${v.map(x => x[0]).join("")}" fill="none" stroke="${T.borde}" stroke-width="${T.grueso}" stroke-opacity="${T.filo}" stroke-linejoin="round"/>` : "") + v.map(([d, q]) => `<path d="${d}" ${q[0] === "#" ? `fill="${q}" stroke="${q}"` : `style="fill:${q};stroke:${q}"`} stroke-width=".18" stroke-linejoin="round"/>`).join(""); };
     // Llama: lo que envuelve el círculo del motor y la punta. De frente se acorta y de espaldas es un disco
-    const [mx, r] = N.motor, cono = (r, L) => envuelve(Array.from({ length: 14 }, (_, i) => ve([mx - 0.1, r * Math.cos(i * 0.4488), r * Math.sin(i * 0.4488)])).concat([ve([mx - L, 0, 0])])), late = 0.85 + 0.15 * Math.sin(performance.now() / 23);
-    const llama = fuego > 0.02 ? `<g opacity="${(T.llama * fuego).toFixed(2)}"><path d="${cono(r, 20 * late)}" style="fill:${T.luz}"/><path d="${cono(r * 0.52, 12 * late)}" style="fill:color-mix(in srgb,${T.brillo} 50%,#fff)"/></g>` : "", boca = `<path d="${cono(r * 0.96, 1.6)}" style="fill:${T.brillo}"/>`;
+    const [mx, r] = N.motor, cono = (r, L) => envuelve(Array.from({ length: 14 }, (_, i) => ve([mx - 0.1, r * Math.cos(i * 0.4488), r * Math.sin(i * 0.4488)])).concat([ve([mx - L, 0, 0])]));
+    const llama = fuego > 0.02 ? `<g opacity="${(T.llama * fuego).toFixed(2)}"><g class="llamea"><path d="${cono(r, 19 * empuje)}" style="fill:${T.luz}"/><path d="${cono(r * 0.52, 11.5 * empuje)}" style="fill:color-mix(in srgb,${T.brillo} 50%,#fff)"/></g></g>` : "", boca = `<path d="${cono(r * 0.96, 1.6)}" style="fill:${T.brillo}"/>`;
     // De atrás adelante. Las piezas están separadas por planos, así que basta con saber a qué lado de cada uno está quien mira
     const [lejana, cercana] = ojo[2] > 0 ? ["izq", "der"] : ["der", "izq"], lomo = ojo[0] > 0 ? ["cola", "cabina"] : ["cabina", "cola"], centro = ojo[1] < 0 ? ["cuerpo", ...lomo] : [...lomo, "cuerpo"];
     return (ojo[0] > 0 ? llama + boca : "") + [lejana, ...centro, cercana].map(pinta).join("") + (ojo[0] > 0 ? "" : boca + llama);
+  }
+  /* Las posturas se redondean (3° de rumbo y ladeo, 6° de morro) y las naves que coinciden comparten el dibujo. Devuelve [clave, dibujo, grados]: si la clave no cambia, no hay nada que repintar;
+     grados: lo que falta de morro, que se consigue girando el dibujo ya hecho, casi gratis */
+  const hechos = new Map(), PASO = [60, 60, 30].map(n => Math.PI / n);
+  function dibuja(k, T, { rumbo = 0, ladeo = 0, morro = 0, fuego = 1, empuje = 1 }) {
+    const a = [rumbo, ladeo, morro].map((v, i) => Math.round(v / PASO[i])), f = [Math.round(fuego * 5) / 5, Math.round(empuje * 3) / 3], id = [k, T.casco, T.luz, T.cristal, T.filo, T.sol, ...a, ...f].join();
+    let d = hechos.get(id); if (!d) { if (hechos.size > 500) hechos.clear(); hechos.set(id, d = hacer(k, T, ...a.map((v, i) => v * PASO[i]), ...f)); }
+    return [id, d, (a[2] * PASO[2] - morro) * Math.cos(rumbo) * 180 / Math.PI];
   }
   window.Cuerpo = { dibuja, tiene: k => k in NAVES };
 })();
