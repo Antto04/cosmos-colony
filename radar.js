@@ -106,7 +106,7 @@
   function pintar() {
     if (!D) return; vestir(); const f = $("#radar-ficha"), r = $("#radar-region"), h = sel ? D.ficha(sel) : "", s = sel && sel.k === "sector";
     if (!h) sel = null;
-    const y = f.scrollTop, ab = [...f.querySelectorAll("details[open]")].map(d => d.dataset.d); f.hidden = !sel; if (f.h !== h) { f.innerHTML = h && `<button class="rx" data-a="rcerrar" data-v="" aria-label="Cerrar">✕</button>` + h; f.h = h; f.querySelectorAll("details").forEach(d => { d.open = ab.includes(d.dataset.d); }); f.scrollTop = y; }
+    const y = f.scrollTop, tiras = new Map([...f.querySelectorAll("[data-tira]")].map(e => [e.dataset.tira, e.scrollLeft])), ab = [...f.querySelectorAll("details[open]")].map(d => d.dataset.d); f.hidden = !sel; if (f.h !== h) { f.innerHTML = h && `<button class="rx" data-a="rcerrar" data-v="" aria-label="Cerrar">✕</button>` + h; f.h = h; f.querySelectorAll("details").forEach(d => { d.open = ab.includes(d.dataset.d); }); f.querySelectorAll("[data-tira]").forEach(e => { e.scrollLeft = tiras.get(e.dataset.tira) || 0; }); f.scrollTop = y; }
     $("#radar").classList.toggle("dentro", !!s); $("#radar-titulo").textContent = s ? "" : "Radar"; $("#radar-salir").textContent = s ? "← Radar" : "✕ Salir";
     if (s) { r.className = "z" + Math.floor((sel.v - 1) / 5); const p = G.s[sel.v - 1]; r.style.transformOrigin = `${p.x}px ${p.y}px`; } r.hidden = !s;
   }
