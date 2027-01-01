@@ -1,6 +1,8 @@
 :root{color-scheme:dark;--bg:#21131f;--pan:#33202f;--pan2:#452c3e;--ink:#fff1e8;--mu:#d3b3b6;--sol:#ff9b73;--luz:#ffd3ad;--esc:#74e3d0;--mal:#ff8d92;--sobre:#2b1018;--est:#ff9b73;--pista:#5e4055;box-sizing:border-box}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}html{-webkit-text-size-adjust:100%}
+/* La página no se desplaza nunca: lo hace #pagina por dentro. Si se desplazara entera, Safari podría dejar la barra de abajo fuera de su sitio */
+html,body{height:100%;overflow:hidden}#pagina{position:absolute;top:0;left:0;width:100%;height:100%;height:100dvh;overflow:hidden auto;overscroll-behavior:contain}
+html{-webkit-text-size-adjust:100%}
 *{touch-action:pan-x pan-y}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Saira,"Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
 header,main{max-width:1000px;margin:auto;padding-inline:max(16px,env(safe-area-inset-left))}
@@ -68,7 +70,7 @@ img{max-width:100%;object-fit:contain}
 .liga{border-radius:22%;flex:none}
 .ligat{display:flex;gap:20px;align-items:center;flex-wrap:wrap;padding-top:12px}.ligat>div{flex:1 1 230px}.ligat h2{margin-top:0}
 /* Con una ventana abierta, la pantalla de detrás no se mueve: ni al llegar al final del texto ni al deslizar fuera */
-dialog{max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain}html:has(dialog[open]){overflow:hidden}
+dialog{max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain}html:has(dialog[open]) #pagina{overflow:hidden}
 dialog>img{animation:sube .5s ease-out}
 .expf{display:block;width:100%;height:96px;object-fit:cover;border-radius:10px;margin:10px 0}
 dl{margin:6px 0;font-size:15px}dl div{display:flex;justify-content:space-between;gap:12px;max-width:380px}dt{color:var(--mu)}dd{margin:0;text-align:right}dd b{color:var(--esc)}
@@ -148,7 +150,7 @@ textarea{font:13px/1.4 monospace;width:100%;border:0;border-radius:8px;padding:8
 #techo{position:fixed;inset:0 0 auto;height:max(6px,env(safe-area-inset-top));background-color:var(--bg);z-index:4;pointer-events:none}.mirar #techo,.luchar #techo{z-index:23}
 @media(orientation:landscape){.mirar #techo,.luchar #techo{display:none}}
 #salir{position:fixed;top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));z-index:21;background:#21131fcc;color:#fff1e8;opacity:0;pointer-events:none;transition:opacity .3s}#salir.on,#salir:focus-visible{opacity:1;pointer-events:auto}
-.mirar{overflow:hidden}.mirar,.mirar .escena{background:var(--cima,#060512)}.mirar .et,.mirar .escena text{visibility:hidden}.mirar header,.mirar nav,.mirar #aviso,.mirar main>:not(.escena){display:none}.mirar main{padding:0}.mirar,.mirar *,html:has(.mirar){touch-action:none;-webkit-user-select:none;user-select:none}
+.mirar #pagina,.luchar #pagina,.radar #pagina{overflow:hidden}.mirar,.mirar .escena{background:var(--cima,#060512)}.mirar .et,.mirar .escena text{visibility:hidden}.mirar header,.mirar nav,.mirar #aviso,.mirar main>:not(.escena){display:none}.mirar main{padding:0}.mirar,.mirar *,html:has(.mirar){touch-action:none;-webkit-user-select:none;user-select:none}
 #desliza{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:21;padding:8px 16px;border-radius:999px;background:#21131fcc;color:#fff1e8;font-weight:600;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .4s}#desliza.on{opacity:1}
 .mirar{cursor:grab}.mirar .escena{position:fixed;inset:0;z-index:20;margin:0;display:flex;align-items:flex-end}.mirar .escena svg{max-height:100%}
 .diario{text-align:left;padding-left:0}
@@ -182,7 +184,7 @@ textarea{font:13px/1.4 monospace;width:100%;border:0;border-radius:8px;padding:8
 /* Radar del Mando */
 /* No es position:fixed a propósito: al girar el móvil, Safari dibuja esas capas en un sitio y atiende los toques en otro */
 #radar{position:absolute;top:0;left:0;width:100%;height:100%;height:100dvh;z-index:20;background:#04040c;overflow:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);color:#fff1e8}
-.radar{overflow:hidden;background:#04040c}.radar>header,.radar>nav,.radar>main{display:none}.radar #aviso{z-index:24;bottom:auto;top:calc(64px + env(safe-area-inset-top));height:max-content}.radar #techo{z-index:23}
+.radar{overflow:hidden;background:#04040c}.radar header,.radar>nav,.radar main{display:none}.radar #aviso{z-index:24;bottom:auto;top:calc(64px + env(safe-area-inset-top));height:max-content}.radar #techo{z-index:23}
 #radar-cielo,#radar-mapa,#radar-flotas,#radar-brillos,#radar-region{position:absolute;inset:0;width:100%;height:100%}#radar-mapa{isolation:isolate}#radar-flotas{pointer-events:none;z-index:1}
 #radar-brillos i{position:absolute;width:2px;height:2px;border-radius:50%;background:currentColor;box-shadow:0 0 6px 1px currentColor;animation:titila 7s ease-in-out infinite}@keyframes titila{0%,70%,100%{opacity:.15}85%{opacity:1}}
 #radar-titulo{position:absolute;top:calc(14px + env(safe-area-inset-top));left:calc(18px + env(safe-area-inset-left));margin:0;font-size:24px;text-shadow:0 0 12px #04040c}

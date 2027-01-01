@@ -1,6 +1,9 @@
 /* Interfaz del prototipo. Toda la lógica está en reglas.js. */
 {
   const R = Reglas, CLAVES = { libre: "ff-planeta-proto-1", online: "ff-planeta-online-1" }, $ = s => document.querySelector(s);
+  // Lo que se desplaza es #pagina, nunca la ventana. El teclado del móvil puede moverla: se devuelve a su sitio
+  const hoja = $("#pagina"), rodar = (...a) => { scrollTo(0, 0); hoja.scrollTo(...a); };
+  document.addEventListener("focusout", () => setTimeout(() => { const f = document.activeElement; if (!f || !f.matches("input,select,textarea")) scrollTo(0, 0); }, 100));
   const F = n => Math.round(n).toLocaleString("es-ES", { useGrouping: "always" });
   const T = m => { m = Math.max(0, Math.ceil(m)); const h = Math.floor(m / 60); return h >= 24 ? Math.floor(h / 24) + " d " + h % 24 + " h" : h ? h + " h" + (m % 60 ? " " + m % 60 + " min" : "") : m + " min"; };
   const est = s => `<span class="est" aria-label="${s} estrellas">${"★".repeat(s)}${"☆".repeat(5 - s)}</span>`;
@@ -426,8 +429,8 @@ ${porTipo(tarjeta) || "<p>No hay misiones en curso. Elige una para preparar la f
   const A = {
     // Tocar el menú en el que ya estás baja hasta el final; otra vez, sube al principio
     ir(v) {
-      if (v === V.tab) { const m = document.documentElement.scrollHeight - innerHeight; scrollTo({ top: scrollY < m - 20 ? m : 0, behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); return 1; }
-      A.vaciar(); V.tab = v; pintar(); scrollTo(0, 0); return 1;
+      if (v === V.tab) { const m = hoja.scrollHeight - hoja.clientHeight; rodar({ top: hoja.scrollTop < m - 20 ? m : 0, behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); return 1; }
+      A.vaciar(); V.tab = v; pintar(); rodar(0, 0); return 1;
     },
     almacen() { almacen.h = almacen(); dialogo(`<h2>Recursos</h2><p class="mu">Si un almacén se llena, lo que no cabe se pierde.</p><div id="almacen">${almacen.h}</div><div class="ops pegado">${btn("cerrar", "", "Cerrar", { p: 1 })}</div>`); $("#dlg").className = "menu"; return 1; },
     // Pronóstico: hoy y los 6 días siguientes, en 4 tramos. El tiempo sale de la fecha (escena.js), así que siempre acierta
@@ -444,14 +447,14 @@ ${porTipo(tarjeta) || "<p>No hay misiones en curso. Elige una para preparar la f
     observar() { mirar(true); return 1; },
     edificio(k) { if (k === "mando") return A.radar(""); A.ir({ escudo: "plan", planta: "planta", astillero: "flota", taller: "taller", observatorio: "obs", pista: "visitantes" }[k]); return 1; },
     // Radar del Mando. o: ataque que se quiere ver
-    radar(o) { radio.y = scrollY; Radar.abrir(radio); franja(); if (o) Radar.elegir({ k: "flota", v: ["e" + o] }); relojes(); return 1; },
+    radar(o) { radio.y = hoja.scrollTop; Radar.abrir(radio); franja(); if (o) Radar.elegir({ k: "flota", v: ["e" + o] }); relojes(); return 1; },
     rsalir() { if (Radar.atras()) dejarRadar(); return 1; },
     rsector(n) { Radar.elegir({ k: "sector", v: +n }); relojes(); return 1; }, rplaneta() { Radar.elegir({ k: "planeta" }); return 1; }, rflota(id) { Radar.tocar(id); relojes(); return 1; }, rcerrar() { Radar.elegir(null); return 1; },
     rescaner() { Radar.elegir({ k: "escaner" }); relojes(); return 1; },
     rescanear(k) { const l = R.escanearRadar(S, k); if (!l) return; avisar(`📡 Escaneo terminado: ${uno(l.length, "punto nuevo", "puntos nuevos")} en el radar.`); Radar.elegir(null); },
-    rpreparar(i) { const p = S.rad.p.find(x => x.i === +i); if (!p) return; Radar.cerrar(); franja(); V.tab = "exp"; V.ver = 0; V.L = { k: p.k, sn: 0, pt: p.i, fl: [], r: 1 }; pintar(); scrollTo(0, 0); return 1; },
+    rpreparar(i) { const p = S.rad.p.find(x => x.i === +i); if (!p) return; Radar.cerrar(); franja(); V.tab = "exp"; V.ver = 0; V.L = { k: p.k, sn: 0, pt: p.i, fl: [], r: 1 }; pintar(); rodar(0, 0); return 1; },
     rvisitar(i) { if (!R.visitar(S, +i)) return; avisar("Flotilla en camino."); Radar.elegir(null); },
-    renviar(k) { const sn = Radar.sector(); Radar.cerrar(); franja(); V.tab = "exp"; V.ver = 0; V.L = { k, sn, fl: [], carg: cargaUtil(), r: 1 }; pintar(); scrollTo(0, 0); return 1; },
+    renviar(k) { const sn = Radar.sector(); Radar.cerrar(); franja(); V.tab = "exp"; V.ver = 0; V.L = { k, sn, fl: [], carg: cargaUtil(), r: 1 }; pintar(); rodar(0, 0); return 1; },
     bautizo() { dialogo(`<h2 style="margin-top:0">Nombre del planeta</h2><div class="nomf"><input id="pln" maxlength="20" value="${limpio(S.pn || "")}" placeholder="Hasta 20 letras" aria-label="Nombre del planeta" autocomplete="off">${btn("bautizar", "", "Guardar", { p: 1 })}</div><div class="ops" style="justify-content:center">${btn("cerrar", "", "Cancelar")}</div>`); return 1; },
     bautizar() { S.pn = $("#pln").value.replace(/\s+/g, " ").trim().slice(0, 20); $("#dlg").close(); },
     escola(o) { const a = S[o].a; if (!a) return; if (R.escanearOla(S, o)) avisar(`📡 Ataque escaneado: ${uno(a.en.length, "nave", "naves")}. ${Radar.abierto() || V.tab === "planeta" ? "" : "Toca la alerta para ver el informe."}`); else if (!a.t2) avisar(`Necesitas ${F(R.costeEscanear(a))} de plasma para escanear este ataque.`); },
@@ -460,7 +463,7 @@ ${porTipo(tarjeta) || "<p>No hay misiones en curso. Elige una para preparar la f
     // Batalla en directo (batalla.js). Como en el modo observador, el resto de la página se retira
     visualizar(o) {
       const b = R.enBatalla(S, o); if (!b) return; Radar.cerrar();
-      visor.y = scrollY; document.body.classList.add("luchar"); scrollTo(0, 0); velar();
+      visor.y = hoja.scrollTop; document.body.classList.add("luchar"); rodar(0, 0); velar();
       Batalla.abrir({ nave: R.FLOTAS[o].nave, n: b.ids.length, N: b.en.length, log: b.r.log, estado: () => { const a = S.t + (Date.now() - ultimo) / 60000; return R.enBatalla(S, o) === b ? { f: (a - b.t1) / (b.t2 - b.t1), queda: Ts(Math.max(0, b.t2 - a)) } : { fin: 1, win: b.r.win }; } });
       franja(); $("#lucha-salir").focus({ preventScroll: true }); return 1;
     },
@@ -523,22 +526,22 @@ ${porTipo(tarjeta) || "<p>No hay misiones en curso. Elige una para preparar la f
     reincorporar() { const n = R.reincorporarTodas(S); avisar(`${uno(n, "nave ha vuelto", "naves han vuelto")} a la flota.`); },
     yatodas() { avisar(`Naves reparadas al instante: ${R.repararYaTodas(S)}.`); }, ya(i) { R.repararYa(S, +i); },
     fusionar(v) { const h = R.fusionar(S, V.bah, ...v.split("-").map(Number)); if (h) avisar(`${R.NAVES[h.k].n} de nivel ${h.l} con ${h.s}★ añadido a la flota.`); }, fustodo() { avisar(`Fusiones hechas: ${R.fusionarTodo(S, V.bah)}.`); },
-    preparar(k) { V.L = { k, sn: V.ult[k] || (k === "transporte" ? R.mejorSector(S) : 1), fl: [], carg: cargaUtil() }; pintar(); scrollTo(0, 0); return 1; },
+    preparar(k) { V.L = { k, sn: V.ult[k] || (k === "transporte" ? R.mejorSector(S) : 1), fl: [], carg: cargaUtil() }; pintar(); rodar(0, 0); return 1; },
     salir() { const L = V.L; V.L = null; if (!L || !L.r) return; pintar(); A.radar(""); if (L.pt) { Radar.elegir({ k: "flota", v: ["p" + L.pt] }); relojes(); return 1; } return A.rsector(L.sn); }, carga(k) { V.L.carg = V.carg = k; },
     mejores() { V.L.fl = R.mejores(S, V.L.k, V.L.sn).slice(0, V.L.k === "convoy" ? 1 : 20); }, pdebil() { V.L.fl = R.masDebil(S, V.L.k); }, flotilla(k) { V.L.fl = R.flotilla(S, V.L.k, V.L.sn, V.L.fl, k || undefined); }, deshacer() { V.L.fl = []; },
     quitar(v) { const [a, i] = v.split("-").map(Number); V.L.fl[a].s = V.L.fl[a].s.filter(x => x !== i); },
     poner(i) { const fl = V.L.fl, k = nombreDe(+i).k, u = fl.filter(f => nombreDe(f.s[0]).k === k).pop(); if (u && u.s.length < 10) u.s.push(+i); else fl.push({ s: [+i], f: 0 }); },
-    lanzar(v) { const L = V.L; if (L.pt) { if (!R.visitar(S, L.pt, L.fl)) return; V.L = null; pintar(); scrollTo(0, 0); A.radar(""); avisar("Misión en camino."); return 1; } if (!R.lanzar(S, L.k, L.sn, L.fl, { carg: L.carg, au: v ? { c: 0 } : 0 })) return; V.ult[L.k] = L.sn; V.L = null; pintar(); scrollTo(0, 0); if (L.r) A.radar(""); avisar(v ? "Misión en camino. Se repetirá sola." : "Misión en camino."); return 1; },
-    informe(i) { if (Radar.abierto()) { Radar.cerrar(); franja(); V.tab = "exp"; V.L = null; } V.ver = +i; pintar(); scrollTo(0, 0); return 1; }, cerrarinforme() { V.ver = 0; },
-    combatir(i) { if (R.combatir(S, +i)) avisar("Combate en marcha. El resultado llegará con la flota."); V.ver = 0; pintar(); scrollTo(0, 0); return 1; },
-    retirarse(i) { if (R.retirarse(S, +i)) avisar("Tu flota regresa sin combatir."); V.ver = 0; pintar(); scrollTo(0, 0); return 1; },
+    lanzar(v) { const L = V.L; if (L.pt) { if (!R.visitar(S, L.pt, L.fl)) return; V.L = null; pintar(); rodar(0, 0); A.radar(""); avisar("Misión en camino."); return 1; } if (!R.lanzar(S, L.k, L.sn, L.fl, { carg: L.carg, au: v ? { c: 0 } : 0 })) return; V.ult[L.k] = L.sn; V.L = null; pintar(); rodar(0, 0); if (L.r) A.radar(""); avisar(v ? "Misión en camino. Se repetirá sola." : "Misión en camino."); return 1; },
+    informe(i) { if (Radar.abierto()) { Radar.cerrar(); franja(); V.tab = "exp"; V.L = null; } V.ver = +i; pintar(); rodar(0, 0); return 1; }, cerrarinforme() { V.ver = 0; },
+    combatir(i) { if (R.combatir(S, +i)) avisar("Combate en marcha. El resultado llegará con la flota."); V.ver = 0; pintar(); rodar(0, 0); return 1; },
+    retirarse(i) { if (R.retirarse(S, +i)) avisar("Tu flota regresa sin combatir."); V.ver = 0; pintar(); rodar(0, 0); return 1; },
     detener(i) { R.detener(S, +i); }, visto(i) { S.an.splice(+i, 1); }
   };
   // Botones de la cabecera (menu.js)
   const menu = Menu({ hace: t => T(S.t - t),
     S: () => S, V: () => V, modo: () => modo, btn, F, imgL, dialogo, avisar, guardar, medallas,
     pantalla: () => V.tab === "exp" && V.ver ? "informe" : V.tab === "exp" && V.L ? "preparar" : V.tab,
-    reemplazar(s, t) { S = s; V = { ...vista0(), ult: V.ult, lx: V.lx, l0: V.l0 }; pasar(Math.max(0, Date.now() - t) / 1000); ultimo = Date.now(); enHora(); pintar(); guardar(); scrollTo(0, 0); }
+    reemplazar(s, t) { S = s; V = { ...vista0(), ult: V.ult, lx: V.lx, l0: V.l0 }; pasar(Math.max(0, Date.now() - t) / 1000); ultimo = Date.now(); enHora(); pintar(); guardar(); rodar(0, 0); }
   });
   Object.assign(A, menu.acciones);
   /* Modo observador: el paisaje a pantalla completa, sin menús, rótulos ni avisos. Al tocar aparece «Salir» unos segundos. Donde el navegador
@@ -574,14 +577,14 @@ ${porTipo(tarjeta) || "<p>No hay misiones en curso. Elige una para preparar la f
     franja.c = c; $("meta[name=theme-color]").content = c; const e = $("#techo"), n = e.cloneNode(); n.style.backgroundColor = c; e.replaceWith(n);
   }
   function mirar(si) {
-    if (si === mirando()) return; const raiz = document.documentElement; if (si) mirar.y = scrollY;
-    document.body.classList.toggle("mirar", si); ["header", "#main", "#nav"].forEach(x => { $(x).inert = si; }); $("#salir").hidden = $("#desliza").hidden = !si; inercia.n++; dedo.id = null; Escena.centrar(); scrollTo(0, si ? 0 : mirar.y); franja();
+    if (si === mirando()) return; const raiz = document.documentElement; if (si) mirar.y = hoja.scrollTop;
+    document.body.classList.toggle("mirar", si); ["header", "#main", "#nav"].forEach(x => { $(x).inert = si; }); $("#salir").hidden = $("#desliza").hidden = !si; inercia.n++; dedo.id = null; Escena.centrar(); rodar(0, si ? 0 : mirar.y); franja();
     if (si) { asomar(); guiar(); velar(); $("#salir").focus({ preventScroll: true }); if (raiz.requestFullscreen) raiz.requestFullscreen({ navigationUI: "hide" }).catch(() => {}); }
     else { if (vela) vela.release(); vela = null; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); const b = $("[data-a=observar]"); if (b) b.focus({ preventScroll: true }); }
   }
-  function dejarRadar() { if (!Radar.abierto()) return; Radar.cerrar(); franja(); pintar(); scrollTo(0, radio.y); }
+  function dejarRadar() { if (!Radar.abierto()) return; Radar.cerrar(); franja(); pintar(); rodar(0, radio.y); }
   const visor = { y: 0 };   // desplazamiento al abrir la batalla
-  function dejarBatalla() { if (!Batalla.abierta()) return; Batalla.cerrar(); document.body.classList.remove("luchar"); franja(); if (vela) vela.release(); vela = null; pintar(); scrollTo(0, visor.y); }
+  function dejarBatalla() { if (!Batalla.abierta()) return; Batalla.cerrar(); document.body.classList.remove("luchar"); franja(); if (vela) vela.release(); vela = null; pintar(); rodar(0, visor.y); }
   // Safari puede dar un toque a un botón que ya no se ve: con el modo observador, la batalla o el radar abiertos, lo que queda detrás no responde
   const detras = b => !b.closest("dialog") && (mirando() || Batalla.abierta() || Radar.abierto() && !b.closest("#radar"));
   const actuar = e => { const b = e.target.closest("[data-a]"); if (!b || b.disabled) return; if (detras(b)) { e.preventDefault(); return; } if (!A[b.dataset.a](b.dataset.v)) pintar(); guardar(); };
@@ -622,7 +625,7 @@ ${porTipo(tarjeta) || "<p>No hay misiones en curso. Elige una para preparar la f
     S = g && g.S && g.S.v === 1 ? R.completar(g.S) : R.nuevo(m === "online"); V = { ...vista0(), ...(g && g.V) };
     if (!P[V.tab]) V.tab = "planeta"; if (!V.ult) V.ult = {}; if (V.L && !R.MISIONES[V.L.k]) V.L = null; if (V.bah === undefined) V.bah = "caza";
     if (g && g.real) { const partes = new Set(S.dfs); pasar(Math.max(0, Date.now() - g.real) / 1000); festejar(partes); }
-    ultimo = Date.now(); enHora(); menu.aplicar(); pintar(); guardar(); scrollTo(0, 0);
+    ultimo = Date.now(); enHora(); menu.aplicar(); pintar(); guardar(); rodar(0, 0);
   }
   function empezar(d) {
     let m = d && d.modo; if (!m) try { m = localStorage.getItem("ff-planeta-modo"); } catch (e) { /* sin almacenamiento */ }
@@ -643,7 +646,7 @@ ${porTipo(tarjeta) || "<p>No hay misiones en curso. Elige una para preparar la f
       if (!Batalla.abierta() || e.touches.length || e.target.closest && e.target.closest("dialog")) return; const c = e.changedTouches[0], n = Date.now(), esquina = c.clientX > innerWidth * 0.6 && c.clientY < 130;
       if (esquina || n - toque.t < 450) { toque.t = 0; if (e.cancelable) e.preventDefault(); dejarBatalla(); } else toque.t = n;
     }, { passive: false });
-    const recolocar = () => { const ancha = innerWidth > innerHeight; if (mirando()) { if (ancha !== recolocar.ancha) { inercia.n++; dedo.id = null; Escena.centrar(); guiar(); } else Escena.deslizar(0, 0); } recolocar.ancha = ancha; if (mirando() || Batalla.abierta()) scrollTo(0, 0); }; recolocar.ancha = innerWidth > innerHeight;
+    const recolocar = () => { const ancha = innerWidth > innerHeight; if (mirando()) { if (ancha !== recolocar.ancha) { inercia.n++; dedo.id = null; Escena.centrar(); guiar(); } else Escena.deslizar(0, 0); } recolocar.ancha = ancha; if (mirando() || Batalla.abierta()) rodar(0, 0); }; recolocar.ancha = innerWidth > innerHeight;
     addEventListener("resize", () => { recolocar(); setTimeout(recolocar, 400); });   // otra vez cuando termina el giro
     document.addEventListener("keydown", e => { if (e.key === "Escape") dejarBatalla(); if (e.key === "Escape" && Radar.abierto() && !$("#dlg").open) A.rsalir(); if (e.key === "Escape" && mirando() && !$("#dlg").open) mirar(false); });
     document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) mirar(false); });
