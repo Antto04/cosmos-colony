@@ -558,6 +558,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     exploracion: ["caza", 15, 3.8, (p, i, x) => { const d = i ? (i * 0.618 + 0.5) % 1 : 0.6; return curva([x, 420], [x + d * 60, 170], [x + d * 420, -170])(p); }],   // cada oleada, hacia un lado
     hallazgo: ["caza", 18, 4.5, (p, i, x) => [x + 70 * Math.sin(2 * Math.PI * p), 420 - 590 * p]],                         // serpenteando
     investigacion: ["explorador", 22, 4.6, (p, i, x) => [x + 120 * p + 50 * Math.sin(2 * Math.PI * p), 420 - 590 * p]],   // serpenteando en diagonal
+    convoy: ["caza", 14, 3.2, (p, i, x) => curva([x, 420], [x - 60, 150], [x - 200, -170])(p)],
     transporte: ["carguero", 30, 18, (p, i, x) => curva([x, 400], [x + 130, 130], [x + 420, -380])(p)],                                                                              // caravanas
     asedio: ["acorazado", 42, 25, (p, i, x) => curva([x, 440], [x + 130, 140], [x + 440, -430])(p)]                                                                                  // despacio
   };

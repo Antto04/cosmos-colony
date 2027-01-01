@@ -44,7 +44,7 @@
     if (!D) return; const tum = G && G.tum; G = medir(); if (tum !== G.tum) plaza.clear(); cielo();
     $("#radar-mapa").innerHTML = G.s.map((s, i) => `<button class="rs z${Math.floor(i / 5)}" data-a="rsector" data-v="${i + 1}" aria-label="Sector ${D.nombres[i]}, nivel ${i + 1}" style="left:${s.x - s.w / 2}px;top:${s.y - s.h / 2}px;width:${s.w}px;height:${s.h}px;${trozo(i, s)}"><i></i><b>${D.nombres[i]}</b></button>`).join("")
       + `<button class="rm" data-a="rplaneta" data-v="" style="left:${G.x - G.R}px;top:${G.y - G.R}px;width:${G.R * 2}px;height:${G.R * 2}px"><i></i></button><b class="rn" style="left:${G.x}px;top:${G.y - G.R - 24}px"></b>`;
-    vestir();
+    buscarHuecos(); vestir();
   }
   // Nombre y color del planeta: se vuelve verde y azul como el paisaje, según el nivel de los edificios
   function vestir(d = D.planeta()) { const e = $(".rm"); if (!e) return; $(".rn").textContent = d.nombre; e.setAttribute("aria-label", "Tu planeta, " + d.nombre); e.style.setProperty("--v", (1 - d.vida).toFixed(2)); e.classList.toggle("escudo", d.escudo); }
@@ -53,35 +53,46 @@
      la primera, al azar; las siguientes, la más alejada de las ocupadas. Si se llena, comparten */
   const plaza = new Map();
   function repartir(d) {
-    const l = [...d.misiones.map(m => ["m" + m.i, m.sn]), ...d.rivales.map(e => ["e" + e.i, e.sn])], hay = new Map(l), [nc, nf] = G.tum ? [3, 3] : [4, 2]; plaza.forEach((_, id) => { if (!hay.has(id)) plaza.delete(id); });
+    const l = [...d.misiones.filter(m => m.sn).map(m => ["m" + m.i, m.sn]), ...d.rivales.map(e => ["e" + e.i, e.sn])], hay = new Map(l), [nc, nf] = G.tum ? [3, 3] : [4, 2]; plaza.forEach((_, id) => { if (!hay.has(id)) plaza.delete(id); });
     l.forEach(([id, sn]) => {
       if (plaza.has(id)) return; const usadas = l.filter(([o, z]) => z === sn && plaza.has(o)).map(x => plaza.get(x[0])), n0 = Math.floor(suerte(id, 1) * nc * nf); let mejor = null, lejos = -1;
       for (let q = 0; q < nc * nf; q++) { const k = (n0 + q) % (nc * nf), c = [k % nc, Math.floor(k / nc)], x = usadas.length ? Math.min(...usadas.map(u => Math.hypot(u[0] - c[0], u[1] - c[1]))) : 9; if (x > lejos) { lejos = x; mejor = c; } }
       plaza.set(id, mejor);
     });
   }
+  // Sitios vacíos del mapa para los puntos del escáner, 12 como mínimo y lo más separados que quepan. Cada punto guarda el número del suyo
+  let huecos = [];
+  function buscarHuecos() {
+    const caja = $("#radar").getBoundingClientRect(), tapan = ["#radar-salir", "#radar-titulo", "#radar-escaner"].map(s => $(s).getBoundingClientRect()).map(r => [r.left - caja.left - 20, r.top - caja.top - 24, r.right - caja.left + 20, r.bottom - caja.top + 20]);
+    G.s.forEach(s => tapan.push([s.x - s.w / 2 - 13, s.y - s.h / 2 - 20, s.x + s.w / 2 + 13, s.y + s.h / 2 + 15])); const l = [];
+    for (let y = 30; y < G.H - 30; y += 7) for (let x = 24; x < G.W - 24; x += 7) if (Math.hypot(x - G.x, y - G.y) > G.R + 30 && !(Math.abs(x - G.x) < 90 && y < G.y && y > G.y - G.R - 42) && !tapan.some(t => x > t[0] && x < t[2] && y > t[1] && y < t[3])) l.push([x, y, suerte(x + "," + y, 9)]);
+    l.sort((a, b) => a[2] - b[2]); for (let d = 90; d > 20; d -= 4) { huecos = []; l.forEach(c => { if (!huecos.some(h => Math.hypot(h[0] - c[0], h[1] - c[1]) < d)) huecos.push(c); }); if (huecos.length >= 12) break; }
+  }
+  const hueco0 = q => huecos.length ? huecos[q % huecos.length] : [G.W / 2, G.H / 2];
   const tam = n => 9 + 1.3 * Math.min(10, n);         // según las flotillas
   function paso(n) {
     if (!D) return; marco = requestAnimationFrame(paso); if (n - ultimoPaso < 32) return; ultimoPaso = n;
     const d = D.datos(), t = d.t, vivos = new Set(), dentro = sel && sel.k === "sector" ? sel.v : 0, reg = dentro ? hueco() : null;
     const poner = (id, x, y, a, o) => {
       let e = puntos.get(id); vivos.add(id);
-      if (!e) { e = document.createElement("button"); e.innerHTML = "<u></u><i></i><s></s>"; e.dataset.a = "rflota"; e.dataset.v = id; $("#radar-flotas").append(e); puntos.set(id, e); }
-      const c = `rp${o.rival ? " rival" : ""}${o.va ? " va" : ""}${o.avisa ? " avisa" : ""}${sel && sel.k === "flota" && sel.v.includes(id) ? " on" : ""}`; if (e.className !== c) e.className = c; if (e.rot !== o.rot) e.setAttribute("aria-label", e.rot = o.rot);
+      if (!e) { e = document.createElement("button"); e.innerHTML = "<u></u><i></i><s></s>"; e.dataset.a = "rflota"; e.dataset.v = id; $("#radar-flotas").append(e); puntos.set(id, e); if (o.pt) e.append(document.createElement("b")); }
+      if (o.pt && e.txt !== o.txt) e.lastChild.textContent = e.txt = o.txt;
+      const c = `rp${o.pt ? " pto " + o.pt : ""}${o.rival ? " rival" : ""}${o.va ? " va" : ""}${o.avisa ? " avisa" : ""}${sel && sel.k === "flota" && sel.v.includes(id) ? " on" : ""}`; if (e.className !== c) e.className = c; if (e.rot !== o.rot) e.setAttribute("aria-label", e.rot = o.rot);
       e.x = x; e.y = y; e.style.setProperty("--t", o.z + "px"); if (o.va) e.style.setProperty("--a", a + "rad"); e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
     };
     // Sitio fijo de una flota dentro de su sector
     const sitio = (id, s) => { const [i, j] = plaza.get(id) || [0, 0], [nc, nf] = G.tum ? [3, 3] : [4, 2], u = i / (nc - 1) - 0.5 + 0.05 * (suerte(id, 2) - 0.5), v = j / (nf - 1) - 0.5; return dentro ? [s.x + u * s.w * 0.72, s.y + (v + 0.16 * (suerte(id, 3) - 0.5)) * s.h * 0.5] : [s.x + u * s.w * (G.tum ? 0.54 : 0.72), s.y + (0.17 + v * (G.tum ? 0.42 : 0.27)) * s.h]; };
-    const camino = (id, sn, p, dir, o) => {
-      const s = G.s[sn - 1], [bx, by] = sitio(id, s), L = Math.hypot(bx - G.x, by - G.y), ax = G.x + (bx - G.x) / L * (G.R + 4), ay = G.y + (by - G.y) / L * (G.R + 4), c = (suerte(id, 5) - 0.5) * 0.34, mx = (ax + bx) / 2 - (by - ay) * c, my = (ay + by) / 2 + (bx - ax) * c, q = 1 - p;
+    const camino = (id, sn, p, dir, o, q0) => {
+      const [bx, by] = q0 || sitio(id, G.s[sn - 1]), L = Math.hypot(bx - G.x, by - G.y), ax = G.x + (bx - G.x) / L * (G.R + 4), ay = G.y + (by - G.y) / L * (G.R + 4), c = (suerte(id, 5) - 0.5) * 0.34, mx = (ax + bx) / 2 - (by - ay) * c, my = (ay + by) / 2 + (bx - ax) * c, q = 1 - p;
       const x = q * q * ax + 2 * q * p * mx + p * p * bx, y = q * q * ay + 2 * q * p * my + p * p * by, dx = q * (mx - ax) + p * (bx - mx), dy = q * (my - ay) + p * (by - my); poner(id, x, y, Math.atan2(dy * dir, dx * dir), { ...o, va: !!dir });
     };
     repartir(d);
     d.misiones.forEach(m => {
       const [p, dir] = tramo(m, t), id = "m" + m.i, o = { z: tam(m.n), avisa: m.espera, rot: m.rot }; if (p <= 0 && dir < 1) return;   // en casa: no se ve
       if (dentro) { if (m.sn === dentro && p >= 1) { const [x, y] = sitio(id, reg); poner(id, x, y, 0, { ...o, z: o.z * 1.5 }); } return; }
-      camino(id, m.sn, p, dir, o);
+      if (m.pt === undefined) camino(id, m.sn, p, dir, o); else { const [x, y] = hueco0(m.pt); camino(id, 0, p, dir, o, [x, y - 17]); }
     });
+    if (!dentro) d.puntos.forEach(p => { const [x, y] = hueco0(p.q); poner("p" + p.i, x, y, 0, { z: 13, pt: p.k, txt: p.txt, rot: p.rot }); });
     if (!dentro) d.rivales.forEach(e => {
       const o = { z: e.n ? tam(e.n) : 13, rival: 1, rot: e.rot };
       if (e.t2) { const a = -2.2 + (e.i === "ola2" ? 1.3 : 0); poner("e" + e.i, G.x + Math.cos(a) * (G.R + 6), G.y + Math.sin(a) * (G.R + 6), 0, { ...o, avisa: 1 }); }

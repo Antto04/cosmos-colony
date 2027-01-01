@@ -219,7 +219,7 @@ ok.equal(R.mejores(S, "combate", 6).length, 0);                                 
 S = flota(20, 5, 1); { const p = R.previsto(S, "combate", 5, R.mejores(S, "combate", 1)), v = R.previsto(S, "combate", 1, R.mejores(S, "combate", 1)); ok(p.av && p.min <= 20); ok(Math.abs(v.min - (10 + 10 * 100 / v.vp)) < 1e-9); }
 S = flota(9); ok.equal(R.lanzar(S, "combate", 1, R.mejores(S, "combate", 1)), null); ok.equal(R.lanzar(S, "exploracion", 1, R.mejores(S, "exploracion", 1)), null);
 // El informe espera: las naves no vuelven hasta decidir. Combatir y retirarse terminan siempre
-for (let j = 0; j < 60; j++) for (const k of Object.keys(R.MISIONES)) {
+for (let j = 0; j < 60; j++) for (const k of Object.keys(R.MISIONES).filter(k => !R.MISIONES[k].pto)) {
   S = flota(100, 8); S.pi = 1000; S.plasma = 0; S.escudoOn = false; S.naves.push(...["carguero", "explorador", "acorazado"].flatMap((k, a) => con(12, k, 8, 3).map((h, b) => ({ ...h, i: 100 + a * 20 + b, n: k + b }))));
   const e0 = total(S), n0 = S.naves.length, M = R.MISIONES[k], pi = S.pi, m0 = S.mat.slice(), esc0 = S.esc, m = R.lanzar(S, k, 3, R.mejores(S, k, 3)); ok(m, k); ok(S.naves.filter(h => h.mis).every(h => h.k === M.nave));
   ok(m.enc ? !["transporte", "investigacion"].includes(k) : M.larga || k === "exploracion" || k === "transporte");
@@ -321,7 +321,7 @@ for (const sn of [1, 6, 15]) { const m = k => { let a = 0, b = 0, n = 0; for (le
 for (let j = 0; j < 100; j++) { S = flota(100, 8); S.escudoOn = false; const a = R.oleada(S); a.rv.fill(1); const r = R.informeOla(S).r; R.avanzar(S, a.t1 + 5 - S.t + 1e-9); ok.equal(S.ola.u.win, r < 3); ok(r !== 0 || !S.ola.u.av); }
 // Cada misión admite solo su tipo de nave, y no hay límite de misiones a la vez
 S = flota(100, 8); S.naves.push(...con(10, "carguero", 8, 3)); ok.equal(R.lanzar(S, "asedio", 1, [{ s: S.naves.slice(-10).map(h => h.i), f: 0 }]), null);
-for (const k of Object.keys(R.MISIONES)) for (const n of [1, 9, 10]) { const Z = flota(n, 9), q = R.MISIONES[k].nave; if (q !== "caza") Z.naves = con(n, q, 9, 3); Z.pi = 1000; Z.mis = []; ok.equal(!!R.lanzar(Z, k, 1, R.mejores(Z, k, 1)), n === 10); }   // 10 naves como mínimo en todas
+for (const k of Object.keys(R.MISIONES).filter(k => !R.MISIONES[k].pto)) for (const n of [1, 9, 10]) { const Z = flota(n, 9), q = R.MISIONES[k].nave; if (q !== "caza") Z.naves = con(n, q, 9, 3); Z.pi = 1000; Z.mis = []; ok.equal(!!R.lanzar(Z, k, 1, R.mejores(Z, k, 1)), n === 10); }   // 10 naves como mínimo en todas
 { const Z = R.nuevo(); Z.ola.n = 1e9; Z.naves = con(10, "carguero", 5, 3); Z.mis = []; const m = R.lanzar(Z, "transporte", 1, R.mejores(Z, "transporte", 1), { au: { c: 0 } }); m.ids.pop(); m.fl[0].s.pop(); R.avanzar(Z, 60); ok(!Z.mis.length && /al menos 10/.test(Z.an[0].why) && Z.inf.length === 1); }   // una automatización anterior con menos termina su viaje y se detiene
 { const Z = flota(1, 1); for (let l = 1; l <= 15; l++) for (let s = 1; s <= 5; s++) { Z.naves = con(1, "acorazado", l, s); Z.mis = []; for (let sn = 1; sn <= 15; sn++) ok.equal(R.mejores(Z, "asedio", sn).length, sn <= l ? 1 : 0); } }   // el acorazado llega al sector de su nivel
  ok.equal(R.lanzar(S, "combate", 1, [{ s: S.naves.slice(-10).map(h => h.i), f: 0 }]), null);
@@ -363,4 +363,13 @@ S = flota(0); S.cajas = 3000; R.abrirCajas(S, 3000); const mk = ["0-1", "1-1", "
   S.inf = [...Array.from({ length: 40 }, () => x("combate")), ...Array.from({ length: 40 }, () => x("asedio"))];
   const m = R.lanzar(S, "investigacion", 1, [{ s: S.naves.slice(0, 10).map(h => h.i), f: 0 }]); ok(m); R.avanzar(S, 400);
   const e = S.inf.filter(y => R.especial(y.k)), c = S.inf.filter(y => !R.especial(y.k)); ok.equal(e.length, 30); ok.equal(c.length, 30); ok.equal(e[0].k, "investigacion"); ok.equal(c.filter(y => y.log).length, 10); }
+// Escáner del radar: coste, espera de 4 horas, de 1 a 3 puntos de 90 a 120 minutos, y convoyes que una flotilla recoge entera
+{ const cuantos = new Set(), tam = []; for (let j = 0; j < 200; j++) {
+    const S = flota(30, 9); S.ola.n = S.ola2.n = S.hue.n = 1e9; S.escudoOn = false; S.plasma = 999; ok(!R.escanearRadar(S, "convoy") && S.plasma === 999); S.plasma = 5000;
+    const l = R.escanearRadar(S, "convoy"); ok(l.length >= 1 && l.length <= 3 && S.plasma === 4000); cuantos.add(l.length); ok(!R.escanearRadar(S, "convoy") && !R.escanearRadar(S)); ok.equal(R.costeRadar(S), 1000 * (Object.keys(R.PUNTOS).length - 1)); ok.equal(new Set(l.map(p => p.q)).size, l.length);
+    l.forEach(p => { const v = p.t1 - p.t0; ok(v >= 90 && v <= 120 && p.n >= 1 && p.n <= 400 && p.de >= 1 && p.a <= 15 && p.gan.esc === Math.round(5 * p.n * p.lv)); const c = p.gan.ale + p.gan.plasma; ok(c <= 0.9 * p.n * 5 * p.a * 1.2 + 1); tam.push(p.n); });
+    const p = l[0], e0 = S.esc, a0 = S.ale = 100, p0 = S.plasma, m = R.visitar(S, p.i); ok(m && m.ids.length === 10 && !S.rad.p.includes(p) && !R.visitar(S, p.i)); ok.equal(S.naves.filter(h => h.mis).length, 10);
+    R.avanzar(S, 20.01); ok(!S.mis.length && S.naves.every(h => !h.mis && !h.rota)); ok.equal(S.esc - e0, p.gan.esc); ok(Math.abs(S.ale - a0 - p.gan.ale) < 1e-6 && Math.abs(S.plasma - p0 - p.gan.plasma) < 1e-6); ok(S.inf[0].k === "convoy" && S.inf[0].pt.n === p.n);
+    R.avanzar(S, 64); if (l[1]) { S.t = l[1].t1 - 4; ok(R.previstoPunto(S, l[1]).av && !R.visitar(S, l[1].i)); } R.avanzar(S, 241 - S.t); ok(!S.rad.p.length && R.escanearRadar(S, "convoy"));
+  } ok.equal(cuantos.size, 3); ok(Math.min(...tam) < 20 && Math.max(...tam) > 380); const T = R.nuevo(); delete T.rad; R.completar(T); ok(T.rad.p.length === 0); }
 console.log("Todo correcto");
