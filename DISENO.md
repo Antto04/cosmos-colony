@@ -78,7 +78,9 @@ Los puntos marcados como **propuesta** aún no están confirmados.
 Como en Fusion Fleet (`menu.js`): ayuda de la pantalla actual (en secciones plegadas y con un índice de todos los temas), consejos, guardado, personalización y perfil.
 
 - **Guardado:** archivo con sello que detecta cambios, también como texto, y 3 copias automáticas, una por hora. A los 3 días sin guardar un archivo aparece un aviso.
-- **Personalización (🎨):** color de la interfaz, líneas de los bloques, luces de las naves (cabina, ventanas y estela) y tinte. Cada modo guarda los suyos.
+- **Personalización (🎨):** color de la interfaz, líneas de los bloques, tinte y colores de tus naves. Cada modo guarda los suyos.
+- **Editor de naves:** casco, cristales y llamas por separado, con nueve colores a mano y tres barras (tono, intensidad y claridad) para cualquier otro; se ve cada nave de día, al ocaso y de noche. Las luces y sombras se calculan a partir del casco (`CAPAS` y `silueta()` en `escena.js`). Los cazas rescatados, los de élite y las demás flotas conservan sus colores.
+- **Vuelo:** las patrullas cruzan el cielo casi rectas; su vaivén es mínimo.
 - **Perfil:** nombre, fecha de inicio, liga, poder y las 5 mejores insignias. Se comparte entre los dos modos.
 
 ## Observatorio

@@ -349,12 +349,12 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   }
 
   /* Naves libres que sobrevuelan el planeta, entre el cielo y las montañas. Tres siluetas de perfil, con el morro a la derecha:
-     caza, explorador (algo menor y con una antena entre la cola y la cabina), carguero con sus contenedores y acorazado con torre y cañones. l: ventanas; m: motores [x, y, alto]; e: tamaño respecto al dibujo
+     caza, explorador (algo menor y con una antena entre la cola y la cabina), carguero con sus contenedores y acorazado con torre y cañones. l: ventanas (en el explorador, la punta de la antena; en el caza, la cabina, solo para el plano de la batalla); m: motores [x, y, alto]; e: tamaño respecto al dibujo
      (el acorazado, un 25% menor que el primero; el carguero, un 10%). Todas las naves propias y enemigas se ven a su tamaño; solo los viajeros se reducen */
   const SILUETAS = {
     caza: { d: "M23 1.5L11 -3Q5 -8.5 -1 -5.5L-8 -5L-15 -14H-19L-17 -4.5L-20 -3.5V3.5L-12 4L-18 11H-12L4 4.5H13Z", l: "M3 -5.3l4 1.7", m: [[-20, 0, 5]] },
-    explorador: { e: 0.9, d: "M23 1.5L11 -3Q5 -8.5 -1 -5.5L-5 -5.2V-10.4Q-0.6 -10.6 1.2 -15.6L-11.6 -12.4Q-10 -10.6 -6.8 -10.4V-5.1L-8 -5L-15 -14H-19L-17 -4.5L-20 -3.5V3.5L-12 4L-18 11H-12L4 4.5H13Z", l: "M3 -5.3l4 1.7M-5.4 -14.2l-1.2 -4", m: [[-20, 0, 5]] },
-    carguero: { e: 0.9, d: "M-46 -4H30V5H-46ZM-52 -12H-36V13H-52ZM-57 -10H-51V-2H-57ZM-57 3H-51V11H-57ZM-33 -14H-15V13H-33ZM-13 -14H5V13H-13ZM7 -14H25V13H7ZM27 -9H37Q49 -7 52 4L47 10H27ZM29 -9V-17H31V-9Z", l: "M39 -4.5l7 3.5", m: [[-57, -6, 6], [-57, 7, 6]] },
+    explorador: { e: 0.9, d: "M23 1.5L11 -3Q5 -8.5 -1 -5.5L-5 -5.2V-10.4Q-0.6 -10.6 1.2 -15.6L-11.6 -12.4Q-10 -10.6 -6.8 -10.4V-5.1L-8 -5L-15 -14H-19L-17 -4.5L-20 -3.5V3.5L-12 4L-18 11H-12L4 4.5H13Z", l: "M-5.4 -14.2l-1.2 -4", m: [[-20, 0, 5]] },
+    carguero: { e: 0.9, d: "M-46 -4H30V5H-46ZM-57 -10H-51V-2H-57ZM-57 3H-51V11H-57ZM-53 -14H-35V13H-53ZM-33 -14H-15V13H-33ZM-13 -14H5V13H-13ZM7 -14H25V13H7ZM27 -9H37Q49 -7 52 4L47 10H27ZM29 -9V-17H31V-9Z", m: [[-57, -6, 6], [-57, 7, 6]] },
     acorazado: { e: 0.75, d: "M104 5L74 -7H-72L-78 -15H-94V17H-80L-68 21H44ZM-100 -12H-93V-3H-100ZM-100 4H-93V13H-100ZM-58 -6V-18H-50V-29H-44V-37H-39V-52H-37V-37H-32V-44H-30.5V-30H-24V-18H-12V-6ZM-4 -6V-13L0 -17H11L14 -14.5H34V-12H14V-6ZM40 -6V-11L43 -14H51L54 -12H70V-10H54V-6ZM-20 20V25L-16 28H-6L-4 26H12V24H-3V20Z", l: "M-52 -13h30M-42 -26h12M-60 2h112M-60 9h84", m: [[-100, -7.5, 7], [-100, 8.5, 7]] }
   };
   /* Distancias: 10, de la 1 (lejos, pequeña) a la 10 (cerca, grande). Cada una es un 17% mayor que la anterior, y la velocidad aparente va a la par: con el doble de tamaño se cruza el cielo en la mitad de tiempo.
@@ -362,13 +362,29 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   const talla = d => 0.4 * 4.25 ** ((d - 1) / 9), MEDIA = 0.8, CERCA = 6, sortea = az => 1 + Math.floor(10 * az());
   // Altura mínima y máxima, segundos que tarda en cruzar el cielo, sea cual sea el ancho visible, y lo que sobresale la silueta por arriba
   const VUELOS = { caza: [40, 262, 22, 14], explorador: [40, 262, 26, 14], carguero: [50, 235, 40, 15], acorazado: [72, 205, 58, 39] };
-  // Las luces de tus naves (estela, motor y ventanas) usan variables CSS: las cambia Personalización (menu.js), también en pleno vuelo
+  // Las llamas y los cristales de tus naves usan variables CSS: las cambia Personalización (menu.js), también en pleno vuelo
   // rival: true, o { luz, mot, ven } con las luces de una nave ajena, de casco igual que las tuyas; con mia, una de las tuyas con ese casco y esas luces (BAHIAS)
   // Cascos, de día y de noche. Cazas de las bahías: los rescatados (1), amarillentos y con las luces de origen; los de élite (2), sacados de territorio enemigo, con su casco rojizo y luces rojas
   const CASCO = ["#46304f", "#120e26"], ROJIZO = ["#6b2238", "#2c0b1a"], BAHIAS = [undefined, { mia: ["#8f7636", "#332a12"], luz: "#ffd9a0", mot: "#fff1c9", ven: "#ffdc82" }, { mia: ROJIZO, luz: "#ff2d20", mot: "#ff9d90", ven: "#ff4a3a" }];
+  /* Luces y sombras de cada nave, de atrás adelante: [tono, dibujo]. casco y cola y ala llevan contorno; luz y luz2, lo que mira al cielo; panza, lo que mira al suelo; junta, toberas y líneas del casco.
+     Los tonos salen del color del casco y de la hora, así que valen para cualquier color */
+  const CAJAS = [-53, -33, -13, 7], ALA = [["ala", "M4 4.5L6.5 1.4L-9.5 1.8L-18 11H-12Z"], ["luz2", "M6.5 1.4L-9.5 1.8L-10.4 2.8L5.6 2.4Z"], ["junta", "M-9.5 1.8L-18 11H-15.8L-7.6 1.75Z"]];
+  const CAZA = [["cola", "M-8 -5L-15 -14H-19L-17 -4.5Z"], ["casco", "M23 1.5L11 -3Q5 -8.5 -1 -5.5L-8 -5L-17 -4.5L-20 -3.5V3.5L-12 4L4 4.5H13Z"], ["luz", "M-8 -5L-15 -14H-16.7L-11.2 -4.85ZM23 1.5L11 -3L9.3 -4.3Q4.5 -7.6 -1 -5.5L-8 -5L-17 -4.5L-20 -3.5V-2.1L-6 -2.9L9 -1.5Z"], ["panza", "M23 1.5L13 4.5H4L-12 4L-20 3.5V1.7L-5 2.3L12 1.9Z"], ["cristal", "M11 -3Q5 -8.5 -1 -5.5L1.6 -3.2Q6 -2.7 11 -3Z"], ["junta", "M-20 -3.5L-16.6 -4.5V3.75L-20 3.5ZM-7.9 -4.8H-7.2V2.2H-7.9ZM14.3 -1.6L15 -1.4L14.6 4L13.9 4.2Z"], ...ALA];
+  const CAPAS = {
+    caza: CAZA,
+    explorador: [["casco", "M-5 -5V-10.4Q-0.6 -10.6 1.2 -15.6L-11.6 -12.4Q-10 -10.6 -6.8 -10.4V-5Z"], ["luz2", "M1.2 -15.6L-11.6 -12.4Q-11 -11.6 -10 -11.1Q-3.6 -12 1.2 -15.6Z"], ["junta", "M-5.7 -10.4H-5V-5.2H-5.7Z"], ...CAZA],
+    carguero: [["casco", SILUETAS.carguero.d], ["luz", "M27 -9H37Q42.6 -8 46 -5.2L27 -6Z"], ["luz2", CAJAS.map(x => `M${x} -14h18v3.2h-18Z`).join("")], ["panza", CAJAS.map(x => `M${x} 7.6h18v5.4h-18Z`).join("") + "M27 5.5H50.8L47 10H27Z"], ["junta", "M-57 -10H-53V-2H-57ZM-57 3H-53V11H-57Z" + CAJAS.map(x => `M${x + 18} -4h2V5h-2ZM${x + 4.5} -10.8h.9V7.6h-.9ZM${x + 8.55} -10.8h.9V7.6h-.9ZM${x + 12.6} -10.8h.9V7.6h-.9Z`).join("")], ["cristal", "M36.5 -6.6Q46 -5.6 49.9 -0.1L38 -1.6Z"]],
+    acorazado: [["casco", SILUETAS.acorazado.d], ["luz", "M104 5L74 -7H-72L-78 -15H-94V-11H-80L-74 -2.6H71L95 3.4Z"], ["luz2", "M-58 -18H-12V-15.4H-58ZM-50 -29H-44V-30H-24V-27.4H-50ZM-44 -37H-32V-35H-44ZM0 -17H11L13 -15.3H-1.7ZM43 -14H51L53.1 -12.6H41.6Z"], ["panza", "M104 5L44 21H-68L-80 17H-94V12H-78L-66 13.5H39L89 5.9ZM-20 21V25L-16 28H-6L-4 26H12V24H-3V21Z"], ["junta", "M-100 -12H-95.5V-3H-100ZM-100 4H-95.5V13H-100ZM-28 -27.4H-24V-18H-28ZM-18 -15.4H-12V-7H-18ZM-35.5 -35H-32V-30H-35.5ZM8 -12.5H14V-7H8ZM49 -11H54V-7H49ZM-40 -2.6h.9V13.5h-.9ZM-5 -2.6h.9V13.5h-.9ZM30 -2.6h.9V13.5h-.9Z"]]
+  };
+  // El casco de tus naves, elegido en Personalización. Al cambiarlo, las que están volando se dibujan de nuevo
+  let tuyo = CASCO; const CON_NAVES = "[data-vuelos],[data-carreras],[data-idas],[data-llano],[data-asalto]";
+  function pintarCasco(c) { const l = c ? [c, mezcla(c, "#0a0820", 0.7)] : CASCO; if (l[0] === tuyo[0]) return; tuyo = l; document.querySelectorAll(CON_NAVES).forEach(g => { g.innerHTML = ""; }); }
   function silueta(k, h, rival) {
-    const s = SILUETAS[k], n = momento(h).est, propia = rival && rival.mia, ajena = rival && rival.luz && !propia, c = mezcla(...(propia || (rival && !ajena ? ROJIZO : CASCO)), n), [luz, brillo, borde, vent] = ajena ? [rival.luz, rival.mot, "#b9b2e0", rival.ven] : propia ? [rival.luz, rival.mot, "#b9b2e0", rival.ven] : rival ? ["#ff7a6b", "#ffd2c4", "#ff9aa6", "#ff6a5e"] : ["var(--nluz,#ffd9a0)", "var(--nmot,#fff1c9)", "#b9b2e0", "var(--nven,#ffdc82)"];
-    const g = s.m.map(([x, y, a]) => `<path d="M${x} ${y - a / 2}L${x - a * 4} ${y}L${x} ${y + a / 2}Z" class="llama" style="fill:${luz};animation-delay:-${(Math.random() * 0.283).toFixed(3)}s" data-llama opacity="${ajena ? 0.95 : 0.55}"/><ellipse cx="${x}" cy="${y}" rx="${a * 0.7}" ry="${a / 2}" style="fill:${brillo}"/>`).join("") + `<path d="${s.d}" fill="${c}" stroke="${borde}" stroke-width="${ajena ? 2.2 : 1.2}" stroke-opacity="${(0.75 * (ajena ? Math.max(n, rival.osc) : n)).toFixed(2)}" stroke-linejoin="round" paint-order="stroke"/><path d="${s.l}" fill="none" style="stroke:${vent}" stroke-width="1.8" stroke-dasharray="${k === "acorazado" ? "3 5" : "none"}" opacity="${ajena ? 1 : (0.55 + 0.45 * n).toFixed(2)}"/>`;
+    const s = SILUETAS[k], n = momento(h).est, propia = rival && rival.mia, ajena = rival && rival.luz && !propia, c = mezcla(...(propia || (!rival ? tuyo : ajena ? CASCO : ROJIZO)), n), [luz, brillo, borde, vent] = ajena || propia ? [rival.luz, rival.mot, "#b9b2e0", rival.ven] : rival ? ["#ff7a6b", "#ffd2c4", "#ff9aa6", "#ff6a5e"] : ["var(--nluz,#ffd9a0)", "var(--nmot,#fff1c9)", "#b9b2e0", ""];
+    const sol = n < 0.5 ? mezcla("#f4f9ff", "#ffc3a0", 2 * n) : mezcla("#ffc3a0", "#a9b4ff", 2 * n - 1), rebote = n < 0.5 ? mezcla("#4f7d78", "#5d5068", 2 * n) : mezcla("#5d5068", "#2a4152", 2 * n - 1), sombra = q => mezcla(c, "#08040f", q);
+    const T = { casco: c, luz: mezcla(c, sol, 0.3), luz2: mezcla(c, sol, 0.46), ala: mezcla(c, sol, 0.17), cola: sombra(0.18), panza: mezcla(sombra(0.5), rebote, 0.1), junta: sombra(0.6), cristal: `color-mix(in srgb,${vent || "var(--nven,#4a7f96)"} ${ajena ? 100 : Math.round(100 - 22 * n)}%,#0a0820)` };
+    const linea = `stroke="${borde}" stroke-width="${ajena ? 2.2 : 1.2}" stroke-opacity="${(0.75 * (ajena ? Math.max(n, rival.osc) : n)).toFixed(2)}" stroke-linejoin="round" paint-order="stroke"`;
+    const g = s.m.map(([x, y, a]) => `<g class="llama" style="animation-delay:-${(Math.random() * 0.283).toFixed(3)}s" data-llama opacity="${ajena ? 0.95 : 0.55}"><path d="M${x} ${y - a / 2}L${x - a * 4} ${y}L${x} ${y + a / 2}Z" style="fill:${luz}"/><path d="M${x} ${y - a * 0.26}L${x - a * 2.4} ${y}L${x} ${y + a * 0.26}Z" style="fill:color-mix(in srgb,${brillo} 50%,#fff)"/></g><ellipse cx="${x}" cy="${y}" rx="${a * 0.7}" ry="${a / 2}" style="fill:${brillo}"/>`).join("") + CAPAS[k].map(([t, d]) => `<path d="${d}" ${t === "cristal" ? `style="fill:${T[t]}"` : `fill="${T[t]}"`}${["casco", "cola", "ala"].includes(t) ? " " + linea : ""}/>`).join("") + (s.l && k !== "caza" ? `<path d="${s.l}" fill="none" style="stroke:${k === "explorador" ? luz : vent || "var(--nven,#ffdc82)"}" stroke-width="${k === "explorador" ? 1.5 : 1.8}" stroke-dasharray="${k === "acorazado" ? "3 5" : "none"}" stroke-linecap="${k === "explorador" ? "round" : "butt"}" opacity="${ajena ? 1 : (0.65 + 0.35 * n).toFixed(2)}"/>` : "");
     return s.e ? `<g transform="scale(${s.e})">${g}</g>` : g;
   }
   let vuelos = [], carreras = [], pendiente = false, toca = 0, cuadro = 0, serie = 0; const quieto = matchMedia("(prefers-reduced-motion:reduce)");
@@ -400,7 +416,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
       libres.r1 -= r; libres.r2 -= e;
     }
     const D = sortea(az), E = talla(D), sitios = puestos(k, n - r - e, r, e), ala = Math.max(...sitios.map(p => p[1])), y0 = Math.max(a, 27 + E * (ala + techo)), y1 = Math.max(y0, (D >= CERCA ? Math.max(b, 250) : Math.min(b, 235)) - Math.max(0, E * ala - 21));   // no se salen por arriba ni se esconden tras las montañas
-    return { i: ++serie, k, y0, y1, d: D, e: E, v: v * (0.9 + 0.2 * az()) * MEDIA / E, y: y0 + (y1 - y0) * az(), sube: (az() - 0.5) * 36 * Math.min(1, E), s: az() < 0.5 ? 1 : -1, sitios };
+    return { i: ++serie, k, y0, y1, d: D, e: E, v: v * (0.9 + 0.2 * az()) * MEDIA / E, y: y0 + (y1 - y0) * az(), sube: (az() - 0.5) * 12 * Math.min(1, E), s: az() < 0.5 ? 1 : -1, sitios };
   }
   /* Carreras: una de cada cuatro veces que salen dos o más cazas libres, de cualquier bahía, compiten. Gana siempre el de propulsor más rápido; con velocidades iguales, cualquiera.
      El 80% de las carreras son entre naves de velocidad parecida; las demás, al azar. cazas: [{ v: velocidad, b: bahía }]. pistas: v; b; T, segundos que tarda en cruzar; f, tamaño de la llama; y, altura; el resto, su vaivén */
@@ -443,7 +459,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   }
   // Estela: una cinta fina que se afila, desde la llama hacia atrás
   const estela = l => { const g = l.map(([, y], i) => [y, 1.5 * (1 - i / (l.length - 1))]); return "M" + l.map(([x], i) => `${x.toFixed(1)} ${(g[i][0] - g[i][1]).toFixed(1)}`).concat(l.map(([x], i) => `${x.toFixed(1)} ${(g[i][0] + g[i][1] + 0.1).toFixed(1)}`).reverse()).join("L") + "Z"; };
-  const corredora = p => { const luz = p.b ? BAHIAS[p.b].luz : "var(--nluz,#ffd9a0)"; return `<g><linearGradient id="estela${p.b}"><stop offset="0" style="stop-color:${luz}" stop-opacity="0"/><stop offset="1" style="stop-color:${luz}" stop-opacity=".75"/></linearGradient><path data-estela fill="url(#estela${p.b})"/><g>${silueta("caza", horaLocal(), BAHIAS[p.b]).replace("M-20 -2.5L-40 0L-20 2.5Z", `M-20 -3.1L${(-20 - 20 * p.f).toFixed(1)} 0L-20 3.1Z`).replace('data-llama opacity="0.55"', 'data-llama opacity="0.85"')}</g></g>`; };
+  const corredora = p => { const luz = p.b ? BAHIAS[p.b].luz : "var(--nluz,#ffd9a0)"; return `<g><linearGradient id="estela${p.b}"><stop offset="0" style="stop-color:${luz}" stop-opacity="0"/><stop offset="1" style="stop-color:${luz}" stop-opacity=".75"/></linearGradient><path data-estela fill="url(#estela${p.b})"/><g>${silueta("caza", horaLocal(), BAHIAS[p.b]).replace("M-20 -2.5L-40 0L-20 2.5Z", `M-20 -3.1L${(-20 - 20 * p.f).toFixed(1)} 0L-20 3.1Z`).replace("M-20 -1.3L-32 0L-20 1.3Z", `M-20 -1.6L${(-20 - 12 * p.f).toFixed(1)} 0L-20 1.6Z`).replace('data-llama opacity="0.55"', 'data-llama opacity="0.85"')}</g></g>`; };
   /* Decide qué despega con las naves libres ({ tipo: cuántas }): casi siempre un grupo; 1 de cada 4 veces, dos o tres a la vez,
      de tipos distintos si se puede y a otras alturas; rara vez, un acorazado escoltado por cazas. Nunca más naves de las libres */
   function despegar(libres, az = Math.random) {
@@ -467,7 +483,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   // Posición del grupo tras t segundos, de un borde visible al otro. Como el avance no depende del ancho, girar el dispositivo no lo cambia. null: ya ha pasado
   function trayecto(f, t, izq, der) {
     const xs = f.sitios.map(p => p[0]), g = Math.max(1, f.e), morro = 120 * g + Math.max(...xs) * f.e, cola = 135 * g - Math.min(...xs) * f.e, largo = der - izq + morro + cola, p = Math.max(0, t) / (f.v * largo / (der - izq + 255)); if (p >= 1) return null;   // v: lo que tarda una nave sola; las formaciones largas van a la misma velocidad y tardan más
-    return { x: f.s > 0 ? izq - morro + p * largo : der + morro - p * largo, y: f.y + f.sube * (p - 0.5) + 2.5 * f.e * Math.sin(t * 0.9 + f.i) };
+    return { x: f.s > 0 ? izq - morro + p * largo : der + morro - p * largo, y: f.y + f.sube * (p - 0.5) + 0.6 * f.e * Math.sin(t * 0.7 + f.i) };
   }
   const TALLA = { acorazado: 0, escolta: 0, carguero: 1, explorador: 2, caza: 2 };
   // Dos capas: las lejanas, detrás de las montañas; las cercanas, delante de ellas y de las demás naves, y detrás de los edificios
@@ -972,5 +988,5 @@ ${on ? `<path d="M-40 480A360 330 0 0 1 680 480" fill="#74e3d0" opacity=".1"/><p
 </svg>`.replace('fill="#74e3d0" opacity=".1"/>', 'fill="#74e3d0" opacity=".1" pointer-events="none"/>') + `<div class="hojas" aria-hidden="true" data-n="${clima().viento && clima().agua ? clima().tipo : ""}" style="opacity:${Math.min(1, clima().agua * 6).toFixed(2)}">${hojarasca(clima(), h)}</div><div class="lluvia${clima().nieve ? " copos" : clima().sol ? " brilla" : ""}${clima().tipo === "tormenta" ? " ventisca" : ""}" aria-hidden="true" style="${estiloLluvia(clima())}" ${clima().agua ? "" : "hidden"}><i></i><i></i><i></i></div>`;
   }
 
-  window.Escena = { talla, fugaces, retocar, obras, senal, balizar, carrera, corren, cruza, deslizar, centrar, margen, jornada, SILUETAS, COLORES, PLANETAS, estrellas, brillar, viraje, BAHIAS, puestos, escuadras, seVen, planeta, fase, girar, eclipse, estacion, estrellaFugaz, sembrar, clima, lluviaDe, caeRayo, posicion, volar, despegar, trayecto, silueta, asediar, encuentro, ASALTO, trafico, tarda, bajada, sitioIda, IDAS, formacion, pasaViajero };
+  window.Escena = { talla, fugaces, retocar, obras, senal, balizar, carrera, corren, cruza, deslizar, centrar, margen, jornada, SILUETAS, COLORES, PLANETAS, estrellas, brillar, viraje, BAHIAS, puestos, escuadras, seVen, planeta, fase, girar, eclipse, estacion, estrellaFugaz, sembrar, clima, lluviaDe, caeRayo, posicion, volar, despegar, trayecto, silueta, pintarCasco, aire, asediar, encuentro, ASALTO, trafico, tarda, bajada, sitioIda, IDAS, formacion, pasaViajero };
 })();

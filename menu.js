@@ -73,11 +73,14 @@
         const [r, a, b] = [1, 3, 5].map(i => parseInt(ac.slice(i, i + 2), 16));
         v.sol = ac; v.sobre = .299 * r + .587 * a + .114 * b > 140 ? "#14101a" : "#ffffff"; v.luz = `color-mix(in srgb,${ac} 45%,#fff)`; v.est = `color-mix(in srgb,${ac} 60%,#fff)`;
       }
-      if (nv) { v.nluz = nv; v.nmot = `color-mix(in srgb,${nv} 35%,#fff)`; v.nven = `color-mix(in srgb,${nv} 75%,#fff)`; }
+      if (nv) { v.nluz = nv; v.nmot = `color-mix(in srgb,${nv} 35%,#fff)`; }
+      if (HEX(t.ni)) v.nven = HEX(t.ni);
+      if (HEX(t.nc)) v.ncas = "#" + [1, 3, 5].map(i => P2(Math.round(parseInt(t.nc.slice(i, i + 2), 16) * .6 + 102).toString(16))).join("");   // aclarado, para el plano de la batalla
+      Escena.pintarCasco(HEX(t.nc));
       // El tinte lleva los fondos hacia el color elegido, sin perder contraste con el texto
       if (n) [["bg", "#21131f", 9], ["pan", "#33202f", 17], ["pan2", "#452c3e", 27], ["pista", "#5e4055", 38]].forEach(([k, base, m]) => { v[k] = `color-mix(in srgb,color-mix(in srgb,${c} ${m}%,#14141b) ${n}%,${base})`; });
       if (n) v.mu = `color-mix(in srgb,color-mix(in srgb,${c} 18%,#d6d6de) ${n}%,#d3b3b6)`;
-      ["sol", "sobre", "luz", "est", "bg", "pan", "pan2", "pista", "mu", "nluz", "nmot", "nven"].forEach(k => v[k] ? e.setProperty("--" + k, v[k]) : e.removeProperty("--" + k));
+      ["sol", "sobre", "luz", "est", "bg", "pan", "pan2", "pista", "mu", "nluz", "nmot", "nven", "ncas"].forEach(k => v[k] ? e.setProperty("--" + k, v[k]) : e.removeProperty("--" + k));
       if (ln) e.setProperty("--lin", ln); else e.removeProperty("--lin");
       document.documentElement.toggleAttribute("data-lineas", !!ln);
     }
@@ -93,8 +96,7 @@
       abrir(`<h2>🎨 Personalización</h2><p class="mu">Colores del modo ${g.modo()}. Cada modo guarda los suyos, solo en este dispositivo.</p>
 <h3>Color de la interfaz</h3><p class="mu">Botones principales, pestaña activa y detalles.</p>${fila("ac")}
 <h3>Líneas de los bloques</h3><p class="mu">Una línea en el lado izquierdo de cada bloque. Por defecto, sin línea.</p>${fila("ln")}
-<h3>Luces de las naves</h3><p class="mu">Cabina, ventanas y estela del propulsor. No cambian las de los cazas rescatados (casco amarillento y luces de origen), los de élite (casco rojizo y luces rojas) ni las flotas enemigas.</p>${fila("nv")}
-<svg class="hangar" viewBox="0 0 360 84" role="img" aria-label="Muestra de tus naves con las luces elegidas"><g transform="translate(42 24)">${Escena.silueta("caza", 1)}</g><g transform="translate(42 62)">${Escena.silueta("explorador", 1)}</g><g transform="translate(130 46) scale(.7)">${Escena.silueta("carguero", 1)}</g><g transform="translate(278 52) scale(.66)">${Escena.silueta("acorazado", 1)}</g></svg>
+<h3>Tus naves</h3><p class="mu">Casco, cristales y llamas, cada uno de su color.</p>${muestra()}<div class="ops">${btn("naves", "", "🚀 Editar los colores de tus naves")}</div>
 <h3><label for="tinte">Tinte de bloques y fondo</label></h3><p class="mu">Lleva los fondos hacia el color de la interfaz.</p><input type="range" id="tinte" min="0" max="100" value="${n}"><p class="mu" id="tinten"></p>${pie(btn("temacero", "", "Restaurar colores"))}`);
       const ver = v => { $("#tinten").textContent = v ? v + "%" : "Sin tinte"; }; ver(n);
       $("#tinte").addEventListener("input", e => { cambiar("tn", +e.target.value); ver(+e.target.value); });
@@ -103,6 +105,31 @@
       const pinta = () => { const x = aHex(hsv); sv.style.background = `linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,hsl(${hsv[0]},100%,50%))`; sv.firstChild.style.cssText = `left:${hsv[1] * 100}%;top:${100 - hsv[2] * 100}%`; hu.firstChild.style.cssText = `left:${hsv[0] / 3.6}%;top:50%`; $("#hx").textContent = x; return x; };
       const mover = (el, fn) => { let d = 0; const m = e => { if (!d) return; const r = el.getBoundingClientRect(); fn(lim((e.clientX - r.left) / r.width), lim((e.clientY - r.top) / r.height)); cambiar(k, pinta()); }; el.addEventListener("pointerdown", e => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (_) { /* sin captura */ } d = 1; m(e); }); el.addEventListener("pointermove", m); const f = () => { if (d) { d = 0; ajustes(); } }; el.addEventListener("pointerup", f); el.addEventListener("pointercancel", f); };
       mover(sv, (x, y) => { hsv[1] = x; hsv[2] = 1 - y; }); mover(hu, x => { hsv[0] = Math.min(359.9, x * 360); }); pinta();
+    }
+
+    /* Editor de tus naves: casco (nc), cristales (ni) y llamas (nv), por separado. Nueve colores a mano y tres barras para cualquier otro. Se guarda al momento */
+    const PARTES = {
+      nc: ["Casco", [["Original", ""], ["Azul", "#2f4a78"], ["Turquesa", "#28706e"], ["Bosque", "#3f6644"], ["Mostaza", "#8f7636"], ["Coral", "#b5573f"], ["Granate", "#6b2238"], ["Grafito", "#3b414d"], ["Perla", "#a79cb5"]]],
+      ni: ["Cristales", [["Original", ""], ["Azul", "#4d9fd1"], ["Turquesa", "#5fd6c4"], ["Ámbar", "#ffc766"], ["Rosa", "#f08fbe"], ["Violeta", "#9a7be0"], ["Verde", "#86d67a"], ["Negro", "#14121f"], ["Hielo", "#dcecf6"]]],
+      nv: ["Llamas", [["Original", ""], ["Turquesa", "#74e3d0"], ["Azul", "#7db4ff"], ["Violeta", "#c39bff"], ["Rosa", "#ff9ed2"], ["Verde", "#9be88a"], ["Rojo", "#ff6a5e"], ["Naranja", "#ff9a3d"], ["Blanco", "#f4f6ff"]]]
+    }, NAVES = { caza: ["Caza", 3.1, 200, 4], explorador: ["Explorador", 3.1, 200, 9], carguero: ["Carguero", 2.35, 186, 3], acorazado: ["Acorazado", 1.5, 182, 13] }, HORAS = { dia: "☀️ Día", ocaso: "🌇 Ocaso", noche: "🌙 Noche" }, ver = { k: "caza", h: "dia", p: "nc" };
+    const origen = (p, k) => p === "nc" ? "#46304f" : p === "nv" ? "#ffd9a0" : k === "acorazado" ? "#ffdc82" : "#4a7f96", hora = h => h === "dia" ? 13 : h === "noche" ? 1 : Escena.jornada().pone - 0.3;
+    const cielo = (id, w, h, H) => { const [a, b] = Escena.aire(15, H); return `<linearGradient id="${id}" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient><rect width="${w}" height="${h}" fill="url(#${id})"/>`; };
+    const muestra = () => `<svg class="hangar" viewBox="0 0 360 84" role="img" aria-label="Muestra de tus naves con sus colores">${cielo("cielom", 360, 84, 13)}<g transform="translate(42 24)">${Escena.silueta("caza", 13)}</g><g transform="translate(42 62)">${Escena.silueta("explorador", 13)}</g><g transform="translate(130 46) scale(.7)">${Escena.silueta("carguero", 13)}</g><g transform="translate(278 52) scale(.66)">${Escena.silueta("acorazado", 13)}</g></svg>`;
+    const aHsl = x => { const [h, s, v] = aHsv(x), l = v * (1 - s / 2); return [h % 360, l > 0 && l < 1 ? 100 * (v - l) / Math.min(l, 1 - l) : 0, 100 * l]; }, deHsl = ([h, s, l]) => { s /= 100; l /= 100; const v = l + s * Math.min(l, 1 - l); return aHex([h, v ? 2 * (1 - l / v) : 0, v]); };
+    function editor() {
+      const t = tema(), { k, h, p } = ver, [, z, x, y] = NAVES[k], H = hora(h), c = HEX(t[p]), fila = (o, a, v) => `<div class="ops igual">${Object.entries(o).map(([i, n]) => btn(a, i, Array.isArray(n) ? n[0] : n, { on: i === v })).join("")}</div>`;
+      let q = aHsl(c || origen(p, k));
+      const dibujo = () => `${cielo("cielon", 360, 118, H)}<g transform="translate(${x} ${60 + y}) scale(${z})">${Escena.silueta(k, H)}</g>`;
+      abrir(`<h2>🚀 Tus naves</h2>${fila(NAVES, "nave", k)}<svg class="hangar" id="nvd" viewBox="0 0 360 118" role="img" aria-label="${NAVES[k][0]} con tus colores">${dibujo()}</svg>${fila(HORAS, "navehora", h)}
+<h3>Colores</h3>${fila(PARTES, "naveparte", p)}<div class="muestras">${PARTES[p][1].map(([n, v]) => `<button class="mc" data-a="navecolor" data-v="${v}" style="background:${v || origen(p, k)}" aria-label="${n}" title="${n}" aria-pressed="${(c || "") === v}"></button>`).join("")}</div>
+${[["Tono", 360], ["Intensidad", 100], ["Claridad", 100]].map(([n, m], i) => `<label class="hsl"><span>${n}</span><input type="range" data-hsl="${i}" min="0" max="${m}" value="${Math.round(q[i])}"></label>`).join("")}
+<p class="mu" id="nvc"></p><p class="mu">${p === "nc" ? "Un casco rojizo se parece al de las flotas enemigas. " : p === "ni" ? "En el acorazado, son las ventanas. " : "También tiñen la estela y la punta de la antena del explorador. "}Los cazas rescatados y los de élite conservan sus colores.</p>${pie(btn("navescero", "", "Originales") + btn("ajustes", "", "Volver"))}`);
+      const barras = [...document.querySelectorAll("#dlg [data-hsl]")], pinta = () => {
+        const [a, s, l] = q; barras[0].style.background = `linear-gradient(90deg,${[0, 60, 120, 180, 240, 300, 360].map(g => `hsl(${g} 75% 58%)`).join()})`; barras[1].style.background = `linear-gradient(90deg,${deHsl([a, 0, l])},${deHsl([a, 100, l])})`; barras[2].style.background = `linear-gradient(90deg,#000,${deHsl([a, s, 50])},#fff)`;
+        const T = tema(); $("#nvc").innerHTML = Object.entries(PARTES).map(([i, [n]]) => `${n}: <b>${HEX(T[i]) || "original"}</b>`).join(" · ");
+      };
+      barras.forEach((e, i) => e.addEventListener("input", () => { q[i] = +e.value; cambiar(p, deHsl(q)); $("#nvd").innerHTML = dibujo(); pinta(); document.querySelectorAll("#dlg .mc").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === HEX(tema()[p]))); })); pinta();
     }
 
     // Perfil: el nombre y la fecha de inicio son de este dispositivo y sirven para los dos modos
@@ -176,7 +203,9 @@ ${!n || editar ? `<label for="pfn" class="mu">Tu nombre, de 3 a 16 caracteres</l
       perfil() { perfil(); return 1; }, editarnombre() { perfil(1); $("#pfn").focus(); return 1; },
       nombre() { const n = $("#pfn").value.replace(/[^\p{L}\p{N} _-]/gu, "").replace(/\s+/g, " ").trim().slice(0, 16); if (n.length < 3) { $("#pfe").textContent = "Escribe entre 3 y 16 letras, números, espacios o guiones."; return 1; } if (!poner("ff-planeta-nombre", n)) { $("#pfe").textContent = "Este navegador no permite guardar datos."; return 1; } perfil(); return 1; },
       tema(v) { const [k, c] = [v.slice(0, 2), HEX(v.slice(3))]; libre = null; cambiar(k, c); ajustes(); return 1; },
-      propio(k) { libre = libre === k ? null : k; if (libre) hsv = aHsv(HEX(tema()[k]) || (k === "nv" ? "#ffd9a0" : "#ff9b73")); ajustes(); return 1; },
+      propio(k) { libre = libre === k ? null : k; if (libre) hsv = aHsv(HEX(tema()[k]) || "#ff9b73"); ajustes(); return 1; },
+      naves() { editor(); return 1; }, nave(v) { ver.k = v; editor(); return 1; }, navehora(v) { ver.h = v; editor(); return 1; }, naveparte(v) { ver.p = v; editor(); return 1; },
+      navecolor(v) { cambiar(ver.p, HEX(v)); editor(); return 1; }, navescero() { Object.keys(PARTES).forEach(k => cambiar(k, null)); editor(); return 1; },
       temacero() { try { localStorage.removeItem(clave()); } catch (e) { /* sin almacenamiento */ } libre = null; aplicar(); ajustes(); return 1; },
       exportar() { exportar(); return 1; }, elegir() { $("#gfi").click(); return 1; },
       codigo() {
