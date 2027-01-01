@@ -417,28 +417,28 @@
   const liga = P => LIGAS.reduce((r, l, i) => P >= l[1] ? i : r, 0);
   const registrar = S => { numerar(S); S.pmax = Math.max(S.pmax, poder(S)); };
 
-  // Fusión de naves enteras del mismo tipo y nivel: 2, 3 o 4 según el nivel
+  // Fusión de naves enteras idénticas (tipo, nivel y estrellas): 2, 3 o 4 según el nivel. Dan una de un nivel más con las mismas estrellas
   const cuantas = l => l <= 5 ? 2 : l <= 10 ? 3 : 4;
-  // Como en las piezas: gana la estrella más repetida; si no hay una, la media a la baja
+  // Solo para las piezas, que sí pueden mezclar estrellas: gana la estrella más repetida; si no hay una, la media a la baja
   function estrellas(hs) {
     const c = {}; hs.forEach(h => { c[h.s] = (c[h.s] || 0) + 1; });
     const m = Math.max(...Object.values(c)), g = Object.keys(c).filter(s => c[s] === m);
     return m > 1 && g.length === 1 ? +g[0] : Math.floor(hs.reduce((a, h) => a + h.s, 0) / hs.length);
   }
-  // Grupo que se fusionaría: primero naves con las mismas estrellas; si no hay, las de menos estrellas
-  function grupoFusion(S, k, l, iguales) {
+  // Grupo que se fusionaría: naves libres y sanas de ese nivel y esas estrellas; sin s, las de menos estrellas que lleguen
+  function grupoFusion(S, k, l, s) {
     if (k === "caza" || l >= NIVEL_MAX) return null;
-    const n = cuantas(l), hs = S.naves.filter(h => h.k === k && h.l === l && !h.rota && !h.mis).sort((a, b) => a.s - b.s);
-    for (let s = 1; s <= 5; s++) { const g = hs.filter(h => h.s === s); if (g.length >= n) return g.slice(0, n); }
-    return !iguales && hs.length >= n ? hs.slice(0, n) : null;
+    const n = cuantas(l), hs = S.naves.filter(h => h.k === k && h.l === l && !h.rota && !h.mis);
+    for (const e of s ? [s] : [1, 2, 3, 4, 5]) { const g = hs.filter(h => h.s === e); if (g.length >= n) return g.slice(0, n); }
+    return null;
   }
-  function fusionar(S, k, l, iguales) {
-    const g = grupoFusion(S, k, l, iguales);
+  function fusionar(S, k, l, s) {
+    const g = grupoFusion(S, k, l, s);
     if (!g) return null;
     S.naves = S.naves.filter(h => !g.includes(h));
-    return nave(S, k, l + 1, estrellas(g));
+    return nave(S, k, l + 1, g[0].s);
   }
-  function fusionarTodo(S, k) { let n = 0; for (let l = 1; l < NIVEL_MAX; l++) while (fusionar(S, k, l, true)) n++; return n; }
+  function fusionarTodo(S, k) { let n = 0; for (let l = 1; l < NIVEL_MAX; l++) while (fusionar(S, k, l)) n++; return n; }
 
   /* Bahía de espera: hasta 300 naves especiales que no caben en sus bahías. S.esp: cuántas hay de cada clase, por "tipo-nivel-estrellas".
      Cuando una nave de la flota vuelve de su misión, se fusiona con las idénticas que esperan (1, 2 o 3 según el nivel) y sube un nivel, sin perder su nombre ni su sitio */

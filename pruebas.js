@@ -123,6 +123,9 @@ for (let l = 1; l <= 14; l++) {
   S = R.nuevo(); S.naves = con(n - 1, "carguero", l, 3); ok.equal(R.fusionar(S, "carguero", l), null);
   S.naves = con(n, "carguero", l, 3); const h = R.fusionar(S, "carguero", l); ok(h.l === l + 1 && h.s === 3 && S.naves.length === 1);
 }
+// Nunca se mezclan estrellas, ni una a una ni todas a la vez
+S.naves = con(1, "carguero", 4, 2).concat(con(1, "carguero", 4, 3)); ok.equal(R.fusionar(S, "carguero", 4), null); ok.equal(R.fusionarTodo(S, "carguero"), 0); ok.equal(S.naves.length, 2);
+S.naves = con(2, "carguero", 4, 2).concat(con(3, "carguero", 4, 5)); ok.equal(R.fusionar(S, "carguero", 4, 3), null); ok.equal(R.fusionar(S, "carguero", 4, 5).s, 5); ok.equal(S.naves.filter(h => h.s === 2 && h.l === 4).length, 2); ok.equal(R.fusionarTodo(S, "carguero"), 1);
 S.naves = con(8, "carguero", 15, 3); ok.equal(R.fusionar(S, "carguero", 15), null);
 S.naves = con(2, "carguero", 1, 3); S.naves[0].rota = 1; ok.equal(R.fusionar(S, "carguero", 1), null);
 // Escudo: 100 de plasma por hora y por nivel. Una partida anterior conserva su almacén igual de lleno

@@ -55,9 +55,9 @@
 ${l.length ? `<div class="ops">${btn("reforzar", "", "Reforzar la flota ahora", { p: 1 })}</div><p class="mu"><small>Con tus naves libres: las fusiona, completa las bahías y cambia las más flojas por las mejores que esperan.</small></p>${["carguero", "explorador", "acorazado"].map(k => { const z = l.filter(x => x.k === k); return z.length ? `<h3>${R.NAVES[k].pl} <small>${F(z.reduce((a, x) => a + x.n, 0))}</small></h3><div class="chips">${z.map(x => `<span class="ch">N${x.l} ${x.s}★${x.n > 1 ? ` <b>x${x.n}</b>` : ""}</span>`).join("")}</div>` : ""; }).join("")}` : "<p>No espera ninguna nave.</p>"}`;
   };
   const fusiones = k => {
-    const f = []; let iguales = 0;
-    for (let l = 1; l < R.NIVEL_MAX; l++) { const g = R.grupoFusion(S, k, l); if (g) f.push(btn("fusionar", l, `${g.length} de nivel ${l} → nivel ${l + 1}, ${R.estrellas(g)}★`)); if (R.grupoFusion(S, k, l, true)) iguales = 1; }
-    return `<div class="zona"><h3>Fusionar</h3><p class="mu">Une naves del mismo nivel: 2 en los niveles 1-5, 3 en los 6-10 y 4 desde el 11. El nivel máximo es 15.</p><div class="ops">${f.join("") || "<small>No hay naves suficientes del mismo nivel.</small>"}${iguales ? btn("fustodo", "", "Fusionar todas las de iguales estrellas", { p: 1 }) : ""}</div></div>`;
+    const f = [];
+    for (let l = 1; l < R.NIVEL_MAX; l++) for (let s = 1; s <= 5; s++) { const g = R.grupoFusion(S, k, l, s); if (g) f.push(btn("fusionar", l + "-" + s, `${g.length} de nivel ${l}, ${s}★ → 1 de nivel ${l + 1}, ${s}★`)); }
+    return `<div class="zona"><h3>Fusionar</h3><p class="mu">Une naves idénticas, del mismo nivel y estrellas, en una de un nivel más: 2 en los niveles 1-5, 3 en los 6-10 y 4 desde el 11. El nivel máximo es 15.</p><div class="ops">${f.join("") || "<small>No hay suficientes naves libres con el mismo nivel y estrellas.</small>"}${f.length ? btn("fustodo", "", "Fusionar todas", { p: 1 }) : ""}</div></div>`;
   };
 
   const cuenta = a => [`Ciclos: ${F(a.c)}`, a.w && `victorias ${F(a.w)}`, a.rt && `retiradas ${F(a.rt)}`, a.pz && `piezas ${F(a.pz)}`, a.res && `rescates ${F(a.res)}${a.ds ? ` (${F(a.ds)} desmontados)` : ""}`, a.nv && `naves ${F(a.nv)}`, a.fu && `mejoradas ${F(a.fu)}`, a.pi && `partes ${F(a.pi)}`, a.el && `élite ${F(a.el)}`, ...Object.keys(a).filter(k => k[0] === "b").map(k => `${nomR(k.slice(1))} ${F(a[k])}`), a.av && `averías ${F(a.av)}`].filter(Boolean).join(" · ");
@@ -473,7 +473,7 @@ ${porTipo(tarjeta) || "<p>No hay misiones en curso. Elige una para preparar la f
     desguazar(i) { R.desguazar(S, +i); $("#dlg").close(); }, cerrar() { $("#dlg").close(); },
     reincorporar() { const n = R.reincorporarTodas(S); avisar(`${uno(n, "nave ha vuelto", "naves han vuelto")} a la flota.`); },
     yatodas() { avisar(`Naves reparadas al instante: ${R.repararYaTodas(S)}.`); }, ya(i) { R.repararYa(S, +i); },
-    fusionar(l) { const h = R.fusionar(S, V.bah, +l); if (h) avisar(`${R.NAVES[h.k].n} de nivel ${h.l} con ${h.s}★ añadido a la flota.`); }, fustodo() { avisar(`Fusiones hechas: ${R.fusionarTodo(S, V.bah)}.`); },
+    fusionar(v) { const h = R.fusionar(S, V.bah, ...v.split("-").map(Number)); if (h) avisar(`${R.NAVES[h.k].n} de nivel ${h.l} con ${h.s}★ añadido a la flota.`); }, fustodo() { avisar(`Fusiones hechas: ${R.fusionarTodo(S, V.bah)}.`); },
     preparar(k) { V.L = { k, sn: k === "transporte" ? R.mejorSector(S) : V.ult[k] || 1, fl: [], carg: cargaUtil() }; pintar(); scrollTo(0, 0); return 1; },
     salir() { const L = V.L; V.L = null; if (!L || !L.r) return; pintar(); A.radar(""); return A.rsector(L.sn); }, carga(k) { V.L.carg = V.carg = k; },
     mejores() { V.L.fl = R.mejores(S, V.L.k, V.L.sn); }, flotilla() { V.L.fl = R.flotilla(S, V.L.k, V.L.sn, V.L.fl); }, deshacer() { V.L.fl = []; },
