@@ -402,9 +402,10 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   }
   /* Postura de una nave que despega o aterriza, con el recorrido y el morro de siempre (q, de sitioIda). En la subida y la bajada inclinadas enseña el lomo; sobre los chorros se abre en tres cuartos
      hacia quien mira, y se endereza al posarse. Devuelve [giro, resto], para voltear; sin resto cuando no se ven ni los chorros ni las patas */
-  function postura(q, sube) {
+  const PESO = { carguero: 0.35, acorazado: 0.2 };   // cuánto se ladea cada nave respecto al caza
+  function postura(q, sube, k) {
     const r = q.g * Math.PI / 180, d = q.l > 0 ? 1 : -1, ch = q.chorro || 0, morro = Math.atan2(-Math.sin(r), d * Math.cos(r)), abre = 0.62 * ch * suave(((q.aire === undefined ? 400 : q.aire) - 3) / 90);
-    return [{ rumbo: (d > 0 ? 0 : Math.PI) + d * abre, ladeo: d * 0.85 * suave((Math.abs(morro) - 0.3) / 0.8), morro, fuego: 1 - ch, empuje: !sube ? 1 : ch ? 1 + 0.9 * Math.sin(Math.PI * (1 - ch)) : 1.35 }, (ch > 0 || q.aire < 95) && `scale(${(d * Math.cos(abre)).toFixed(2)} 1) rotate(${Math.round(-morro * 180 / Math.PI)})`];
+    return [{ rumbo: (d > 0 ? 0 : Math.PI) + d * abre, ladeo: d * 0.85 * (PESO[k] || 1) * suave((Math.abs(morro) - 0.3) / 0.8), morro, fuego: 1 - ch, empuje: !sube ? 1 : ch ? 1 + 0.9 * Math.sin(Math.PI * (1 - ch)) : 1.35 }, (ch > 0 || q.aire < 95) && `matrix(${(d * Math.cos(abre)).toFixed(2)} ${(0.2 * Math.sin(abre)).toFixed(2)} 0 1 0 0) rotate(${Math.round(-morro * 180 / Math.PI)})`];
   }
   /* Polvo que levantan los chorros cerca del suelo: bocanadas que se abren hacia los lados. g: dónde; x, y: bajo la nave; ch: fuerza de los chorros; aire: altura; e: tamaño */
   const POLVO = { caza: 1, explorador: 1, carguero: 1.9, acorazado: 2.4 };
@@ -611,7 +612,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     }
     const p = encuentro(u, f.modo, f.alza, m.izq0, m.der0, f.nave === "acorazado" ? 260 : 0);
     g.querySelectorAll("[data-b]").forEach(e => { const q = p[e.dataset.b]; e.setAttribute("transform", `translate(${q.x.toFixed(2)} ${alto(q.y, hueco(m)).toFixed(2)}) scale(${(q.s * q.e).toFixed(3)} ${q.e.toFixed(3)}) rotate(${(-q.g).toFixed(2)})`); e.setAttribute("opacity", q.o.toFixed(2));
-      const n = e.children.length; if (n && p.vuelta && e.dataset.b === "rival") { e.dataset.c = 1; mediaVuelta(f.nave, formacion(n, f.nave), p.vuelta, m.der + 90 - q.x).forEach(([x, y, k, c, a], i) => { const v = voltear(e.children[i], [f.nave, true], a > DE_LADO && a < Math.PI - DE_LADO && { rumbo: -a, ladeo: -0.5 * Math.sin(a) }, ""); e.children[i].setAttribute("transform", `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${(k * (v ? 1 : c)).toFixed(3)} ${k.toFixed(3)})`); }); }
+      const n = e.children.length; if (n && p.vuelta && e.dataset.b === "rival") { e.dataset.c = 1; mediaVuelta(f.nave, formacion(n, f.nave), p.vuelta, m.der + 90 - q.x).forEach(([x, y, k, c, a], i) => { const v = voltear(e.children[i], [f.nave, true], a > DE_LADO && a < Math.PI - DE_LADO && { rumbo: -a, ladeo: -0.5 * (PESO[f.nave] || 1) * Math.sin(a) }, ""); e.children[i].setAttribute("transform", `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${(k * (v ? 1 : c)).toFixed(3)} ${k.toFixed(3)})`); }); }
       else if (n && (p.sube || e.dataset.c !== "0")) { e.dataset.c = p.sube; viraje(f.nave, formacion(n, f.nave), p.sube).forEach(([x, y, g], i) => e.children[i].setAttribute("transform", `translate(${x.toFixed(2)} ${(p.sube ? alto(q.y + y, hueco(m)) - alto(q.y, hueco(m)) : y).toFixed(2)}) rotate(${g.toFixed(2)})`)); } });
   }
   /* Despegues y regresos de las misiones. Salen todas las naves, en oleadas de hasta 10 en formación, con los cazas de las bahías detrás. Cada misión tiene su silueta,
@@ -823,7 +824,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
       const monta = !q.suelo ? 0 : f.vuelve ? suave(lim(seg / MONTA)) : f.releva ? 0 : 1 - suave(lim((q.antes + 4) / MONTA)), gira = !f.vuelve && q.suelo && f.releva > 1 ? -Math.cos(Math.PI * suave(lim((q.antes + 3.6) / 2))) : 1;
       const se = q.y > -h - 90 && monta < 1; if (se) caja.removeAttribute("display"); else { caja.setAttribute("display", "none"); return; }
       const corte = monta ? `url(#foso${Math.round(q.Y)})` : ""; if ((marco.getAttribute("clip-path") || "") !== corte) { if (corte) marco.setAttribute("clip-path", corte); else marco.removeAttribute("clip-path"); }
-      const pos = !q.suelo && !monta && postura(q, !f.vuelve), gi = estrecha(gira), cara = Math.cos(q.g * Math.PI / 180) * f.s * gira, vuelta = pos ? voltear(c, [nave, BAHIAS[f.sitios[i][3]]], ...pos) : voltear(c, [nave, BAHIAS[f.sitios[i][3]]], gira < 1 && Math.abs(gira) < 0.9995 && { rumbo: Math.acos(Math.max(-1, Math.min(1, cara))), fuego: 0 }, `scale(${(f.s * gi * Math.sign(Math.cos(q.g * Math.PI / 180))).toFixed(3)} 1)`); sombra.setAttribute("opacity", (0.5 * lim(1 - q.aire / 130) + 0.35 * Math.min(1, monta * 3)).toFixed(2));
+      const pos = !q.suelo && !monta && postura(q, !f.vuelve, nave), gi = estrecha(gira), cara = Math.cos(q.g * Math.PI / 180) * f.s * gira, vuelta = pos ? voltear(c, [nave, BAHIAS[f.sitios[i][3]]], ...pos) : voltear(c, [nave, BAHIAS[f.sitios[i][3]]], gira < 1 && Math.abs(gira) < 0.9995 && { rumbo: Math.acos(Math.max(-1, Math.min(1, cara))), fuego: 0 }, `scale(${(f.s * gi * Math.sign(Math.cos(q.g * Math.PI / 180))).toFixed(3)} 1)`); sombra.setAttribute("opacity", (0.5 * lim(1 - q.aire / 130) + 0.35 * Math.min(1, monta * 3)).toFixed(2));
       c.setAttribute("transform", `translate(${q.x.toFixed(2)} ${(q.y + monta * 60 * G.e).toFixed(2)}) ${vuelta ? `scale(${((pos ? f.s : 1) * q.e).toFixed(3)} ${q.e.toFixed(3)})` : `scale(${(f.s * gi).toFixed(3)} 1) rotate(${q.g.toFixed(2)}) scale(${q.e.toFixed(3)} ${(q.l * q.e).toFixed(3)})`}`);
       polvo(caja.children[1], q.x, q.Y, monta ? 0 : q.chorro, q.aire, G.e * POLVO[nave], i);
       const a = c.firstElementChild, patas = c.children[1]; patas.setAttribute("opacity", lim(1 - q.aire / 90).toFixed(2));
@@ -849,7 +850,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
       }
       f.sitios.forEach((s, i) => {
         const q = sitioIda(f, paso(f), s, h), se = q.y > -h - 90 && q.y < 440, c = e.children[i]; if (q.y > -h - 60 && q.y < 330) f.vista = 1; if (c.hasAttribute("display") === se) { if (se) c.removeAttribute("display"); else c.setAttribute("display", "none"); }
-        if (se) c.setAttribute("transform", `translate(${q.x.toFixed(2)} ${q.y.toFixed(2)}) scale(${f.s} 1) ${voltear(c, [nave, BAHIAS[s[3]]], ...postura(q, !f.vuelve)) ? `scale(${q.e.toFixed(3)})` : `rotate(${q.g.toFixed(2)}) scale(${q.e.toFixed(3)} ${(q.l * q.e).toFixed(3)})`}`);
+        if (se) c.setAttribute("transform", `translate(${q.x.toFixed(2)} ${q.y.toFixed(2)}) scale(${f.s} 1) ${voltear(c, [nave, BAHIAS[s[3]]], ...postura(q, !f.vuelve, nave)) ? `scale(${q.e.toFixed(3)})` : `rotate(${q.g.toFixed(2)}) scale(${q.e.toFixed(3)} ${(q.l * q.e).toFixed(3)})`}`);
         if (se && q.chorro) {   // los chorros tiemblan un poco, y la llama de los motores se apaga
           const a = c.firstElementChild; a.removeAttribute("display"); a.setAttribute("opacity", Math.min(1, q.chorro * 1.5).toFixed(2)); [...a.children].forEach((x, j) => x.lastElementChild.setAttribute("transform", `scale(1 ${(q.chorro * (0.88 + 0.12 * Math.sin(t / 45 + i * 2 + j))).toFixed(3)})`));
           c.querySelectorAll("[data-llama]").forEach(x => x.setAttribute("opacity", (0.55 * (1 - q.chorro)).toFixed(2)));
@@ -921,7 +922,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
       if (fin) { bajan.delete(i); c.setAttribute("class", "posada"); }
       // Se ladea hacia dentro de la curva, según lo deprisa que gira; ya sobre los chorros, no
       const de = !fin && rumbo > DE_LADO && rumbo < Math.PI - DE_LADO, vira = de ? (bajada(X, y1, T.seg, s + 0.05, H).rumbo - bajada(X, y1, T.seg, s - 0.05, H).rumbo) * 10 : 0;
-      const vuelta = voltear(nave, [x.k, { ...librea(x.c || 0), osc: 0.4 }], de && { rumbo, ladeo: 0.3 * lim(1 - ch * 1.5) * Math.max(-1.8, Math.min(1.8, vira)), morro: -ang * Math.PI / 180, fuego: 1 - ch }, en);
+      const vuelta = voltear(nave, [x.k, { ...librea(x.c || 0), osc: 0.4 }], de && { rumbo, ladeo: 0.3 * (PESO[x.k] || 1) * lim(1 - ch * 1.5) * Math.max(-1.8, Math.min(1.8, vira)), morro: -ang * Math.PI / 180, fuego: 1 - ch }, en);
       nave.setAttribute("transform", `translate(${px.toFixed(2)} ${py.toFixed(2)}) ${vuelta ? "" : en} scale(${T.e})`); sombra.setAttribute("opacity", (0.5 * lim(1 - (y1 - py) / 160)).toFixed(2));
       polvo(c.children[1], px, Y, fin ? 0 : ch, y1 - py, T.e * POLVO[x.k], i % 10);
       const a = nave.firstElementChild; if (ch) { a.removeAttribute("display"); a.setAttribute("opacity", ch.toFixed(2)); [...a.children].forEach((z, j) => z.lastElementChild.setAttribute("transform", `scale(1 ${(ch * (0.88 + 0.12 * Math.sin(t / 45 + i * 2 + j))).toFixed(3)})`)); } else a.setAttribute("display", "none");
