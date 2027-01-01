@@ -131,5 +131,5 @@
   // Esquina de «Salir», con margen: vale tocarla aunque Safari crea que ahí hay otra cosa
   function esquina(x, y) { if (!D) return false; const e = getComputedStyle($("#radar")), b = $("#radar-salir"), n = k => parseFloat(e["padding" + k]) || 0, w = b.offsetWidth + 24; return y < n("Top") + b.offsetHeight + 18 && (innerWidth > innerHeight ? x < n("Left") + w : x > innerWidth - n("Right") - w); }
 
-  window.Radar = { esquina, enmendar, rehacer, abrir, cerrar, abierto: () => !!D, pintar, elegir, atras, tocar, tramo, sector: () => sel && sel.k === "sector" ? sel.v : 0 };
+  window.Radar = { esquina, enmendar, rehacer, abrir, cerrar, abierto: () => !!D, pintar, refrescar: () => { if (D && sel && sel.k !== "sector") pintar(); }, elegir, atras, tocar, tramo, sector: () => sel && sel.k === "sector" ? sel.v : 0 };
 }

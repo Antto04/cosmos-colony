@@ -366,10 +366,18 @@ S = flota(0); S.cajas = 3000; R.abrirCajas(S, 3000); const mk = ["0-1", "1-1", "
 // Escáner del radar: coste, espera de 4 horas, de 1 a 3 puntos de 90 a 120 minutos, y convoyes que una flotilla recoge entera
 { const cuantos = new Set(), tam = []; for (let j = 0; j < 200; j++) {
     const S = flota(30, 9); S.ola.n = S.ola2.n = S.hue.n = 1e9; S.escudoOn = false; S.plasma = 999; ok(!R.escanearRadar(S, "convoy") && S.plasma === 999); S.plasma = 5000;
-    const l = R.escanearRadar(S, "convoy"); ok(l.length >= 1 && l.length <= 3 && S.plasma === 4000); cuantos.add(l.length); ok(!R.escanearRadar(S, "convoy") && !R.escanearRadar(S)); ok.equal(R.costeRadar(S), 1000 * (Object.keys(R.PUNTOS).length - 1)); ok.equal(new Set(l.map(p => p.q)).size, l.length);
+    const l = R.escanearRadar(S, "convoy"); ok(l.length >= 1 && l.length <= 3 && S.plasma === 4000); cuantos.add(l.length); ok(!R.escanearRadar(S, "convoy")); ok.equal(R.costeRadar(S), 1000 * (Object.keys(R.ESCANEOS).length - 1)); ok.equal(new Set(l.map(p => p.q)).size, l.length);
     l.forEach(p => { const v = p.t1 - p.t0; ok(v >= 90 && v <= 120 && p.n >= 1 && p.n <= 400 && p.de >= 1 && p.a <= 15 && p.gan.esc === Math.round(5 * p.n * p.lv)); const c = p.gan.ale + p.gan.plasma; ok(c <= 0.9 * p.n * 5 * p.a * 1.2 + 1); tam.push(p.n); });
     const p = l[0], e0 = S.esc, a0 = S.ale = 100, p0 = S.plasma, m = R.visitar(S, p.i); ok(m && m.ids.length === 10 && !S.rad.p.includes(p) && !R.visitar(S, p.i)); ok.equal(S.naves.filter(h => h.mis).length, 10);
     R.avanzar(S, 20.01); ok(!S.mis.length && S.naves.every(h => !h.mis && !h.rota)); ok.equal(S.esc - e0, p.gan.esc); ok(Math.abs(S.ale - a0 - p.gan.ale) < 1e-6 && Math.abs(S.plasma - p0 - p.gan.plasma) < 1e-6); ok(S.inf[0].k === "convoy" && S.inf[0].pt.n === p.n);
-    R.avanzar(S, 64); if (l[1]) { S.t = l[1].t1 - 4; ok(R.previstoPunto(S, l[1]).av && !R.visitar(S, l[1].i)); } R.avanzar(S, 241 - S.t); ok(!S.rad.p.length && R.escanearRadar(S, "convoy"));
+    R.avanzar(S, 64); if (l[1]) { S.t = l[1].t1 - 4; ok(/Desapar/.test(R.previstoPunto(S, l[1], R.masDebil(S, "convoy")).av) && !R.visitar(S, l[1].i)); } R.avanzar(S, 241 - S.t); ok(!S.rad.p.length && R.escanearRadar(S, "convoy"));
   } ok.equal(cuantos.size, 3); ok(Math.min(...tam) < 20 && Math.max(...tam) > 380); const T = R.nuevo(); delete T.rad; R.completar(T); ok(T.rad.p.length === 0); }
+// Piratas: la mitad al principio y todos al final, siempre vencibles por la mejor flota posible; el resultado es el que anuncia el informe
+{ const mejor = flota(100, 15, 5), b = R.potenciador(mejor), a = mejor.naves.filter(h => h.k === "caza").map(h => { const v = R.unidad(h, b); return { i: h.i, atk: v[1], hp: v[2], dg: v[3] }; }); let max = 0, gana = 0, pierde = 0, res = 0;
+  for (let j = 0; j < 400; j++) { const p = { ...R.PUNTOS.piratas(), t0: 0, t1: 100 }; max = Math.max(max, p.en.length); ok(p.en.length >= 1 && p.en.length <= 400 && p.en.every(([l, s]) => l >= 1 && l <= 15 && s >= 1 && s <= 5)); ok(R.prueba(a, p.en.map(R.pirata)).win); ok(R.censo(p, 0).n === Math.max(1, Math.round(p.en.length / 2)) && R.censo(p, 100).n === p.en.length); }
+  ok(max > 350);
+  for (let j = 0; j < 150; j++) { const S = flota(100, 9, 4); S.ola.n = S.ola2.n = S.hue.n = 1e9; S.escudoOn = false; S.plasma = 2000; const c = R.costeRadar(S); ok(c === 2000); const l = R.escanearRadar(S); ok(l.length >= 2 && l.length <= 6 && !S.plasma);
+    const p = l.find(x => x.k === "piratas"), fl = R.mejores(S, "piratas", 0), v = R.informePunto(S, p, fl.flatMap(f => f.s)).v, n = R.censo(p, S.t + 5).n, e0 = S.esc, m = R.visitar(S, p.i, fl); ok(m && m.en.length === n); R.avanzar(S, 20.01); const x = S.inf[0];
+    ok(!S.mis.length && x.k === "piratas" && x.enc && x.ne === n && x.dec === "c"); ok.equal(x.win, v.r < 3); if (v.r === 0) ok(!x.av); if (x.win) { gana++; ok.equal(S.esc - e0, 10 * m.pt.en.reduce((q, y) => q + y[0], 0)); } else pierde++; res += x.res; ok(x.win || !x.res); }
+  ok(gana > 20 && pierde > 5 && res > 20, [gana, pierde, res].join()); }
 console.log("Todo correcto");
