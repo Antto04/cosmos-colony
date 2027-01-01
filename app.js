@@ -11,6 +11,7 @@
   const SEC = [["planeta", "🪐", "Planeta"], ["plan", "🏗️", "Planificación"], ["flota", "🚀", "Flota", [["flota", "Astillero"], ["piezas", "Piezas"], ["taller", "Taller"], ["visitantes", "Visitantes"]]], ["planta", "🏭", "Planta", [["planta", "🏭 Naves"], ["lab", "Laboratorio"]]], ["exp", "🧭", "Misiones", [["exp", "Misiones"], ["informes", "Informes"]]], ["obs", "🔭", "Observatorio"], ["ligas", "🏅", "Ligas", [["ligas", "Liga"], ["poder", "Poder"], ["rivales", "Rivales"], ["medallas", "Insignias"]]]];
   const seccion = k => SEC.find(x => x[0] === k || (x[3] || []).some(y => y[0] === k)) || SEC[0];
   let S, V, modo = "libre", ultimo = Date.now();
+  Escena.sembrar(() => S ? S.cl : 0);
   const cargaUtil = () => S.ale >= R.topes(S).ale ? "plasma" : V.carg;   // con el almacén de aleaciones lleno, como al empezar, propone traer plasma
   const vista0 = () => ({ tab: "planeta", k: "carguero", nl: 1, carg: "ale", ult: {}, L: null, ver: 0, bah: "caza", pt: 0, cr: [], crl: 0, af: [], fest: [1, 2, 3, 4, 5], fmez: false, mt: ["", "", "", "", ""], simple: false, xo: 0, inv: false });
 
@@ -433,7 +434,7 @@ ${porTipo(tarjeta) || "<p>No hay misiones en curso. Elige una para preparar la f
       A.vaciar(); V.tab = v; pintar(); rodar(0, 0); return 1;
     },
     almacen() { almacen.h = almacen(); dialogo(`<h2>Recursos</h2><p class="mu">Si un almacén se llena, lo que no cabe se pierde.</p><div id="almacen">${almacen.h}</div><div class="ops pegado">${btn("cerrar", "", "Cerrar", { p: 1 })}</div>`); $("#dlg").className = "menu"; return 1; },
-    // Pronóstico: hoy y los 6 días siguientes, en 4 tramos. El tiempo sale de la fecha (escena.js), así que siempre acierta
+    // Pronóstico: hoy y los 6 días siguientes, en 4 tramos. El tiempo sale de la fecha y de la semilla del planeta (escena.js), así que siempre acierta
     pronostico() {
       const n = new Date(), LLUVIA = { suave: ["🌦️", "Suave", "lluvia suave"], fuerte: ["🌧️", "Fuerte", "lluvia fuerte"], tormenta: ["⛈️", "Tormenta", "tormenta"] }, NIEVE = { suave: ["🌨️", "Nieve suave", "nevada suave"], fuerte: ["❄️", "Nieve fuerte", "nevada fuerte"], tormenta: ["🌨️⚡", "Tormenta nevada", "tormenta de nieve"] },
         que = x => x.sol ? ["☀️💧", "Suave con sol", "lluvia suave con sol"] : (x.nieve ? NIEVE : LLUVIA)[x.tipo], dicho = x => que(x)[2] + (x.viento ? " con viento" : ""), dias = [0, 1, 2, 3, 4, 5, 6].map(i => new Date(n.getFullYear(), n.getMonth(), n.getDate() + i));
@@ -507,7 +508,7 @@ ${porTipo(tarjeta) || "<p>No hay misiones en curso. Elige una para preparar la f
     atacar(i) { const r = R.atacar(S, +i); if (r) avisar(`${r.gana ? "Victoria" : "Derrota"}. Puntos: ${r.pts < 0 ? "" : "+"}${F(r.pts)}. ${r.esc ? `Botín: ${F(r.esc)} escombros y ${F(r.ale)} aleaciones. ` : ""}Naves averiadas: ${r.av}. Escudo bloqueado 4 h.`); },
     modo() { dialogo(modo === "online" ? `<h2 style="margin-top:0">¿Volver al modo libre?</h2><p>Tu temporada sigue en marcha y podrás retomarla.</p><div class="ops" style="justify-content:center">${btn("cambiar", "libre", "Volver", { p: 1 })}${btn("cerrar", "", "Cancelar")}</div>` : `${imgL(1, 120)}<h2>Modo online</h2><p>Es una partida aparte de 30 días de juego. Empiezas de cero y tu partida libre no se toca. Por ahora los rivales son simulados.</p><div class="ops" style="justify-content:center">${btn("cambiar", "online", "Entrar", { p: 1 })}${btn("cerrar", "", "Cancelar")}</div>`); },
     cambiar(m) { guardar(); $("#dlg").close(); cargar(m); },
-    temporada() { const m = medallas(); m.unshift({ P: S.pmax, pts: S.puntos, f: Date.now() }); try { localStorage.setItem("ff-planeta-medallas", JSON.stringify(m)); } catch (e) { /* sin almacenamiento */ } S = R.nuevo(true); V = { ...vista0(), tab: "medallas" }; $("#dlg").close(); },
+    temporada() { const m = medallas(); m.unshift({ P: S.pmax, pts: S.puntos, f: Date.now() }); try { localStorage.setItem("ff-planeta-medallas", JSON.stringify(m)); } catch (e) { /* sin almacenamiento */ } const cl = S.cl; S = R.nuevo(true); S.cl = cl; V = { ...vista0(), tab: "medallas" }; $("#dlg").close(); },
     simple() { V.simple = !V.simple; V.xo = 0; },
     renombrar(i) { const h = S.naves.find(x => x.i === +i); if (h) dialogo(`<h2 style="margin-top:0">Renombrar nave</h2><p class="mu">Conservará este nombre aunque cambie de puesto. Déjalo vacío para que lleve su número.</p><input id="nombre" maxlength="24" value="${h.prop || ""}" placeholder="${h.n}" aria-label="Nombre de la nave"><div class="ops" style="justify-content:center">${btn("nombrar", h.i, "Guardar", { p: 1 })}${btn("cerrar", "", "Cancelar")}</div>`); },
     nombrar(i) { if (R.renombrar(S, +i, $("#nombre").value)) $("#dlg").close(); },

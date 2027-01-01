@@ -106,6 +106,7 @@
     if (!S.dfs) S.dfs = [];
     if (!S.esp) S.esp = {};
     if (!S.rad) S.rad = { u: {}, p: [] };
+    if (!S.cl) S.cl = 1 + azar(2147483646);   // semilla del tiempo: cada planeta tiene su propio calendario de lluvias (escena.js)
     if (!S.hue) S.hue = { n: S.t + PRIMERA, l: [] };
     if (S.ola && S.ola.a && !S.ola.a.v) { aplazar(S, BATALLA); S.ola.a.v = 1; }   // flota detectada antes de que la batalla durase 5 minutos
     if (!S.radar) {                             // antes los transportes no tenían sector y los ataques se escaneaban gratis

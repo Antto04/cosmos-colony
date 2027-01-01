@@ -160,15 +160,16 @@
     r.total = f * f * (3 - 2 * f); r.d = 0.55 * Math.pow(q, 1.5) + 0.45 * r.total; return r;
   }
   /* Clima: el día se divide en tramos de 6 horas y en cada uno hay un 25% de probabilidades de lluvia: la mitad, suave; un cuarto, fuerte, y un cuarto,
-     tormenta. Sale de la fecha y la hora del dispositivo, así que al volver a entrar sigue siendo el mismo. El cielo se cubre en los 30 minutos
+     tormenta. Sale de la semilla de la partida y de la fecha y la hora del dispositivo, así que al volver a entrar sigue siendo el mismo. El cielo se cubre en los 30 minutos
      anteriores y se despeja en los 20 siguientes, siempre dentro del tramo */
   const CUBRE = 30, DESPEJA = 20, LLUVIAS = { suave: [0.5, 0.3], fuerte: [0.8, 0.75], tormenta: [1, 1] };   // gris del cielo y cantidad de lluvia
   let tramo = { id: "" };
+  let semilla = () => 0; const sembrar = f => { semilla = f; };   // la de la partida: con las mismas probabilidades, en cada planeta llueve en días distintos
   function lluviaDe(d) {
-    const k = Math.floor(d.getHours() / 6), id = [d.getFullYear(), d.getMonth(), d.getDate(), k].join("-"); if (tramo.id === id) return tramo;
-    let z = 2166136261; for (const c of "25d8c245a618" + id) z = Math.imul(z ^ c.charCodeAt(0), 16777619);
+    const k = Math.floor(d.getHours() / 6), id = [semilla(), d.getFullYear(), d.getMonth(), d.getDate(), k].join("-"); if (tramo.id === id) return tramo;
+    let z = 2166136261; for (const c of id) z = Math.imul(z ^ c.charCodeAt(0), 16777619);
     const az = () => { z = (z + 0x6d2b79f5) | 0; let t = Math.imul(z ^ (z >>> 15), 1 | z); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-    tramo = { id, k }; if (az() >= 0.25) return tramo;
+    tramo = { id, k }; for (let i = 0; i < 3; i++) az(); if (az() >= 0.25) return tramo;
     const r = az(), tipo = r < 0.5 ? "suave" : r < 0.75 ? "fuerte" : "tormenta", dura = 40 + 60 * az(), a = CUBRE + 5 + (360 - CUBRE - DESPEJA - 10 - dura) * az();   // de 40 a 100 minutos
     const x = 0.85 + 0.3 * az(), cara = az() < 0.5, e = estacion(d.getTime()).nombre, claro = az() < 0.2, i = k * 360 + a, J = jornada(diaDe(d));
     // Viento: desde la izquierda (1) o la derecha (-1). En el 40% de las tormentas cambia de lado cada gira minutos (6 a 12)
@@ -971,5 +972,5 @@ ${on ? `<path d="M-40 480A360 330 0 0 1 680 480" fill="#74e3d0" opacity=".1"/><p
 </svg>`.replace('fill="#74e3d0" opacity=".1"/>', 'fill="#74e3d0" opacity=".1" pointer-events="none"/>') + `<div class="hojas" aria-hidden="true" data-n="${clima().viento && clima().agua ? clima().tipo : ""}" style="opacity:${Math.min(1, clima().agua * 6).toFixed(2)}">${hojarasca(clima(), h)}</div><div class="lluvia${clima().nieve ? " copos" : clima().sol ? " brilla" : ""}${clima().tipo === "tormenta" ? " ventisca" : ""}" aria-hidden="true" style="${estiloLluvia(clima())}" ${clima().agua ? "" : "hidden"}><i></i><i></i><i></i></div>`;
   }
 
-  window.Escena = { talla, fugaces, retocar, obras, senal, balizar, carrera, corren, cruza, deslizar, centrar, margen, jornada, SILUETAS, COLORES, PLANETAS, estrellas, brillar, viraje, BAHIAS, puestos, escuadras, seVen, planeta, fase, girar, eclipse, estacion, estrellaFugaz, clima, lluviaDe, caeRayo, posicion, volar, despegar, trayecto, silueta, asediar, encuentro, ASALTO, trafico, tarda, bajada, sitioIda, IDAS, formacion, pasaViajero };
+  window.Escena = { talla, fugaces, retocar, obras, senal, balizar, carrera, corren, cruza, deslizar, centrar, margen, jornada, SILUETAS, COLORES, PLANETAS, estrellas, brillar, viraje, BAHIAS, puestos, escuadras, seVen, planeta, fase, girar, eclipse, estacion, estrellaFugaz, sembrar, clima, lluviaDe, caeRayo, posicion, volar, despegar, trayecto, silueta, asediar, encuentro, ASALTO, trafico, tarda, bajada, sitioIda, IDAS, formacion, pasaViajero };
 })();
