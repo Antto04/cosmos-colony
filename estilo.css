@@ -93,6 +93,7 @@ input{font:inherit;font-size:16px;width:100%;min-height:44px;border:0;border-rad
 .fpt{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;font-size:15px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .ch{min-height:40px;padding:4px 10px;font-size:14px;font-weight:500;display:inline-flex;align-items:center;gap:5px}.ch img{width:26px;height:26px}.ch[aria-pressed=true]{outline:3px solid var(--esc);outline-offset:-3px}.ch.us{background:none;border:1px dashed var(--pan2)}.zona .ch{background:var(--pan2)}
+.leve{display:block;margin-top:4px;color:#c58aff}
 .escan{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}.escan button{padding:8px 6px;line-height:1.25}.escan button:nth-child(3):last-child{grid-column:1/-1}.escan small{display:block;font-size:12px;color:inherit;font-weight:500}
 .lanza{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin:10px 0}.lanza button{background:var(--sol);color:var(--sobre);padding:8px 4px}.lanza span{display:block;font-size:22px;line-height:1.2}
 .mis h3 small,.flo h3 small{font-weight:400}.mis>small{display:block;margin-top:6px}.zona.aviso{outline:2px solid var(--luz)}
