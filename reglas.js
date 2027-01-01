@@ -107,6 +107,7 @@
     if (!S.esp) S.esp = {};
     if (!S.rad) S.rad = { u: {}, p: [] };
     if (S.tut === undefined) S.tut = 0;   // paso del tutorial (guia.js); en las partidas ya empezadas no sale
+    if (!S.con) S.con = S.naves.filter(h => h.k === "caza").length < 50 ? {} : { no: 1 };   // avisos sueltos ya leídos (guia.js); a las flotas hechas no les salen
     if (!S.cl) S.cl = 1 + azar(2147483646);   // semilla del tiempo: cada planeta tiene su propio calendario de lluvias (escena.js)
     if (!S.hue) S.hue = { n: S.t + PRIMERA, l: [] };
     if (S.ola && S.ola.a && !S.ola.a.v) { aplazar(S, BATALLA); S.ola.a.v = 1; }   // flota detectada antes de que la batalla durase 5 minutos

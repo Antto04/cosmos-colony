@@ -555,7 +555,8 @@ ${porTipo(x => tarjeta(x, enviada(x, ""))) || "<p>No hay misiones en curso. Elig
       dialogo(`<h2 style="margin-top:0">¿Detener ${n} ${TIPOS[k]}?</h2><p>Dejarán de repetirse. Las misiones en curso terminan con normalidad y traen su botín.</p><div class="ops" style="justify-content:center">${btn("detenersi", k, "Detener", { p: 1 })}${btn("cerrar", "", "Cancelar")}</div>`); return 1;
     },
     detenersi(k) { const n = R.detenerTipo(S, k); $("#dlg").close(); avisar(`Automatización detenida en ${n} ${n === 1 ? "misión" : "misiones"}.`); },
-    guiasi() { const fin = S.tut === Guia.PASOS.length; Guia.seguir(S); if (fin) avisar("Tutorial terminado. Puedes repetirlo en ❓."); }, guiano() { Guia.dejar(S); avisar("Puedes ver el tutorial cuando quieras en ❓."); }, tutorial() { Guia.repasar(S); $("#dlg").close(); },
+    guiacalla() { Guia.callar(S, 1); avisar("Avisos silenciados. Puedes leerlos o reactivarlos en ❓."); }, guiavisos(v) { Guia.callar(S, +v); $("#dlg").close(); avisar(+v ? "Avisos silenciados." : "Avisos activados: saldrán según lo que te vaya pasando."); },
+    guiasi(k) { if (k) { Guia.leido(S, k); return; } const fin = S.tut === Guia.PASOS.length; Guia.seguir(S); if (fin) avisar("Tutorial terminado. Puedes repetirlo en ❓."); }, guiano() { Guia.dejar(S); avisar("Puedes ver el tutorial cuando quieras en ❓."); }, tutorial() { Guia.repasar(S); $("#dlg").close(); },
     detener(i) { R.detener(S, +i); }, visto(i) { S.an.splice(+i, 1); }
   };
   // Botones de la cabecera (menu.js)

@@ -170,7 +170,7 @@ ${!n || editar ? `<label for="pfn" class="mu">Tu nombre, de 3 a 16 caracteres</l
         const l = g.S().diario;
         abrir(`<h2>📝 Diario</h2>${l.length ? `<ul class="diario">${l.map(d => `<li>${d.x} <small>Hace ${g.hace(d.t)}</small></li>`).join("")}</ul>` : "<p>Aún no ha pasado nada. Abre tus contenedores de piezas para montar los primeros cazas.</p>"}${pie()}`); return 1;
       },
-      consejos() { abrir(`<h2>Consejos básicos</h2><div class="ops">${btn("tutorial", "", "🎓 Ver el tutorial paso a paso")}</div>${CONSEJOS.map(x => `<p>${x}</p>`).join("")}${pie()}`); return 1; },
+      consejos() { abrir(`<h2>Consejos básicos</h2><div class="ops">${btn("tutorial", "", "🎓 Ver el tutorial paso a paso")}</div>${CONSEJOS.map(x => `<p>${x}</p>`).join("")}<h3>Avisos para cada situación</h3><p class="mu">${g.S().con.no ? "Los tienes silenciados." : "Cada uno sale una sola vez, cuando te pasa por primera vez."} Tócalos para leerlos.</p>${Guia.SITUACIONES.map(c => `<details><summary>${c.t}</summary><p>${c.x}</p></details>`).join("")}<div class="ops">${g.S().con.no ? btn("guiavisos", "0", "🔔 Activar avisos") : btn("guiavisos", "1", "🔕 Silenciar avisos")}</div>${pie()}`); return 1; },
       guardado() { nueva = null; guardado(); return 1; },
       ajustes() { libre = null; ajustes(); return 1; },
       perfil() { perfil(); return 1; }, editarnombre() { perfil(1); $("#pfn").focus(); return 1; },

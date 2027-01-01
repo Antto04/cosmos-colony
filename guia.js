@@ -1,5 +1,6 @@
 /* Tutorial de las partidas nuevas: un consejo cada vez sobre la barra de abajo, con lo que hay que tocar iluminado. Avanza al hacer cada cosa y no bloquea nada.
-   S.tut: paso en curso (0, terminado o saltado). S.trep: repaso desde la ayuda, que avanza con «Siguiente» */
+   S.tut: paso en curso (0, terminado o saltado). S.trep: repaso desde la ayuda, que avanza con «Siguiente».
+   Después, avisos sueltos (SITUACIONES): uno la primera vez que pasa algo. S.con: los ya leídos, por su clave; S.con.no, silenciados */
 {
   const R = Reglas, $ = s => document.querySelector(s), LUZ = "ilumina";
   const nav = k => `#nav [data-v="${k}"]`, sub = k => `.sub [data-v="${k}"]`, aptos = S => S.naves.filter(h => h.k === "caza" && !h.rota && R.alcanza(h, 1)).length;
@@ -16,24 +17,50 @@
     { t: "🛡️ Conoce tu escudo", x: () => "Está en <b>Planeta</b>. Encendido frena los ataques, pero gasta plasma cada hora y por cada flota que frena. Mientras juegas, lo decides tú: si el aviso de un ataque sale en 🔴 o ⚫, enciéndelo antes de que llegue.", va: () => [`#main [data-a="escudo"]`, nav("planeta")] },
     { t: "🎯 Tu meta", x: () => "Consigue <b>100 cazas</b> y <b>100 cargueros</b>. ¿Dudas? <b>ℹ️</b> explica la pantalla en la que estás y <b>❓</b> reúne los consejos básicos. ¡Buen vuelo!", va: () => [`#bot [data-a="ayuda"],#bot [data-a="consejos"]`] }
   ];
-  let antes = "", llevado = "";
+  const nc = (S, k) => S.naves.filter(h => h.k === k).length, taller = [sub("taller"), nav("flota")], ataca = S => Object.keys(R.FLOTAS).some(o => { const w = R.enemigo(S, o); return w && !R.enBatalla(S, o); });
+  // Por orden de importancia. si: cuándo sale. ya: urgente, no espera al tutorial ni al descanso entre avisos
+  const SITUACIONES = [
+    { k: "ataque", ya: 1, t: "🚨 Viene un ataque", x: "Al principio solo sabes de qué sector sale. Si lo escaneas, verás cuántas naves trae, cuándo llega y qué riesgo corres. Con el escudo encendido y plasma suficiente, lo frenas; si no, defienden tus naves libres. Si pierdes, te roban el 10% de los escombros y de las aleaciones.", va: [`#main [data-a="escola"]`, "#alerta:not([hidden]) button", nav("planeta")], si: ataca },
+    { k: "decide", ya: 1, t: "⚔️ Flota rival detectada", x: "Una de tus misiones se ha topado con el enemigo y espera tu decisión. Abre el informe y mira el semáforo: si no está en verde, <b>retirarte</b> trae la flota entera, pero sin botín.", va: [`#main [data-a="informe"]`, nav("exp")], si: S => S.mis.some(m => R.pendiente(S, m)) },
+    { k: "robo", t: "💥 Te han robado", x: "Has perdido una defensa y se han llevado el 10% de tus escombros y aleaciones. Para la próxima: escanea los ataques, guarda plasma para el escudo y deja cazas en casa. Tienes el informe en <b>Misiones → Informes</b>.", va: [sub("informes"), nav("exp")], si: S => S.dfs.some(d => !d.on && !d.win) },
+    { k: "averia", t: "🔧 Naves averiadas", x: "Las naves vencidas no se pierden: van al <b>Taller</b> y se reparan solas, de una en una. Si tienes prisa, puedes pagar aleaciones para repararlas al instante.", va: taller, si: S => S.naves.some(h => h.rota) },
+    { k: "plasma", t: "🔋 Te queda poco plasma", x: "Sin plasma, el escudo no frena los ataques. Envía cargueros a <b>Transportar</b> y elige plasma como carga. Mientras tanto, puedes apagar el escudo para no gastar 100 por hora y por nivel.", va: [`#main [data-a="preparar"][data-v="transporte"]`, nav("exp")], si: S => S.plasma < 20000 },
+    { k: "montada", t: "✅ Nave montada", x: "Tu nave está lista en la <b>Planta</b>. Pulsa <b>Terminar</b> y paga las aleaciones para sumarla a tu flota. Puede esperar allí todo lo que haga falta.", va: [`#main [data-a="terminar"]`, nav("planta")], si: S => R.montadas(S).length > 0 },
+    { k: "cargueros", t: "📦 Ya tienes 10 cargueros", x: "Son los que hacen falta para <b>Transportar</b>. Empieza por el plasma, que alimenta el escudo, y alterna con aleaciones para la planta y el taller. Cada carguero llega hasta el sector de su nivel.", va: [`#main [data-a="preparar"][data-v="transporte"]`, nav("exp")], si: S => nc(S, "carguero") >= 10 },
+    { k: "lleno", t: "📦 Almacén lleno", x: "No caben más aleaciones: si tus cargueros traen otras, se perderán. Gástalas en la <b>Planta</b>, acelerando y terminando naves, o en el <b>Taller</b>.", va: [`#main [data-a="acelerar"]`, nav("planta")], si: S => S.ale >= R.topes(S).ale && S.cont.length > 0 },
+    { k: "visitas", t: "🛬 Tienes visitantes", x: "Han aterrizado pilotos sin rumbo. En <b>Flota → Visitantes</b> puedes incorporarlos a tu flota o despiezarlos para aprovechar sus piezas. No tienen prisa, pero en la pista solo caben 10.", va: [sub("visitantes"), nav("flota")], si: S => S.hue.l.length > 0 },
+    { k: "radar", t: "📡 Conoce el radar", x: "Muestra en directo los 15 sectores y todas las flotas. Además, por 1.000 de plasma puede encontrar convoyes abandonados, flotas pirata y agujeros de gusano. Empieza por los convoyes verdes: una flotilla de cazas los trae sin combatir.", va: [`#main [data-a="radar"]`], si: (S, V) => V.tab === "exp" && S.inf.length > 0 },
+    { k: "explora", t: "🛰️ Ya tienes 10 exploradores", x: "Pueden <b>Investigar</b>: durante 1 hora buscan piezas y naves abandonadas. Cada uno llega hasta el sector de su nivel.", va: [`#main [data-a="preparar"][data-v="investigacion"]`, nav("exp")], si: S => nc(S, "explorador") >= 10 },
+    { k: "asedio", t: "🏰 Ya tienes 10 acorazados", x: "Pueden <b>Asediar</b> durante 1 hora. Los rivales son mucho más duros, pero dejan diez veces más escombros. Mira el semáforo antes de lanzar.", va: [`#main [data-a="preparar"][data-v="asedio"]`, nav("exp")], si: S => nc(S, "acorazado") >= 10 },
+    { k: "pago", t: "🔧 Las reparaciones ya cuestan", x: `Con ${R.FLOTA_CARGA} cargueros, las naves reparadas ya no vuelven gratis: esperan en el <b>Taller</b> hasta que pagas ${R.REMATE} aleaciones por nivel. Reserva algunos viajes para traerlas.`, va: taller, si: S => !R.remateGratis(S) }
+  ], DESCANSO = 40000;
+  let antes = "", llevado = "", act = null, libre = 0, leyendo = 0, mirada = 0;
+  // Aviso que toca ahora. El que está en pantalla sigue mientras dure su situación, salvo que llegue uno urgente
+  function toca(S, V) {
+    if (S.con.no || V.L || V.ver) return null; const ms = Date.now(); if (act) leyendo += Math.min(1500, ms - mirada); mirada = ms;
+    if (act && !act.si(S, V)) { if (leyendo > 4000) S.con[act.k] = 1; act = null; libre = Math.max(libre, ms + DESCANSO); }   // resuelto sin pulsar «Entendido»: si dio tiempo a leerlo, no se repite
+    const l = SITUACIONES.filter(c => !S.con[c.k] && c.si(S, V)), u = l.find(c => c.ya), a = act;
+    act = u || (S.tut ? null : l.includes(a) ? a : ms < libre ? null : l[0] || null); if (act !== a) leyendo = 0; return act;
+  }
   function ver(S, V) {
     while (S.tut && !S.trep && PASOS[S.tut - 1].hecho && PASOS[S.tut - 1].hecho(S)) S.tut++;
-    const e = $("#guia"), p = S.tut && PASOS[S.tut - 1], raiz = document.documentElement; document.querySelectorAll("." + LUZ).forEach(b => b.classList.remove(LUZ)); e.hidden = !p;
+    const c = S.trep ? null : toca(S, V), e = $("#guia"), p = c || S.tut && PASOS[S.tut - 1], raiz = document.documentElement; document.querySelectorAll("." + LUZ).forEach(b => b.classList.remove(LUZ)); e.hidden = !p;
     if (!p) { raiz.style.removeProperty("--guia"); antes = ""; return; }
-    const sigue = S.trep && S.tut < PASOS.length ? "Siguiente" : p.hecho && !S.trep ? "" : "Entendido";
-    const h = `<div><h3>${p.t} <small>${S.tut} de ${PASOS.length}</small></h3>${S.tut < PASOS.length ? `<button data-a="guiano" data-v="" aria-label="${S.trep ? "Cerrar" : "Saltar"} tutorial">${S.trep ? "Cerrar" : "Saltar"}</button>` : ""}</div><p>${p.x(S, V)}</p>${sigue ? `<div class="ops"><button class="p" data-a="guiasi" data-v="">${sigue}</button></div>` : ""}`;
+    const sigue = c ? "Entendido" : S.trep && S.tut < PASOS.length ? "Siguiente" : p.hecho && !S.trep ? "" : "Entendido";
+    let h = c ? "" : `<div><h3>${p.t} <small>${S.tut} de ${PASOS.length}</small></h3>${S.tut < PASOS.length ? `<button data-a="guiano" data-v="" aria-label="${S.trep ? "Cerrar" : "Saltar"} tutorial">${S.trep ? "Cerrar" : "Saltar"}</button>` : ""}</div><p>${p.x(S, V)}</p>${sigue ? `<div class="ops"><button class="p" data-a="guiasi" data-v="">${sigue}</button></div>` : ""}`;
+    if (c) h = `<div><h3>${c.t}</h3><button data-a="guiacalla" data-v="">No más avisos</button></div><p>${c.x}</p><div class="ops"><button class="p" data-a="guiasi" data-v="${c.k}">Entendido</button></div>`;
     if (h !== antes) e.innerHTML = antes = h;
     const f = $("#fp"), abajo = innerHeight - (f || $("#nav")).getBoundingClientRect().top; e.style.bottom = abajo + 8 + "px"; raiz.style.setProperty("--guia", e.offsetHeight + 16 + "px");
-    const s = p.va(S, V).find(x => $(x)), l = s ? [...document.querySelectorAll(s)] : []; l.forEach(b => b.classList.add(LUZ));
+    const clave = c ? c.k : S.tut, s = (c ? c.va : p.va(S, V)).find(x => $(x)), l = s ? [...document.querySelectorAll(s)] : []; l.forEach(b => b.classList.add(LUZ));
     // La primera vez que algo se ilumina en la pantalla, se acerca si queda fuera de la vista. Un momento después: al cambiar de sección, la pantalla vuelve arriba
-    if (s && llevado !== S.tut + s) { llevado = S.tut + s; setTimeout(acercar, 80); }
+    if (s && llevado !== clave + s) { llevado = clave + s; setTimeout(acercar, 80); }
   }
   function acercar() {
     const b = $("#pagina ." + LUZ), e = $("#guia"); if (!b || e.hidden) return; const r = b.getBoundingClientRect(), g = e.getBoundingClientRect().top; if (r.top >= 60 && r.bottom <= g - 10) return;
     $("#pagina").scrollBy({ top: r.top + r.height / 2 - Math.max(70 + r.height / 2, g / 2), behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
   }
-  window.Guia = { ver, PASOS,
-    seguir(S) { S.tut = S.tut < PASOS.length ? S.tut + 1 : 0; if (!S.tut) delete S.trep; },
-    dejar(S) { S.tut = 0; delete S.trep; }, repasar(S) { S.tut = 1; S.trep = 1; llevado = ""; } };
+  window.Guia = { ver, PASOS, SITUACIONES,
+    leido(S, k) { S.con[k] = 1; act = null; libre = Date.now() + DESCANSO; }, callar(S, no) { if (no) S.con.no = 1; else S.con = {}; act = null; libre = 0; },
+    seguir(S) { S.tut = S.tut < PASOS.length ? S.tut + 1 : 0; if (!S.tut) { delete S.trep; libre = Date.now() + DESCANSO; } },
+    dejar(S) { S.tut = 0; libre = Date.now() + DESCANSO; delete S.trep; }, repasar(S) { S.tut = 1; S.trep = 1; llevado = ""; } };
 }
