@@ -192,3 +192,16 @@ Página aparte, sin enlace desde el juego: no lee ni toca la partida. Sirve para
 
 ### La Luna a pie (luna.js)
 Se aterriza desde el vuelo (botón cerca de la Luna) o desde la carta inicial. Dentro de la escafandra: caminar libremente en un radio de 92 m, saltar con 1/6 de gravedad, huellas, tu sombra, seis recuerdos (tres rocas, dos cristales y la placa de una sonda antigua) y fotos. El aire es decorativo: no hay peligro ni prisa. Nada se guarda todavía: los recuerdos duran lo que el vuelo.
+
+## Próxima etapa: el paisaje en 3D (plan, sin empezar)
+Toni quiere ver el juego con un entorno 3D para quien no conecte con el estilo minimalista. Acordado:
+- **Página aparte** (por ejemplo `maqueta.html`), sin enlace desde el juego y sin escribir en la partida. El juego actual no se toca.
+- **Una escena, dos acabados, con un botón para comparar:** «Maqueta» (miniatura de formas limpias, colores cálidos del juego, luz suave, ventanas encendidas; acogedora) y «Realista» (texturas, relieve fino, brillos y sombras duras, como la Luna). Comparten geometría, cámara y animaciones; cambian materiales, luz y detalle.
+- **Primer paso, pequeño:** la base vista desde fuera con montañas, las bahías, un par de naves aparcadas, alguna despegando y los planetas anillados en el cielo. Girar un poco la vista con el dedo; día y noche. Sin menús, clima, villas ni batallas.
+- **Pregunta que debe responder:** ¿sigue pareciendo Cosmos Colony? Si no enamora, se para ahí.
+- **Si gusta:** sería una opción de ajustes (el minimalista sigue siendo el de serie) que solo cambia el paisaje; reglas, menús y partida, iguales. Coste conocido: rehacer bahías, cuatro naves, villas, estaciones, clima y batallas, mantener dos versiones y vigilar la batería.
+- **Reutilizable:** de `vuelo.js`, el cielo con planetas, nebulosa y sol, y la bajada automática de nitidez; de `luna.js`, las mallas (`tubo`, `cara`, `barra`, `piedra`), el caza en 3D, el terreno y el cálculo de sombras. De `escena.js`, `SILUETAS`, `PLANETAS`, `BAHIAS` y `estacion()` para formas y colores.
+
+**Aparcado:** el vuelo en cabina y la Luna a pie (`vuelo.html`) se quedan publicados como están. Toni cree que encajan mejor en un juego nuevo; la visión era: casa del capitán con recuerdos y fotos, más mundos (Jade, Violeta, Ámbar), una cabina por tipo de nave, naves clonadas a piezas y planetas de amigos.
+
+**Forma de trabajar:** Toni cuida su límite de uso semanal: pasos pequeños, pocas pruebas con muchas imágenes y una conversación por etapa. Prueba en un iPhone.
