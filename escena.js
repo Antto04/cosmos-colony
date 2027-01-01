@@ -350,18 +350,18 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
 
   /* Naves libres que sobrevuelan el planeta, entre el cielo y las montañas. Tres siluetas de perfil, con el morro a la derecha:
      caza, explorador (algo menor y con una antena entre la cola y la cabina), carguero con sus contenedores y acorazado con torre y cañones. l: ventanas; m: motores [x, y, alto]; e: tamaño respecto al dibujo
-     (el acorazado, un 25% menor que el primero). Todas las naves propias y enemigas se ven a su tamaño; solo los viajeros se reducen */
+     (el acorazado, un 25% menor que el primero; el carguero, un 10%). Todas las naves propias y enemigas se ven a su tamaño; solo los viajeros se reducen */
   const SILUETAS = {
     caza: { d: "M23 1.5L11 -3Q5 -8.5 -1 -5.5L-8 -5L-15 -14H-19L-17 -4.5L-20 -3.5V3.5L-12 4L-18 11H-12L4 4.5H13Z", l: "M3 -5.3l4 1.7", m: [[-20, 0, 5]] },
     explorador: { e: 0.9, d: "M23 1.5L11 -3Q5 -8.5 -1 -5.5L-5 -5.2V-10.4Q-0.6 -10.6 1.2 -15.6L-11.6 -12.4Q-10 -10.6 -6.8 -10.4V-5.1L-8 -5L-15 -14H-19L-17 -4.5L-20 -3.5V3.5L-12 4L-18 11H-12L4 4.5H13Z", l: "M3 -5.3l4 1.7M-5.4 -14.2l-1.2 -4", m: [[-20, 0, 5]] },
-    carguero: { d: "M-46 -4H30V5H-46ZM-52 -12H-36V13H-52ZM-57 -10H-51V-2H-57ZM-57 3H-51V11H-57ZM-33 -14H-15V13H-33ZM-13 -14H5V13H-13ZM7 -14H25V13H7ZM27 -9H37Q49 -7 52 4L47 10H27ZM29 -9V-17H31V-9Z", l: "M39 -4.5l7 3.5", m: [[-57, -6, 6], [-57, 7, 6]] },
+    carguero: { e: 0.9, d: "M-46 -4H30V5H-46ZM-52 -12H-36V13H-52ZM-57 -10H-51V-2H-57ZM-57 3H-51V11H-57ZM-33 -14H-15V13H-33ZM-13 -14H5V13H-13ZM7 -14H25V13H7ZM27 -9H37Q49 -7 52 4L47 10H27ZM29 -9V-17H31V-9Z", l: "M39 -4.5l7 3.5", m: [[-57, -6, 6], [-57, 7, 6]] },
     acorazado: { e: 0.75, d: "M104 5L74 -7H-72L-78 -15H-94V17H-80L-68 21H44ZM-100 -12H-93V-3H-100ZM-100 4H-93V13H-100ZM-58 -6V-18H-50V-29H-44V-37H-39V-52H-37V-37H-32V-44H-30.5V-30H-24V-18H-12V-6ZM-4 -6V-13L0 -17H11L14 -14.5H34V-12H14V-6ZM40 -6V-11L43 -14H51L54 -12H70V-10H54V-6ZM-20 20V25L-16 28H-6L-4 26H12V24H-3V20Z", l: "M-52 -13h30M-42 -26h12M-60 2h112M-60 9h84", m: [[-100, -7.5, 7], [-100, 8.5, 7]] }
   };
   /* Distancias: 10, de la 1 (lejos, pequeña) a la 10 (cerca, grande). Cada una es un 17% mayor que la anterior, y la velocidad aparente va a la par: con el doble de tamaño se cruza el cielo en la mitad de tiempo.
      De la 6 en adelante pasan por delante de las montañas; las demás, por detrás. MEDIA: tamaño con el que valen los tiempos de VUELOS y de las carreras */
   const talla = d => 0.4 * 4.25 ** ((d - 1) / 9), MEDIA = 0.8, CERCA = 6, sortea = az => 1 + Math.floor(10 * az());
   // Altura mínima y máxima, segundos que tarda en cruzar el cielo, sea cual sea el ancho visible, y lo que sobresale la silueta por arriba
-  const VUELOS = { caza: [40, 262, 22, 14], explorador: [40, 262, 26, 14], carguero: [50, 235, 40, 17], acorazado: [72, 205, 58, 39] };
+  const VUELOS = { caza: [40, 262, 22, 14], explorador: [40, 262, 26, 14], carguero: [50, 235, 40, 15], acorazado: [72, 205, 58, 39] };
   // Las luces de tus naves (estela, motor y ventanas) usan variables CSS: las cambia Personalización (menu.js), también en pleno vuelo
   // rival: true, o { luz, mot, ven } con las luces de una nave ajena, de casco igual que las tuyas; con mia, una de las tuyas con ese casco y esas luces (BAHIAS)
   // Cascos, de día y de noche. Cazas de las bahías: los rescatados (1), amarillentos y con las luces de origen; los de élite (2), sacados de territorio enemigo, con su casco rojizo y luces rojas
@@ -378,7 +378,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
      Acorazados y cargueros, por columnas de una o dos naves, de delante a atrás: los acorazados las alternan como eslabones; los cargueros van en caravana, por parejas */
   const COLUMNAS = {
     acorazado: { x: 114, fila: 177, y: 48, f: ["1", "11", "12", "121", "212", "1212", "12121", "12122", "121212", "1212121"] },
-    carguero: { x: 146, fila: 146, y: 25, f: ["1", "2", "12", "121", "122", "1221", "1222", "12221", "12222", "122221"] }
+    carguero: { x: 131, fila: 131, y: 22.5, f: ["1", "2", "12", "121", "122", "1221", "1222", "12221", "12222", "122221"] }
   };
   const formacion = (n, k = "caza") => {
     const C = COLUMNAS[k]; if (C) { let x = 0; return [...C.f[n - 1]].flatMap((c, i, f) => { if (i) x -= c === f[i - 1] ? C.fila : C.x; return c === "1" ? [[x, 0]] : [[x, -C.y], [x, C.y]]; }); }   // fila: distancia si van justo detrás
@@ -680,7 +680,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   /* Plataformas de los llanos: una a cada lado (-1, izquierda; 1, derecha), con tres filas. Una oleada de cazas o exploradores ocupa una fila; una de naves grandes, toda la plataforma.
      Las naves bajan hasta el suelo, descargan DESCARGA segundos y un montacargas las lleva al hangar subterráneo, o las sube antes de despegar. e: tamaño en el suelo; b: de la nave al suelo */
   // Entre el escudo y el borde de la pantalla en horizontal, con sitio para la muesca del móvil
-  const LLANOS = { "-1": -182, 1: 822 }, FILAS = [326, 345, 364], EN_SUELO = { caza: { e: 0.64, b: 9 }, explorador: { e: 0.66, b: 8.6 }, carguero: { e: 0.55, b: 9.5 }, acorazado: { e: 0.47, b: 11.8 } }, DESCARGA = 10, MONTA = 2.5, GRANDES = { carguero: 1, acorazado: 1 };
+  const LLANOS = { "-1": -182, 1: 822 }, FILAS = [326, 345, 364], EN_SUELO = { caza: { e: 0.64, b: 9 }, explorador: { e: 0.66, b: 8.6 }, carguero: { e: 0.55, b: 8.55 }, acorazado: { e: 0.47, b: 11.8 } }, DESCARGA = 10, MONTA = 2.5, GRANDES = { carguero: 1, acorazado: 1 };
   const huecos = f => { const x0 = LLANOS[f.llano.lado]; return GRANDES[f.sitios[0][2]] ? [[-88, 0], [0, 0], [88, 0], [-111, 1], [-37, 1], [37, 1], [111, 1], [-88, 2], [0, 2], [88, 2]].map(([x, j]) => [x0 + x, FILAS[j]]) : Array.from({ length: 10 }, (_, i) => [x0 + (i - 4.5) * 25, FILAS[f.llano.fila] + (i % 2 ? 4 : -4)]); };
   // Reparte los huecos sin que se crucen las naves: por orden de izquierda a derecha. Las oleadas incompletas ocupan los del medio
   function plazas(f, h0) {
@@ -735,7 +735,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   /* Punto y lado de una oleada: el camino que pasa más lejos de las que ya los tienen; entre los despejados, al azar. Los de fuera se inclinan hacia dentro. Todas las naves usan todas las pistas:
      en el modo observador, el centro y los llanos por igual, con algo de preferencia por los llanos en horizontal, que se ven sin deslizar; fuera de él, donde no se ven, solo si el centro está ocupado.
      ancho: 0, fuera del modo observador; 1, en vertical; 2, en horizontal */
-  const RADIO = { caza: 21, explorador: 21, carguero: 38, acorazado: 52 };
+  const RADIO = { caza: 21, explorador: 21, carguero: 34, acorazado: 52 };
   function elegirPunto(f, h, t, ancho) {
     // Las que acaban de descargar en una plataforma vuelven a salir desde allí
     const queda = f.vuelve || f.j ? null : idas.find(o => o.vuelve && o.lista && o.llano && !o.releva && o.k === f.k && o.sitios.length === f.sitios.length && o.hora <= t && f.hora - o.hora < DESCARGA * 1000 + 2500);
@@ -766,7 +766,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     const [nave, dura] = IDAS[f.k], G = EN_SUELO[nave], t = Date.now(); let e = g.querySelector(`[data-f="${f.i}"]`); const Q = f.sitios.map(s => sitioIda(f, p, s, h));
     if (!e) {
       f.orden = Q.map((q, i) => i).sort((a, b) => Q[a].Y - Q[b].Y); const patas = `<path data-patas d="${PATAS[nave].map(([x, y]) => `M${x} ${y - 2}V${(G.b / G.e).toFixed(1)}m-3 0h6`).join("")}" stroke="#2a2340" stroke-width="2.4" fill="none"/>`;
-      g.insertAdjacentHTML("beforeend", `<g data-f="${f.i}" data-k="${f.k}">${f.orden.map(i => { const { Y } = Q[i], [X] = plazas(f, h)[f.sitios[i][0] + "," + f.sitios[i][1]]; return `<g><ellipse cx="${X}" cy="${Y}" rx="${{ caza: 13, explorador: 12, carguero: 30, acorazado: 36 }[nave]}" ry="3" fill="#1d1730" opacity="0"/><g><g>${chorros(nave)}${patas}${silueta(nave, horaLocal(), BAHIAS[f.sitios[i][3]])}</g></g></g>`; }).join("")}</g>`); e = g.lastElementChild;
+      g.insertAdjacentHTML("beforeend", `<g data-f="${f.i}" data-k="${f.k}">${f.orden.map(i => { const { Y } = Q[i], [X] = plazas(f, h)[f.sitios[i][0] + "," + f.sitios[i][1]]; return `<g><ellipse cx="${X}" cy="${Y}" rx="${{ caza: 13, explorador: 12, carguero: 27, acorazado: 36 }[nave]}" ry="3" fill="#1d1730" opacity="0"/><g><g>${chorros(nave)}${patas}${silueta(nave, horaLocal(), BAHIAS[f.sitios[i][3]])}</g></g></g>`; }).join("")}</g>`); e = g.lastElementChild;
     }
     f.orden.forEach((i, n) => {
       const q = Q[i]; if (q.y > -h - 60 && (!q.suelo || f.vuelve || q.antes > -4)) f.vista = 1;
@@ -829,7 +829,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     });
   }
   /* Pista de visitantes, en primer plano y a todo lo ancho, con 10 plazas en dos filas. Solo está cuando hay visitantes, posados o de camino; si no, crece el campo (VEGA). Los que llegan mientras se mira el planeta, o hasta un minuto antes, bajan de uno en uno (bajada). e: tamaño en la pista; b: de la nave al suelo; seg: lo que tarda desde que frena */
-  const FONDO = 650, PLAZA = j => j < 5 ? [58 + 117 * j, 611] : [115 + 117 * (j - 5), 639], POSADA = { caza: { e: 1, b: 14, seg: 8 }, explorador: { e: 1, b: 13, seg: 8 }, carguero: { e: 0.78, b: 13.5, seg: 10 }, acorazado: { e: 0.74, b: 18.5, seg: 12 } }, bajan = new Map(), posados = new Set();
+  const FONDO = 650, PLAZA = j => j < 5 ? [58 + 117 * j, 611] : [115 + 117 * (j - 5), 639], POSADA = { caza: { e: 1, b: 14, seg: 8 }, explorador: { e: 1, b: 13, seg: 8 }, carguero: { e: 0.78, b: 12.15, seg: 10 }, acorazado: { e: 0.74, b: 18.5, seg: 12 } }, bajan = new Map(), posados = new Set();
   /* Dónde está, a los s segundos, quien baja a la plaza X (y1: altura ya posado; seg: lo que tarda desde que frena; H: cielo de más). Cruza el cielo en zigzag, girando en cada extremo,
      llega desde el centro de la pista, frena con el morro alto, se vuelve hacia la derecha y se posa recto sobre los chorros. gira: hacia dónde mira, de -1 a 1; ang: grados, morro abajo */
   const TRAMO = 7, ANCHO = 200, CADA = 3500;
@@ -844,7 +844,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
       ch: lim((k - 0.1) / 0.2) * lim((1 - k) / 0.04), gira: d > 0 ? 1 : -Math.cos(Math.PI * sua(lim((k - 0.5) / 0.3))), fin: k >= 1 };
   }
   const tono = c => { const f = n => { const k = (n + c * 12) % 12; return Math.round(255 * (0.55 - 0.4 * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, "0"); }; return "#" + f(0) + f(8) + f(4); };
-  const PATAS = { caza: [[-9, 4], [9, 5]], explorador: [[-8, 4], [8, 5]], carguero: [[-42, 13], [36, 11]], acorazado: [[-45, 15], [28, 15]] };
+  const PATAS = { caza: [[-9, 4], [9, 5]], explorador: [[-8, 4], [8, 5]], carguero: [[-38, 11.7], [32, 9.9]], acorazado: [[-45, 15], [28, 15]] };
   let asoma = 0;   // cuándo empezó a verse la pista
   function pista(S, h, A, L) {
     const l = S.hue ? S.hue.l : [], n = Date.now(), nuevos = l.filter(x => !posados.has(x.i) && (S.t - x.lle) * 60 < 60); l.forEach(x => posados.add(x.i)); nuevos.forEach((x, j) => bajan.set(x.i, n + 600 + j * CADA)); bajan.forEach((_, i) => { if (!l.some(x => x.i === i)) bajan.delete(i); });
@@ -854,7 +854,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     const suelo = `<path d="M-600 592H1240V${FONDO + 1}H-600Z" fill="${asfalto}"/><path d="M-600 592H1240" stroke="${raya}" stroke-width="2" opacity=".6"/>` + Array.from({ length: PLAZAS }, (_, j) => { const [x, y] = PLAZA(j); return `<ellipse cx="${x}" cy="${y}" rx="50" ry="7" fill="#7d7088" opacity=".45"/><ellipse cx="${x}" cy="${y}" rx="50" ry="7" fill="none" stroke="${raya}" stroke-width="1.6" opacity=".7"/>`; }).join("")
       + `<path d="${Array.from({ length: 47 }, (_, j) => j * 39 - 594).filter(x => x < -10 || x > 645).map(x => `M${x} 622h20`).join("")}" stroke="${raya}" stroke-width="2.6" opacity=".7"/>` + Array.from({ length: 47 }, (_, j) => `<rect x="${j * 39 - 596}" y="589" width="4" height="4" rx="1.5" fill="#5b2740"/>`).join("");
     const naves = orden.map(x => { const [a, b] = PLAZA(x.pl), T = POSADA[x.k], c = tono(x.c || 0), baja = bajan.has(x.i) && !quieto.matches, e = SILUETAS[x.k].e || 1;
-      return `<g data-h="${x.i}"><ellipse cx="${a}" cy="${b}" rx="${{ caza: 20, explorador: 18, carguero: 42, acorazado: 52 }[x.k]}" ry="4" fill="#1d1730" opacity=".5"/><g transform="translate(${a} ${b - T.b}) scale(${T.e})">${chorros(x.k)}<path d="${PATAS[x.k].map(([p, q]) => `M${p} ${q - 2}V${T.b / T.e}m-3 0h6`).join("")}" stroke="#2a2340" stroke-width="2" fill="none"/>${silueta(x.k, h, { luz: c, mot: mezcla(c, "#ffffff", 0.5), ven: c, osc: 0.4 })}</g></g>`.replace('data-h=', baja ? 'display="none" data-h=' : 'class="posada" data-h='); }).join("");
+      return `<g data-h="${x.i}"><ellipse cx="${a}" cy="${b}" rx="${{ caza: 20, explorador: 18, carguero: 38, acorazado: 52 }[x.k]}" ry="4" fill="#1d1730" opacity=".5"/><g transform="translate(${a} ${b - T.b}) scale(${T.e})">${chorros(x.k)}<path d="${PATAS[x.k].map(([p, q]) => `M${p} ${q - 2}V${T.b / T.e}m-3 0h6`).join("")}" stroke="#2a2340" stroke-width="2" fill="none"/>${silueta(x.k, h, { luz: c, mot: mezcla(c, "#ffffff", 0.5), ven: c, osc: 0.4 })}</g></g>`.replace('data-h=', baja ? 'display="none" data-h=' : 'class="posada" data-h='); }).join("");
     return `${campo}<g ${va ? `class="asoma" ${tr}` : ""} role="button" tabindex="0" data-a="edificio" data-v="pista" aria-label="Pista de visitantes: ${l.length} de ${PLAZAS} plazas ocupadas">${tinte(suelo, h, true)}<rect class="et" x="-600" y="592" width="1840" height="58" style="fill:transparent"/></g><g data-pista pointer-events="none">${naves}</g>`;
   }
   const PLAZAS = 10;
