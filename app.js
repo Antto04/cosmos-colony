@@ -478,7 +478,7 @@ ${porTipo(x => tarjeta(x, enviada(x, ""))) || "<p>No hay misiones en curso. Elig
       dialogo(`<h2>Pronóstico del tiempo</h2><p><b>Ahora:</b> ${w.agua ? dicho(w) : w.sol ? "soleado, con lluvia suave cerca" : w.cubre ? min % 360 < Escena.lluviaDe(n).a ? "se está nublando" : "se está despejando" : "tiempo seco"}. <b>Lo próximo:</b> ${prox || "nada en 7 días"}.</p><table class="tpo"><thead><tr><th></th><th>0-6 h</th><th>6-12 h</th><th>12-18 h</th><th>18-24 h</th></tr></thead><tbody>${filas}</tbody></table><div class="ops pegado">${btn("cerrar", "", "Cerrar", { p: 1 })}</div>`); $("#dlg").className = "menu"; return 1;
     },
     observar() { mirar(true); return 1; },
-    edificio(k) { if (k === "mando") return A.radar(""); A.ir({ escudo: "plan", planta: "planta", astillero: "flota", taller: "taller", observatorio: "obs", pista: "visitantes" }[k]); return 1; },
+    edificio(k) { if (k === "escudo") return A.conmutar(); if (k === "mando") return A.radar(""); A.ir({ planta: "planta", astillero: "flota", taller: "taller", observatorio: "obs", pista: "visitantes" }[k]); return 1; },
     // Radar del Mando. o: ataque que se quiere ver
     radar(o) { radio.y = hoja.scrollTop; Radar.abrir(radio); franja(); if (o) Radar.elegir({ k: "flota", v: ["e" + o] }); relojes(); return 1; },
     rsalir() { if (Radar.atras()) { dejarRadar(); volver(); } return 1; },
@@ -501,6 +501,13 @@ ${porTipo(x => tarjeta(x, enviada(x, ""))) || "<p>No hay misiones en curso. Elig
       franja(); $("#lucha-salir").focus({ preventScroll: true }); return 1;
     },
     escudo() { R.escudo(S, !S.escudoOn); },
+    // El edificio del escudo es un interruptor, también en el modo observador: no lleva a ningún menú. Mismas reglas que su botón
+    conmutar() {
+      const on = S.escudoOn, lucha = OLAS.some(o => R.enBatalla(S, o)), no = on ? "" : R.puedeEscudo(S), viene = OLAS.filter(o => R.enemigo(S, o) && !R.enBatalla(S, o));
+      if (lucha || no) { anunciar(lucha ? "⚔️ El escudo no se puede tocar hasta que termine la batalla" : no === "Sin plasma" ? "🔋 Sin plasma no se puede encender el escudo" : "🔒 Atacaste a otro jugador: el escudo está bloqueado"); return 1; }
+      A.escudo(); pintar(); const para = viene.every(o => R.salida(S, o) || R.puedeFrenar(S, o));
+      anunciar(S.escudoOn ? viene.length && !para ? "🛡️ Escudo encendido, pero falta plasma para frenar el ataque" : "🛡️ Escudo encendido" : viene.length ? "⚠️ Escudo apagado, y viene un ataque" : "Escudo apagado"); return 1;
+    },
     solo() { S.solo = S.solo === false; },
     tipo(k) { V.k = k; }, crear(v) { const [g, n] = v.split("-").map(Number), c = R.crear(S, V.k, g, n); if (c) avisar(`🏭 ${uno(c, "nave encargada", "naves encargadas")} a la planta.`); },
     // v: una nave; sin v, todas las montadas (terminar) o todas las que faltan por montar (acelerar)
@@ -611,6 +618,8 @@ ${porTipo(x => tarjeta(x, enviada(x, ""))) || "<p>No hay misiones en curso. Elig
     const [w, h] = Escena.margen(), b = $("#desliza"), l = [!V.desl && Math.max(w, h) >= 40 && (w > h ? "↔ Desliza para ver las plataformas" : "↕ Desliza para ver el cielo"), !V.usa && "👆 Toca un edificio para entrar en él", !V.sal && "👆 Pulsa dos veces para salir del modo observador"], i = l.findIndex((x, j) => j >= desde && x); clearTimeout(guiar.t);
     if (i < 0) { b.classList.remove("on"); return; } b.textContent = l[i]; b.classList.add("on"); guiar.t = setTimeout(() => guiar(i + 1), 5000);
   }
+  // Un aviso corto. En el modo observador, donde no hay avisos, sale en el rótulo de abajo
+  function anunciar(t) { if (!mirando()) return avisar(t); const b = $("#desliza"); clearTimeout(guiar.t); b.textContent = t; b.classList.add("on"); guiar.t = setTimeout(() => b.classList.remove("on"), 3000); }
   /* Toques en el paisaje, tanto en la pestaña Planeta como en el modo observador: uno en un edificio lo abre y dos seguidos, en cualquier parte, entran en el modo observador o salen de él.
      Por eso un edificio espera un momento, iluminado, por si llega el segundo toque. vuelta: se ha entrado en un edificio desde el modo observador; al salir se regresa a él, mirando al mismo sitio */
   const toques = { t: 0, id: 0 }; let vuelta = null;
@@ -622,6 +631,7 @@ ${porTipo(x => tarjeta(x, enviada(x, ""))) || "<p>No hay misiones en curso. Elig
     toques.id = setTimeout(() => { toques.t = 0; if (g) g.classList.remove("tocado"); if (V.tab !== "planeta" || mirando() !== si || $("#dlg").open || Batalla.abierta() || Radar.abierto()) return; entrar(k); }, 320);
   }
   function entrar(k) {
+    if (k === "escudo") { V.usa = 1; A.conmutar(); guardar(); return; }   // se queda donde está
     const v = mirando() && { p: Escena.mirada(), y: mirar.y }; if (v) { V.usa = 1; mirar(false); } vuelta = v || null; A.edificio(k); guardar();
   }
   function volver() {
