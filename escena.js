@@ -642,13 +642,16 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     });
     l.forEach((b, j) => l.slice(0, j).forEach(a => { b.vistas = b.vistas || new Set(); if (!b.vistas.has(a.i)) { b.vistas.add(a.i); encontrar(a, b, m); } }));
   }
+  // Cuánto se aparta una postura del vuelo recto, en radianes
+  const desviada = ({ rumbo = 0, ladeo = 0, morro = 0 }) => Math.max(...[rumbo, ladeo, morro].map(a => Math.abs(Math.atan2(Math.sin(a), Math.cos(a)))));
   // Postura de cada nave mientras se aparta: abre el morro hacia ti, o lo aleja, y se ladea hacia dentro de la curva
   function moverEsquiva(f, t, m) {
-    const v = f.esquivas.find(v => t > v.t0 - v.entra && t < v.t1 + v.entra * 1.3), vel = (m.der - m.izq + 255) / f.v; if (!v) { f.esquivas = f.esquivas.filter(v => t < v.t1 + v.entra * 1.3); return; }
-    const k0 = ceder(v, t), g = (ceder(v, t + 0.05) - ceder(v, t - 0.05)) / 0.1, r = g * v.entra / 1.9;
-    f.sitios.forEach(([x, y, k, b], i) => {
-      if (f.acro && f.acro.i === i) return; const K = PILOTA[k], gi = r * K.giro * v.giro, dy = v.lados ? v.lados[i] : v.dy, hay = Math.abs(r) > 0.01;
-      Object.assign(f.n[i], { giro: hay ? { rumbo: v.c * gi * 0.5, ladeo: v.c * gi * 0.95, morro: -K.pica * Math.tanh(dy * g / vel / K.pica) } : null, y: y + (v.lados ? v.lados[i] * k0 / f.e : 0) });
+    f.esquivas = f.esquivas.filter(v => t < v.t1 + v.entra * 1.3); const l = f.esquivas.filter(v => t > v.t0 - v.entra), vel = (m.der - m.izq + 255) / f.v; if (!l.length) return;
+    // Si esquiva a varios a la vez, las posturas se suman: con la de uno solo, al acabar se enderezaría de golpe
+    const R = l.map(v => { const g = (ceder(v, t + 0.05) - ceder(v, t - 0.05)) / 0.1; return { v, g, k: ceder(v, t), r: g * v.entra / 1.9 }; });
+    f.sitios.forEach(([, y, k], i) => {
+      if (f.acro && f.acro.i === i) return; const K = PILOTA[k]; let gi = 0, sube = 0, dy = 0; R.forEach(({ v, g, k: k0, r }) => { gi += v.c * r * K.giro * v.giro; sube += (v.lados ? v.lados[i] : v.dy) * g; if (v.lados) dy += v.lados[i] * k0 / f.e; });
+      const giro = { rumbo: gi * 0.5, ladeo: gi * 0.95, morro: -K.pica * Math.tanh(sube / vel / K.pica) }; Object.assign(f.n[i], { giro: desviada(giro) > 0.001 ? giro : null, y: y + dy });
     });
   }
   const TALLA = { cruce: 2, acorazado: 0, escolta: 0, carguero: 1, explorador: 2, caza: 2 };
@@ -1045,7 +1048,10 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   const conMatriz = (x, s) => { if (s) { const m = matrizDe(s); x.transform(m.a, m.b, m.c, m.d, m.e, m.f); } };
   // grande: se pinta con sus trazos, sin estampa. fuego: fuerza de la llama cuando va de lado
   function cuerpoEn(x, k, b, giro, o, i, grande, fuego = 0) {
-    const T = tonosEn(b), L = largoLlama(i); if (!giro) { const id = ["plana", k, b, T.casco].join(), hacer = () => silueta(k, Math.floor(horaLocal() * 6) / 6, BAHIAS[b]); if (grande) return Estampas.pintar(x, Estampas.trazos(id, hacer), L, fuego); return Estampas.pegar(x, o.z = Estampas.estampa(id, k, hacer, null), L, fuego); }
+    // Casi recta, la silueta aparece poco a poco encima del cuerpo: así no se nota el paso de un dibujo al otro
+    if (giro && fuego) { const q = 1 - suave(desviada(giro) / 0.06); if (q > 0) { x.save(); cuerpoEn(x, k, b, giro, o, i, grande); x.restore(); x.save(); x.globalAlpha = q; x.rotate(-(giro.morro || 0)); cuerpoEn(x, k, b, null, {}, i, grande); x.restore(); return; } }
+    const T = tonosEn(b), L = largoLlama(i), id0 = ["plana", k, b, T.casco].join(), hacer = () => silueta(k, Math.floor(horaLocal() * 6) / 6, BAHIAS[b]); if (!giro) { const id = id0; if (grande) return Estampas.pintar(x, Estampas.trazos(id, hacer), L, fuego); if (!fuego) return Estampas.pegar(x, o.z = Estampas.estampa(id, k, hacer, null), L, 0);
+      const n = Math.round(L * 20); return Estampas.pegar(x, o.z = Estampas.estampa(id + "," + n, k, hacer, null, n / 20), 1); }   // siete largos de llama
     const [id, d, , morro] = Cuerpo.dibuja(k, T, giro), gira = m => x.rotate((m - (giro.morro || 0)) * Math.cos(giro.rumbo || 0)); if (grande) { gira(morro); return Estampas.pintar(x, Estampas.trazos(id, () => d), L); }
     const z = Estampas.estampa(id, k, () => d, o.z && o.z.id.startsWith("plana") ? null : o.z); o.z = z; if (z.id === id) o.morro = morro; gira(o.morro); Estampas.pegar(x, z, L);
   }

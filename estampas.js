@@ -18,7 +18,7 @@
       if (et === "g") { if (fin) { pila.pop(); continue; } }
       else if (fin) continue;
       const a = {}; for (const [, k, v] of at.matchAll(AT)) a[k] = v; for (const [, k, v] of (a.style || "").matchAll(/([\w-]+):((?:[^;(]|\([^)]*(?:\([^)]*\)[^)]*)*\))+)/g)) a[k] = v;
-      const p = pila[pila.length - 1], n = { o: p.o * (a.opacity === undefined ? 1 : +a.opacity), m: a.transform ? matriz(a.transform, p.m) : p.m, ll: p.ll }; if (/\bllamea?\b/.test(a.class || "")) n.ll = a.class;
+      const p = pila[pila.length - 1], n = { o: p.o * (a.opacity === undefined ? 1 : +a.opacity), m: a.transform ? matriz(a.transform, p.m) : p.m, ll: p.ll }; if (/\bllame?a\b/.test(a.class || "")) n.ll = a.class;
 
       if (et === "g") { pila.push(n); if (solo) pila.pop(); continue; }
       let t, o = [0, 0]; if (et === "path") { t = new Path2D(a.d); if (n.ll === "llama") o = a.d.match(/^M([-\d.]+) /).slice(1).map(Number).concat(0); } else if (et === "ellipse") { t = new Path2D(); t.ellipse(+a.cx || 0, +a.cy || 0, +a.rx, +a.ry, 0, 0, 7); } else continue;
@@ -27,8 +27,8 @@
     return l;
   }
   function trazar(x, q) {
-    x.save(); const m = q.m; x.transform(m.a, m.b, m.c, m.d, m.e, m.f); x.lineJoin = "round"; x.lineCap = q.c; if (q.r) x.setLineDash(q.r);
-    const linea = () => { if (q.s) { x.globalAlpha = q.o * q.so; x.strokeStyle = q.s; x.lineWidth = q.w; x.stroke(q.t); } }; if (q.antes) linea(); if (q.f) { x.globalAlpha = q.o; x.fillStyle = q.f; x.fill(q.t); } if (!q.antes) linea(); x.restore();
+    const A = x.globalAlpha; x.save(); const m = q.m; x.transform(m.a, m.b, m.c, m.d, m.e, m.f); x.lineJoin = "round"; x.lineCap = q.c; if (q.r) x.setLineDash(q.r);
+    const linea = () => { if (q.s) { x.globalAlpha = A * q.o * q.so; x.strokeStyle = q.s; x.lineWidth = q.w; x.stroke(q.t); } }; if (q.antes) linea(); if (q.f) { x.globalAlpha = A * q.o; x.fillStyle = q.f; x.fill(q.t); } if (!q.antes) linea(); x.restore();
   }
   // Hojas de estampas de cada tipo. Cuando se llenan, se aprovecha la más antigua
   let escala = 0; const hojas = {}, hechas = new Map();
@@ -40,11 +40,12 @@
     if (!h.l[p]) { const c = document.createElement("canvas"); c.width = c.height = n * lado; h.l[p] = c; h.l[p].x = c.getContext("2d"); } if (h.de[j]) hechas.delete(h.de[j].id); return { c: h.l[p], x: (i % n) * lado, y: Math.floor(i / n) * lado, lado, h, j };
   }
   /* La estampa de una postura. id: su clave; hacer: devuelve el dibujo. vieja: la que llevaba la nave, que sigue valiendo si en esta imagen ya no queda tiempo para hacer más */
-  function estampa(id, k, hacer, vieja) {
+  // largo: si se da, las llamas van ya pintadas en la estampa, con ese largo
+  function estampa(id, k, hacer, vieja, largo) {
     let z = hechas.get(id); if (z) return z; if (gasto > NUEVAS && vieja && hechas.get(vieja.id) === vieja) return vieja;
     const t0 = performance.now(), l = leer(hacer()), s = sitio(k), x = s.c.x, r = s.lado / 2; z = { id, c: s.c, x: s.x, y: s.y, lado: s.lado, antes: [], tras: [] }; s.h.de[s.j] = z; hechas.set(id, z);
     x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(s.x, s.y, s.lado, s.lado); x.save(); x.beginPath(); x.rect(s.x, s.y, s.lado, s.lado); x.clip(); x.translate(s.x + r, s.y + r); x.scale(escala, escala); let hay = 0;
-    for (const q of l) if (q.ll) (hay ? z.tras : z.antes).push(q); else { trazar(x, q); hay = 1; } x.restore(); gasto += performance.now() - t0; return z;
+    for (const q of l) if (q.ll && largo) llama(x, q, largo, 1); else if (q.ll) (hay ? z.tras : z.antes).push(q); else { trazar(x, q); hay = 1; } x.restore(); gasto += performance.now() - t0; return z;
   }
   // Los trazos de una postura, para pintarla sin estampa: las naves grandes se ven más nítidas, y son pocas
   const sueltos = new Map(); function trazos(id, hacer) { let l = sueltos.get(id); if (!l) { if (sueltos.size > 400) sueltos.clear(); sueltos.set(id, l = leer(hacer())); } return l; }

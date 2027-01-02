@@ -61,7 +61,7 @@
     cabina.push(cubre("cristal", 43.4, 47.5, 1, 1.5, [0.7, -0.7, 0]), cubre("cristal", 47.5, 50.2, 1, 1.5, [0.7, -0.7, 0]));
     lados.forEach(s => cabina.push(hacia([0.8, 0.6, 0], cara("faro", [51.2, 5, s * 7.8], [51.2, 5, s * 4.6], [49.4, 7.2, s * 4.6], [49.4, 7.2, s * 7.8]))));
     const motores = [-6, 7].flatMap(y => [6.3, -6.3].map(z => [-57, y, z, 3]));
-    return { e: 0.874, ancha: 1, lejos: 430, fino: 2, motores, arbol: { eje: 0, l: [[-57, -53, cuatro(motores, -53, 4, 4.6)], ...[-53, -33, -13, 7].flatMap(x => [[x, x + 18, pieza(contenedor(x))], [x + 18, x + 20, caja(x + 18, x + 20, -4, 5, 6, "junta")]]), [27, 52, { eje: 1, l: [[-17, -9, caja(29, 31, -17, -9, 1, "casco")], [-9, 10, pieza(cabina)]] }]] } };
+    return { e: 0.885, ancha: 1, lejos: 430, fino: 2, motores, arbol: { eje: 0, l: [[-57, -53, cuatro(motores, -53, 4, 4.6)], ...[-53, -33, -13, 7].flatMap(x => [[x, x + 18, pieza(contenedor(x))], [x + 18, x + 20, caja(x + 18, x + 20, -4, 5, 6, "junta")]]), [27, 52, { eje: 1, l: [[-17, -9, caja(29, 31, -17, -9, 1, "casco")], [-9, 10, pieza(cabina)]] }]] } };
   }
   /* Acorazado: un barco de guerra. Casco largo de proa afilada y quilla estrecha, con la popa más alta; encima, el puente escalonado con sus mástiles y dos torretas de doble cañón; debajo, otra torreta */
   function acorazado() {
@@ -82,7 +82,7 @@
     const puente = { eje: 1, l: [[-52, -30, { eje: 0, l: [[-44, -32, { eje: 1, l: [[-52, -37, caja(-39, -37, -52, -37, 1, "casco")], [-37, -30, piso(-44, -32, -37, -30, 4.6, 2, 3.5, [])]] }], [-32, -30.5, caja(-32, -30.5, -44, -30, 0.8, "casco")]] }], [-30, -18, piso(-50, -24, -30, -18, 7.2, 2.6, 4, fila(-42, -30, -26, 7.2))], [-18, -7, piso(-58, -12, -18, -7, 10.5, 2.6, 6, fila(-52, -22, -13, 10.5))]] };
     const abajoT = { eje: 0, l: [[-20, -3, pieza([[-20, -3, 20.9, 25, 6], [-17, -5, 25, 28, 4]].flatMap(([x, X, y, Y, z], i) => [...lados.map(s => plano("faldon", x, X, y, Y, s, z)), frente("faldon", X, y, Y, -z, z, proa), frente("faldon", x, y, Y, -z, z, popa), techo("faldon", x, X, Y, z, abajo)]))], [-3, 12, caja(-3, 12, 24, 26, 1.1, "faldon")]] };
     const motores = [-7.5, 8.5].flatMap(y => [6.2, -6.2].map(z => [-100, y, z, 3.5]));
-    return { e: 0.735, ancha: 1, lejos: 760, fino: 3, motores, arbol: { eje: 0, l: [[-100, -94, cuatro(motores, -94, 4.5, 4.9)], [-94, -72, popaAlta], [-72, 104, { eje: 1, l: [[-52, -7, { eje: 0, l: [[-58, -12, puente], [-4, 34, torreta(-4, 14, -17, -7, 7.5, 3, 34, -14.5, -12)], [40, 70, torreta(40, 54, -14, -7, 6, 2.6, 70, -12, -10)]] }], [-7, 20.9, casco], [20.9, 28, abajoT]] }]] } };
+    return { e: 0.75, ancha: 1, lejos: 760, fino: 3, motores, arbol: { eje: 0, l: [[-100, -94, cuatro(motores, -94, 4.5, 4.9)], [-94, -72, popaAlta], [-72, 104, { eje: 1, l: [[-52, -7, { eje: 0, l: [[-58, -12, puente], [-4, 34, torreta(-4, 14, -17, -7, 7.5, 3, 34, -14.5, -12)], [40, 70, torreta(40, 54, -14, -7, 6, 2.6, 70, -12, -10)]] }], [-7, 20.9, casco], [20.9, 28, abajoT]] }]] } };
   }
   const NAVES = { caza: caza(), explorador: explorador(), carguero: carguero(), acorazado: acorazado() };
 
