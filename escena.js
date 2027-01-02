@@ -31,8 +31,8 @@
     arbol: (c, p, h, n) => `<path d="M-3 0l1 -30h5l1 30z" fill="#5b2740"/>` + (h < 0.9 ? `<path d="M0 -27l-12 -21M1 -29l11 -20M-7 -39l-10 -3M7 -40l10 -2M0 -29l1 -29M1 -46l-6 -9M1 -47l7 -8" stroke="#5b2740" stroke-width="3" stroke-linecap="round" fill="none"/>` + nevado(n, "M-19 -44l9 1l-3 -6l3 -1l5 8l-3 1zM18 -44l-9 1l4 -7l-3 -1l-6 9l4 1zM-2 -48l2 -12h2l1 12z") : "") + (h > 0.03 ? `<g transform="translate(0 -40) scale(${h.toFixed(2)}) translate(0 40)"><circle cx="-9" cy="-36" r="14" fill="${c}"/><circle cx="10" cy="-38" r="14" fill="${c}"/><circle cy="-50" r="16" fill="${c}"/><path d="M6 -65a16 16 0 0 1 10 14a14 14 0 0 1 -6 27q-6 1 -8 -3q14 -14 4 -38z" fill="#173f3a" opacity=".3"/></g>` : ""),
     pino: (c, p, h, n) => `<path d="M-3 0v-14h6v14z" fill="#5b2740"/><path d="M0 -78l13 26h-7l12 20h-8l12 20h-44l12 -20h-8l12 -20h-7z" fill="${c}"/><path d="M0 -78l13 26h-7l12 20h-8l12 20h-22z" fill="#173f3a" opacity=".3"/>` + nevado(n, "M0 -79l9 18q-4.5 4 -9 0t-9 0zM-11 -38l7 -13h8l7 13q-5.5 4 -11 0t-11 0zM-16 -18l8 -13h16l8 13q-8 5 -16 0t-16 0z")
   };
-  // Zonas de los edificios y sus rótulos, que quedan libres
-  const LIBRE = [[24, 160, 420, 436], [228, 412, 395, 416], [452, 628, 420, 446], [14, 222, 500, 572], [262, 392, 500, 582], [452, 608, 500, 572]];
+  // Zonas de los edificios, que quedan libres
+  const LIBRE = [[30, 160, 400, 422], [232, 408, 380, 406], [462, 626, 404, 430], [14, 226, 500, 558], [262, 392, 500, 558], [460, 614, 500, 558]];
   const VERDES = ["#5fa15c", "#3f8a5a", "#7fb061", "#2f7655"], PETALOS = ["#ffd3ad", "#ff9b73", "#f7e27a", "#e9a6d8"];
   const JARDIN = (() => {
     let z = 7; const az = () => (z = (z * 16807) % 2147483647) / 2147483647, r = [], T = [["mata", 0.5], ["mata", 1], ["flor", 4], ["arbusto", 3], ["arbol", 5], ["pino", 7]];
@@ -44,7 +44,7 @@
     return r.sort((a, b) => a.y - b.y);
   })();
   // Edificios con su sombra, al máximo nivel: [izquierda, derecha, suelo]. Se dibujan después del jardín: lo que nace detrás se deja tapar, pero lo que nacería delante se quita
-  const OBRAS = [[49, 156, 392], [242, 408, 372], [474, 634, 402], [264, 384, 536], [30, 224, 536], [466, 612, 536], [-338, -26, 362], [666, 978, 362], ...Villas.OBRAS], TALLO = { mata: [12, 21], flor: [15, 42], arbusto: [24, 28], arbol: [26, 67], pino: [23, 80] };   // medio ancho y alto
+  const OBRAS = [[45, 152, 414], [242, 408, 398], [468, 628, 422], [264, 384, 550], [30, 224, 550], [466, 612, 550], [-338, -26, 362], [666, 978, 362], ...Villas.OBRAS], TALLO = { mata: [12, 21], flor: [15, 42], arbusto: [24, 28], arbol: [26, 67], pino: [23, 80] };   // medio ancho y alto
   const delante = (x, y, w = 2, a = 2) => OBRAS.some(([izq, der, suelo]) => y > suelo - 1 && y - a < suelo + 11 && x + w > izq && x - w < der);
   // Estanque: centro y radios. Lo que crecía encima o lo taparía se aparta; el resto del jardín no se mueve
   const AGUA = { x: 412, y: 453, rx: 58, ry: 16 }, enAgua = (x, y, m = 0) => Math.hypot((x - AGUA.x) / (AGUA.rx + 12 + m), (y - AGUA.y) / (AGUA.ry + 7)) < 1;
@@ -104,8 +104,7 @@
     observatorio: () => "M-35 -45A39.5 39.5 0 0 1 -5 -69.5q-5 9 -14 10t-16 14.5zM21 -63A39.5 39.5 0 0 1 34 -50q-9 0 -13 -13z"
   };
   const tejado = (k, l, E) => { const d = E.nieve > 0.05 && TEJADOS[k] && TEJADOS[k](l); return d ? `<path d="${d}" fill="#f3f7fd" opacity="${lim(E.nieve * 1.5 - 0.15).toFixed(2)}"/>` : ""; };
-  const POS = { escudo: [92, 392], mando: [320, 372], planta: [540, 402], astillero: [118, 536], taller: [530, 536], observatorio: [326, 536] };
-  const CORTO = { mando: "Mando", astillero: "Astillero", planta: "Planta", taller: "Taller", escudo: "Escudo", observatorio: "Observ." };
+  const POS = { escudo: [96, 414], mando: [320, 398], planta: [534, 422], astillero: [118, 550], taller: [530, 550], observatorio: [326, 550] };
 
   /* Cielo: depende de la hora del dispositivo y del nivel medio de los edificios.
      Cada momento: hora, cielo con polvo, a medias y limpio (arriba y abajo), color de la luz, su fuerza y estrellas visibles */
@@ -291,7 +290,8 @@
     if (a.children.length === b.children.length) { const l = [...a.children]; l.forEach((x, i) => igualar(x, b.children[i])); } else a.innerHTML = b.innerHTML;   // los nubarrones aparecen y desaparecen
   }
   /* La escena son dos dibujos, uno encima del otro: el cielo y el suelo. Así, al moverse las nubes no hay que repintar los edificios. a y b son los del cielo; el del suelo va detrás */
-  const retocar = (a, b) => retocarCapa(a, b) && retocarCapa(a.nextElementSibling, b.nextElementSibling);
+  const campoTras = e => { while (e && !e.matches("[data-campo]")) e = e.nextElementSibling; return e; };
+  const retocar = (a, b) => { if (!retocarCapa(a, b) || !retocarCapa(a.nextElementSibling, b.nextElementSibling)) return false; const x = campoTras(a), y = campoTras(b); if (x && y && x.dataset.f !== y.dataset.f) { x.innerHTML = y.innerHTML; x.dataset.f = y.dataset.f; } return true; };
   // Un dibujo entero, por tramos entre capas vivas: si en uno cambia el número de piezas (escudo, visitantes, nieve…), se sustituye solo ese tramo
   function retocarCapa(a, b) {
     const tramos = svg => { const r = [[]]; [...svg.children].forEach(e => { if (e.matches(VIVAS)) r.push(e, []); else r[r.length - 1].push(e); }); return r; }, A = tramos(a), B = tramos(b); if (A.length !== B.length) return false;
@@ -777,6 +777,8 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
       g.dataset.n = f.N + "-" + (f.n || 0);
       g.innerHTML = [["rival", f.N], ["mia", f.n || 0]].map(([k, n]) => `<g data-b="${k}">${`<g>${silueta(f.nave, horaLocal(), k === "rival")}</g>`.repeat(n)}</g>`).join("");
     }
+    // El escudo la frena: disparan al llegar y antes de dar la vuelta, y las celdas paran cada tiro
+    if (f.modo === "frena" && u > -1.5 && u < 5 && t > (f.tiro || 0)) { f.tiro = t + 260 + Math.random() * 260; const e = campoActivo(), a = 0.35 + 0.95 * Math.random(), r = 0.8 + 0.17 * Math.random(); if (e && aLaVista()) Campo.parar(e, encuadre(), 470 + 120 * Math.random(), alto(125 + 40 * Math.random(), hueco(m)), 320 + 386 * r * Math.cos(a), 484 - 335 * r * Math.sin(a)); }
     const p = encuentro(u, f.modo, f.alza, m.izq0, m.der0, f.nave === "acorazado" ? 260 : 0);
     g.querySelectorAll("[data-b]").forEach(e => { const q = p[e.dataset.b]; e.setAttribute("transform", `translate(${q.x.toFixed(2)} ${alto(q.y, hueco(m)).toFixed(2)}) scale(${(q.s * q.e).toFixed(3)} ${q.e.toFixed(3)}) rotate(${(-q.g).toFixed(2)})`); e.setAttribute("opacity", q.o.toFixed(2));
       const n = e.children.length; if (n && p.vuelta && e.dataset.b === "rival") { e.dataset.c = 1; mediaVuelta(f.nave, formacion(n, f.nave), p.vuelta, m.der + 90 - q.x).forEach(([x, y, k, c, a], i) => { const v = voltear(e.children[i], [f.nave, true], a > DE_LADO && a < Math.PI - DE_LADO && { rumbo: -a, ladeo: -0.5 * (PESO[f.nave] || 1) * Math.sin(a) }, ""); e.children[i].setAttribute("transform", `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${(k * (v ? 1 : c)).toFixed(3)} ${k.toFixed(3)})`); }); }
@@ -1124,7 +1126,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
       if (t > plan.f.ini + 2500) tope = Math.max(tope, 8); if (plan.va.next().done) plan = null;
     } while (performance.now() - t0 < tope);
   }
-  let SIERRAS = null; const CUPULA = new Path2D("M-40 480A360 330 0 0 1 680 480");
+  let SIERRAS = null;
   function moverIdas() {
     const cieloG = document.querySelector("[data-idas]"), t = Date.now(), m = medir(cieloG); if (!m) return;
     const h = hueco(m), ancho = !observa() ? 0 : m.der0 - m.izq0 > 900 ? 2 : 1, paso = f => (t - inicio(f, h)) / 1000 / IDAS[f.k][1];
@@ -1147,7 +1149,6 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     x.globalCompositeOperation = "destination-out"; x.fillStyle = "#000"; if (!SIERRAS) { SIERRAS = new Path2D(); LADERAS.forEach(d => SIERRAS.addPath(new Path2D(d))); } if (l.length || capas[0].some(f => roza(f, -600, 190, 1240, 700))) x.fill(SIERRAS); x.globalCompositeOperation = "source-over"; l.forEach(f => { if (f.llano) moverLlano(f, paso(f), h, x, -m.altoV); });
     // Después, las patrullas cercanas: delante de las montañas, del Mando, y del escudo y la planta
     const detras = []; [["mando"], ["escudo", "planta"], []].forEach((v, i) => { capas[i + 1].forEach(f => pintarVuelo(x, f)); detras.push(...capas[i + 1]); v.forEach(k => tapar(x, cieloG, k, detras)); });
-    if (c.dataset.cupula && (l.length || capas.some(k => k.some(f => roza(f, -45, 145, 685, 485))))) { x.globalCompositeOperation = "source-atop"; x.fillStyle = x.strokeStyle = "#74e3d0"; x.globalAlpha = 0.1; x.fill(CUPULA); x.globalAlpha = 0.8; x.lineWidth = 4; x.stroke(CUPULA); x.globalAlpha = 1; x.globalCompositeOperation = "source-over"; }
   }
   /* Viajeros: cada 30 a 60 minutos, una nave o una formación que no es tuya cruza a lo lejos lo alto del cielo, por detrás de las nubes. El tipo, cuántas son
      y sus colores (librea) salen al azar, de todo el espectro. Tamaños elegidos por el autor. Pasan a su hora: si nadie mira el planeta, se pierden */
@@ -1241,7 +1242,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     const t = Date.now(); if (!toca) toca = t + 10000; vuelos = vuelos.filter(f => t - f.t0 < 300000);
     if (quieto.matches) { vuelos = []; carreras = []; lejos = []; } limpiar();
     if (quieto.matches || !document.querySelector("[data-vuelos]")) return;
-    vigilarFugaz(t); vigilarRayos(t); vigilarViajero(t);
+    vigilarFugaz(t); vigilarRayos(t); vigilarViajero(t); latir(t);
     // A la hora de una patrulla se sortea, haya o no otras en el cielo y sin límite de grupos. Durante un ataque no sale ninguna; las normales esperan también a que acaben de despegar o aterrizar las misiones
     // en: las naves libres que no están ya volando, para que ninguna salga dos veces a la vez
     const en = () => { const q = libres(); q.cazas = q.cazas.slice(); vuelos.concat(carreras).forEach(f => (f.pistas || f.sitios).forEach((p, i) => { const s = f.sitios[i], k = s[2], b = (f.pistas ? p.b : s[3]) || 0; q[k] = Math.max(0, (q[k] || 0) - 1); if (k !== "caza") return;
@@ -1309,12 +1310,24 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   /* La transparencia de una pieza suelta va en su relleno o en su trazo, no en la pieza: se ve igual y el navegador no le reserva una capa aparte, que con cientos de piezas era lo que más gastaba */
   const ligero = svg => svg.replace(/<(?:path|circle|ellipse|rect) [^>]*?\/>/g, e => / opacity="/.test(e) && !/class=/.test(e) ? /fill="none"/.test(e) ? e.replace(" opacity=", " stroke-opacity=") : / stroke="/.test(e) ? e : e.replace(" opacity=", " fill-opacity=") : e);
   const horaLocal = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600 + d.getMilliseconds() / 3.6e6; };
+  // El campo del escudo, encima de las naves. data-f: lo que cambia su dibujo, para no rehacerlo en balde
+  function campoDe(S, on, h, A) {
+    const sol = posicion("sol", h), a = sol.on ? sol : posicion("luna", h), noche = Math.round(10 * momento(h).ast) / 10, w = { noche, x: Math.round(a.x / 20) * 20, astro: Math.round(10 * (sol.on ? 1 : 0.5) * (1 - 0.85 * clima().g)) / 10, nieve: nieva(A, 3) > 0.5, orbe: [POS.escudo[0], POS.escudo[1] - 62 - 2 * Edificios.radio(Reglas.nivel(S, "escudo"))] };
+    return `<svg class="suelo campo" data-campo viewBox="${encuadre()}" aria-hidden="true" data-f="${on ? Object.values(w).join() : ""}">${on ? Campo.delante(w) : ""}</svg>`;
+  }
+  const campoActivo = () => { const e = document.querySelector("[data-campo]"); return e && e.dataset.f ? e : null; };
+  let latido = 0; function latir(t) { if (t < latido) return; latido = t + 15000; const e = campoActivo(); if (e && aLaVista() && !document.hidden) Campo.latir(e, encuadre()); }
+  /* Un edificio suelto, para las tarjetas de Planificación: de día y con la luz de la izquierda */
+  const MARCOS = { mando: l => { const h = Edificios.torre(l) + 66; return [-84, -h, 168, h + 8]; }, astillero: l => { const n = Math.min(2, Edificios.fase(l)); return [-96, -116, 98 + 60 * n, 124]; }, planta: () => [-72, -116, 166, 124], taller: () => [-68, -96, 152, 104], observatorio: () => [-64, -96, 126, 104], escudo: l => { const h = 70 + 2 * Edificios.radio(l); return [-60, -h, 120, h + 8]; } };
+  function retrato(k, l, on) {
+    const antes = Edificios.ahora(); Edificios.poner(Edificios.luz(0.3, 1)); const s = `<svg class="retrato" viewBox="${MARCOS[k](l).join(" ")}" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><defs>${Edificios.degradados({ [k]: [320] })}</defs>${Edificios.dibujar(k, l, on, 320).replace(/<g class="humo.*?<\/g><\/g>/g, "")}</svg>`; Edificios.poner(antes); return s;
+  }
   function planeta(S, on, h = horaLocal(), dia = Date.now()) {
     Edificios.poner(foco(h)); const A = estacion(dia); dibujada = { S, on, d: eclipse(h).d, w: clima().cubre };
     /* El humo va aparte, al final de todo: cada bocanada se mueve en su propia capa, y entre los edificios partiría el resto del dibujo en otras tantas */
     const humos = [], b = k => {
-      const [x, y] = POS[k], ast = !Reglas.EDIFICIOS[k], nv = Reglas.nivel(S, k), t = `${CORTO[k]}${nv ? " N" + nv : ""}`, w = t.length * 12.5 + 22;
-      return `<g role="button" tabindex="0" data-a="edificio" data-v="${k}" aria-label="${ast ? `Puesto de mando, nivel ${nv}` : `${Reglas.EDIFICIOS[k].n}, ${Reglas.PIEZAS[Reglas.EDIFICIOS[k].t].toLowerCase()} de nivel ${Reglas.piezaDe(S, k)[0]}`}" transform="translate(${x} ${y})"><rect x="-90" y="-120" width="180" height="160" fill="transparent"/>${tinte(Edificios.dibujar(k, nv, on, x).replace(/<g class="humo.*?<\/g><\/g>/g, e => { humos.push(`<g transform="translate(${x} ${y})">${e}</g>`); return ""; }).replace(/stroke="#fff1e8"/g, `stroke="${mezcla("#fff1e8", "#7f8299", 0.8 * A.nieve)}"`) + tejado(k, nv, A), h, true)}<rect class="et" x="${-w / 2}" y="8" width="${w}" height="32" rx="8"/><text y="32">${t}</text></g>`;
+      const [x, y] = POS[k], ast = !Reglas.EDIFICIOS[k], nv = Reglas.nivel(S, k);
+      return `<g role="button" tabindex="0" data-a="edificio" data-v="${k}" aria-label="${ast ? `Puesto de mando, nivel ${nv}` : `${Reglas.EDIFICIOS[k].n}, ${Reglas.PIEZAS[Reglas.EDIFICIOS[k].t].toLowerCase()} de nivel ${Reglas.piezaDe(S, k)[0]}`}" transform="translate(${x} ${y})"><rect class="toca" x="-90" y="-120" width="180" height="140" rx="12" fill="transparent"/>${tinte(Edificios.dibujar(k, nv, on, x).replace(/<g class="humo.*?<\/g><\/g>/g, e => { humos.push(`<g transform="translate(${x} ${y})">${e}</g>`); return ""; }).replace(/stroke="#fff1e8"/g, `stroke="${mezcla("#fff1e8", "#7f8299", 0.8 * A.nieve)}"`) + tejado(k, nv, A), h, true)}</g>`;
     };
     const eds = Object.keys(Reglas.EDIFICIOS), L = eds.reduce((a, k) => a + Reglas.piezaDe(S, k)[0], 0) / eds.length, q = L / 15, suelo = (a, m, v) => q < 0.5 ? mezcla(a, m, 2 * q) : mezcla(m, v, 2 * q - 1);   // tierra roja, ocre y verde
     // El verde del suelo cambia con la estación; la nieve cuaja antes, y se va después, cuanto más arriba
@@ -1328,9 +1341,8 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
 <g pointer-events="none">${plataformas(h, A)}</g><g data-llano pointer-events="none"></g>
 ${tinte(`<g pointer-events="none">${Villas.calles(mezcla(mezcla(suelos[2], "#d8c0a0", 0.72), "#e3e6f0", 0.7 * A.nieve))}${pradera(L, A)}${estanque(L, A, suelos[2])}</g>`, h)}${sombras(S, L, A)}${tinte(`<g pointer-events="none">${jardin(L, A)}</g>`, h)}
 ${tinte(Villas.dibujo(A, L, velada(h), x => Edificios.en(x).lat / 0.42), h, true)}<g data-fuegos pointer-events="none"></g>
-${b("mando")}${["escudo", "planta"].map(b).join("")}${["observatorio", "astillero", "taller"].map(b).join("")}
+${on ? Campo.detras() : ""}${b("mando")}${["escudo", "planta"].map(b).join("")}${["observatorio", "astillero", "taller"].map(b).join("")}
 `) + pista(S, h, A, L) + ligero(`
-${on ? `<path d="M-40 480A360 330 0 0 1 680 480" fill="#74e3d0" opacity=".1"/><path d="M-40 480A360 330 0 0 1 680 480" fill="none" stroke="#74e3d0" stroke-width="4" opacity=".8" pointer-events="none"/>` : ""}
 <g data-humos pointer-events="none">${tinte(humos.join("").replace(/stroke="#fff1e8"/g, `stroke="${mezcla("#fff1e8", "#7f8299", 0.8 * A.nieve)}"`), h)}</g>`);
     return `<svg viewBox="${encuadre()}" aria-label="Tu planeta">
 <defs><linearGradient id="espacio" x2="0" y1="1" y2="0">${[[0, 0], [0.25, 0.22], [0.5, 0.58], [0.75, 0.88], [1, 1]].map(([o, k]) => `<stop offset="${o}" stop-color="${mezcla(techo, cima, k)}"/>`).join("")}</linearGradient>${COLORES.map((c, i) => `<linearGradient id="altas${i}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="-600"><stop stop-color="${c}" stop-opacity="${brillan.toFixed(2)}"/><stop offset=".35" stop-color="${c}" stop-opacity="${Math.max(0.12 * tapa, brillan).toFixed(2)}"/><stop offset="1" stop-color="${c}" stop-opacity="${(0.95 * tapa).toFixed(2)}"/></linearGradient>`).join("")}<linearGradient id="cielo" x2="0" y2="1"><stop stop-color="${aire(L, h)[0]}"/><stop offset="1" stop-color="${aire(L, h)[1]}"/></linearGradient>${Object.entries(PLANETAS).map(([k, { c }]) => `<linearGradient id="cuerpo-${k}" x2="1" y2="1"><stop stop-color="${c[7]}"/><stop offset="1" stop-color="${c[8]}"/></linearGradient>`).join("")}${tinte(Edificios.degradados(POS), h)}</defs>
@@ -1338,8 +1350,8 @@ ${cielo(L, h, cima)}
 <g data-vuelos pointer-events="none"></g><g data-idas pointer-events="none"></g><g data-asalto pointer-events="none"></g>
 </svg><svg class="suelo" viewBox="${encuadre()}" aria-label="Tu colonia">
 ${llano}
-</svg>`.replace('fill="#74e3d0" fill-opacity=".1"/>', 'fill="#74e3d0" fill-opacity=".1" pointer-events="none"/>') + `<canvas class="lienzo" data-lienzo aria-hidden="true" ${on ? 'data-cupula="1"' : ""}></canvas><div class="hojas" aria-hidden="true" data-n="${clima().viento && clima().agua ? clima().tipo : ""}" style="opacity:${Math.min(1, clima().agua * 6).toFixed(2)}">${hojarasca(clima(), h)}</div><div class="lluvia${clima().nieve ? " copos" : clima().sol ? " brilla" : ""}${clima().tipo === "tormenta" ? " ventisca" : ""}" aria-hidden="true" style="${estiloLluvia(clima())}" ${clima().agua ? "" : "hidden"}><i></i><i></i><i></i></div>`;
+</svg><canvas class="lienzo" data-lienzo aria-hidden="true"></canvas>${campoDe(S, on, h, A)}<div class="hojas" aria-hidden="true" data-n="${clima().viento && clima().agua ? clima().tipo : ""}" style="opacity:${Math.min(1, clima().agua * 6).toFixed(2)}">${hojarasca(clima(), h)}</div><div class="lluvia${clima().nieve ? " copos" : clima().sol ? " brilla" : ""}${clima().tipo === "tormenta" ? " ventisca" : ""}" aria-hidden="true" style="${estiloLluvia(clima())}" ${clima().agua ? "" : "hidden"}><i></i><i></i><i></i></div>`;
   }
 
-  window.Escena = { talla, fugaces, retocar, obras, senal, balizar, carrera, corren, cruza, deslizar, centrar, margen, jornada, SILUETAS, COLORES, PLANETAS, estrellas, brillar, viraje, BAHIAS, puestos, escuadras, seVen, planeta, fase, girar, eclipse, estacion, estrellaFugaz, sembrar, clima, lluviaDe, caeRayo, posicion, volar, despegar, trayecto, FIGURAS, pirueta, piloto, encontrar, desvio, esquivar: l => { vuelos = l; esquivar(); return vuelos; }, exhibir, pasada, silueta, tonos, librea, pintarCasco, aire, asediar, encuentro, ASALTO, trafico, tarda, bajada, sitioIda, IDAS, formacion, pasaViajero };
+  window.Escena = { talla, fugaces, retocar, obras, senal, balizar, carrera, corren, cruza, deslizar, centrar, margen, jornada, SILUETAS, COLORES, PLANETAS, estrellas, brillar, viraje, BAHIAS, puestos, escuadras, seVen, planeta, retrato, fase, girar, eclipse, estacion, estrellaFugaz, sembrar, clima, lluviaDe, caeRayo, posicion, volar, despegar, trayecto, FIGURAS, pirueta, piloto, encontrar, desvio, esquivar: l => { vuelos = l; esquivar(); return vuelos; }, exhibir, pasada, silueta, tonos, librea, pintarCasco, aire, asediar, encuentro, ASALTO, trafico, tarda, bajada, sitioIda, IDAS, formacion, pasaViajero };
 })();

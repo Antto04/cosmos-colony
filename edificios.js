@@ -170,5 +170,5 @@
   const caida = (x, y, R, r, z) => { const { k, s, q } = en(x); return [x + q * k * z, y + q * s * z, R + q * Math.abs(k) * z * 0.6, r + q * s * z * 0.6]; }, huella = (...a) => { const [x, y, R, r] = caida(...a).map(n1); return `cx="${x}" cy="${y}" rx="${R}" ry="${r}"`; };
   // Sombras de muchas cosas pequeñas en un solo trazo: [puntos [x, y], x, y del pie, tamaño]
   const juntas = l => `<path d="${l.map(([P, x, y, e]) => { const { k, s } = en(x); return "M" + P.map(([a, b]) => `${n1(x + e * (a + k * b))} ${n1(y + s * e * b)}`).join("L") + "z"; }).join("")}" fill="#1c1230" opacity=".8"/>`;
-  window.Edificios = { caida, huella, fase, torre, E, S, en, dibujar, luz, poner, degradados, sombra, tendida, capa, juntas, ahora: () => L };
+  window.Edificios = { radio, caida, huella, fase, torre, E, S, en, dibujar, luz, poner, degradados, sombra, tendida, capa, juntas, ahora: () => L };
 })();

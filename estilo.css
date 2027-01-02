@@ -27,7 +27,7 @@ main{padding-bottom:calc(96px + var(--guia,0px) + env(safe-area-inset-bottom))}
 .escena svg{display:block;width:100%;height:auto;max-height:max(66vh,35.4vw);overflow:visible}
 .escena .suelo{position:absolute;left:0;top:0;will-change:transform;pointer-events:none}.suelo [data-a]{pointer-events:auto}
 .escena [role=button]{cursor:pointer}
-.escena [role=button]:focus-visible{outline:0}.escena [role=button]:focus-visible .et{stroke:var(--esc);stroke-width:5}
+.escena [role=button]:focus-visible{outline:0}.escena [role=button]:focus-visible :is(.et,.toca){stroke:var(--esc);stroke-width:5}
 .et{fill:#21131f}.escena text{font:600 24px Saira,sans-serif;fill:#fff1e8;text-anchor:middle}
 .fila{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding:14px 0;border-top:1px solid var(--pan2)}
 .fila>div:not(.nv){flex:1 1 200px}.fila>.nv{flex:none;width:112px}
@@ -103,7 +103,8 @@ input{font:inherit;font-size:16px;width:100%;min-height:44px;border:0;border-rad
 .leve{display:block;margin-top:4px;color:#c58aff}
 .escan{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}.escan button{padding:8px 6px;line-height:1.25}.escan button:nth-child(3):last-child{grid-column:1/-1}.escan small{display:block;font-size:12px;color:inherit;font-weight:500}
 .lanza{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin:10px 0}.lanza button{background:var(--sol);color:var(--sobre);padding:8px 4px}.lanza span{display:block;font-size:22px;line-height:1.2}
-.mis h3 small,.flo h3 small{font-weight:400}.mis>small{display:block;margin-top:6px}.cuentas dl{margin:6px 0}.cuentas dl>div{display:flex;justify-content:space-between;gap:12px;padding:5px 0}.cuentas dl>div:last-child{border-top:1px solid var(--pan2);margin-top:4px;padding-top:9px}.cuentas dd{margin:0;text-align:right;white-space:nowrap}.cuentas .mal b{color:inherit}.zona.aviso{outline:2px solid var(--luz)}
+.mis h3 small,.flo h3 small{font-weight:400}.mis>small{display:block;margin-top:6px}.cuentas dl{margin:6px 0}.cuentas dl>div{display:flex;justify-content:space-between;gap:12px;padding:5px 0}.cuentas dl>div:last-child{border-top:1px solid var(--pan2);margin-top:4px;padding-top:9px}.cuentas dd{margin:0;text-align:right;white-space:nowrap}.cuentas .mal b{color:inherit}.edif{display:grid;grid-template-columns:112px minmax(0,1fr);gap:14px;align-items:center;background:var(--pan);border-radius:14px;padding:12px;margin:10px 0}.edif .retrato{width:112px;height:112px;display:block}.edif h3{margin:0}.edif .foto{text-align:center}.edif .foto b{display:block;margin-top:6px;color:var(--luz);font-size:15px}.edif .usa{display:flex;align-items:center;gap:8px;margin:4px 0;line-height:1.3}.edif .usa img{width:34px;height:34px;flex:none}.edif .da{line-height:1.3}.edif .da b{color:var(--esc);font-size:20px}.edif>div>small{display:block;margin-top:4px;line-height:1.35}
+.zona.aviso{outline:2px solid var(--luz)}
 .plano li{border:0;padding:2px 0}.resumen{margin:6px 0}
 .expf{height:56px;margin:6px 0}
 .riesgo{font-size:22px;margin:4px 0}
