@@ -582,33 +582,35 @@ ${porTipo(x => tarjeta(x, enviada(x, ""))) || "<p>No hay misiones en curso. Elig
     reemplazar(s, t) { S = s; V = { ...vista0(), ult: V.ult, lx: V.lx, l0: V.l0 }; pasar(Math.max(0, Date.now() - t) / 1000); ultimo = Date.now(); enHora(); pintar(); guardar(); rodar(0, 0); }
   });
   Object.assign(A, menu.acciones);
-  /* Modo observador: el paisaje a pantalla completa, sin menús, rótulos ni avisos. Al tocar aparece «Salir» unos segundos. Donde el navegador
+  /* Modo observador: el paisaje a pantalla completa, sin menús, rótulos ni avisos. Se sale con dos toques seguidos o con Escape. Donde el navegador
      no permite la pantalla completa (iPhone), el paisaje ocupa igualmente toda la ventana. El resto de la página se retira: si quedara detrás
-     con desplazamiento, al girar el iPhone los toques no coincidirían con lo que se ve. Dos toques seguidos también salen. La pantalla no se apaga mientras se observa. */
+     con desplazamiento, al girar el iPhone los toques no coincidirían con lo que se ve. La pantalla no se apaga mientras se observa. */
   let vela = null;
   /* Deslizar la escena en el modo observador, con el dedo, el ratón, la rueda o las flechas. Al soltar sigue un poco por inercia. Tras deslizar, el toque no cuenta */
   const dedo = { id: null, x: 0, y: 0, vx: 0, vy: 0, t: 0, mueve: false, fin: 0 };
   const inercia = () => { let t = performance.now(); const id = ++inercia.n, paso = n => { if (id !== inercia.n || !mirando()) return; const dt = Math.min(50, n - t), k = Math.exp(-dt / 280); t = n; const [a, b] = Escena.deslizar(dedo.vx * dt, dedo.vy * dt); dedo.vx *= k; dedo.vy *= k; if (Math.hypot(dedo.vx, dedo.vy) > 0.02 && (Math.abs(a) > 0.05 || Math.abs(b) > 0.05)) requestAnimationFrame(paso); }; requestAnimationFrame(paso); };
   inercia.n = 0;
   function escucharDedo() {
-    const fuera = e => !mirando() || $("#dlg").open || e.target.closest && e.target.closest("#salir");   // la escena está inerte: los toques llegan a la página
+    const fuera = e => !mirando() || $("#dlg").open;   // la escena está inerte: los toques llegan a la página
     document.addEventListener("pointerdown", e => { if (fuera(e) || dedo.id !== null || e.button) return; inercia.n++; Object.assign(dedo, { id: e.pointerId, x: e.clientX, y: e.clientY, vx: 0, vy: 0, t: performance.now(), mueve: false }); });
     document.addEventListener("pointermove", e => {
       if (e.pointerId !== dedo.id) return; if (!mirando()) { dedo.id = null; return; } const dx = e.clientX - dedo.x, dy = e.clientY - dedo.y, n = performance.now(), dt = Math.max(1, n - dedo.t);
-      if (!dedo.mueve) { if (Math.hypot(dx, dy) < 8) return; dedo.mueve = true; $("#desliza").classList.remove("on"); if (!V.desl) { V.desl = 1; guardar(); } }   // menos de 8 píxeles es un toque
+      if (!dedo.mueve) { if (Math.hypot(dx, dy) < 8) return; dedo.mueve = true; if (!V.desl) { V.desl = 1; guardar(); guiar(); } }   // menos de 8 píxeles es un toque
       const k = Math.min(1, dt / 40); dedo.vx += (dx / dt - dedo.vx) * k; dedo.vy += (dy / dt - dedo.vy) * k; Object.assign(dedo, { x: e.clientX, y: e.clientY, t: n }); Escena.deslizar(dx, dy);
     });
     const suelta = e => { if (e.pointerId !== dedo.id) return; dedo.id = null; if (!dedo.mueve) return; dedo.fin = Date.now(); if (e.type === "pointerup" && performance.now() - dedo.t < 80 && !matchMedia("(prefers-reduced-motion:reduce)").matches) inercia(); };
     document.addEventListener("pointerup", suelta); document.addEventListener("pointercancel", suelta);
-    document.addEventListener("click", e => { if (mirando() && Date.now() - dedo.fin < 350 && !e.target.closest("#salir,dialog")) { e.stopPropagation(); e.preventDefault(); } }, true);
+    document.addEventListener("click", e => { if (mirando() && Date.now() - dedo.fin < 350 && !e.target.closest("dialog")) { e.stopPropagation(); e.preventDefault(); } }, true);
     document.addEventListener("wheel", e => { if (!fuera(e)) Escena.deslizar(-e.deltaX, -e.deltaY); }, { passive: true });
     document.addEventListener("keydown", e => { const d = { ArrowLeft: [60, 0], ArrowRight: [-60, 0], ArrowUp: [0, 60], ArrowDown: [0, -60] }[e.key]; if (d && mirando() && !$("#dlg").open) { Escena.deslizar(...d); e.preventDefault(); } });
   }
-  // Aviso de que se puede deslizar, hasta que se hace por primera vez
-  function guiar() { const [w, h] = Escena.margen(), b = $("#desliza"); if (V.desl || Math.max(w, h) < 40) return; b.textContent = w > h ? "↔ Desliza para ver las plataformas" : "↕ Desliza para ver el cielo"; b.classList.add("on"); clearTimeout(guiar.t); guiar.t = setTimeout(() => b.classList.remove("on"), 5000); }
+  // Avisos para quien entra por primera vez, uno detrás de otro: que se puede deslizar y cómo se sale. Cada uno sale hasta que se hace lo que dice
+  function guiar(salir) {
+    const [w, h] = Escena.margen(), b = $("#desliza"), desliza = !salir && !V.desl && Math.max(w, h) >= 40; clearTimeout(guiar.t); if (!desliza && V.sal) { b.classList.remove("on"); return; }
+    b.textContent = !desliza ? "👆 Pulsa dos veces para salir del modo observador" : w > h ? "↔ Desliza para ver las plataformas" : "↕ Desliza para ver el cielo"; b.classList.add("on"); guiar.t = setTimeout(() => desliza ? guiar(true) : b.classList.remove("on"), 5000);
+  }
   const mirando = () => document.body.classList.contains("mirar");
   const velar = () => { if (navigator.wakeLock && !document.hidden) navigator.wakeLock.request("screen").then(w => { if (vela) vela.release(); vela = w; if (!mirando() && !Batalla.abierta()) { w.release(); vela = null; } }).catch(() => {}); };
-  const asomar = () => { const b = $("#salir"); b.classList.add("on"); clearTimeout(asomar.t); asomar.t = setTimeout(() => b.classList.remove("on"), 3000); };
   // Color de la franja de la hora del móvil. Safari solo lo toma al aparecer el elemento: en cada cambio se pone uno nuevo
   function franja() {
     const v = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), c = Batalla.abierta() ? "#05040f" : Radar.abierto() ? "#04040c" : mirando() ? document.documentElement.style.getPropertyValue("--cima").trim() || "#060512" : franja.bg = franja.bg || v("--bg"); if (franja.c === c) return;
@@ -616,8 +618,8 @@ ${porTipo(x => tarjeta(x, enviada(x, ""))) || "<p>No hay misiones en curso. Elig
   }
   function mirar(si) {
     if (si === mirando()) return; const raiz = document.documentElement; if (si) mirar.y = hoja.scrollTop;
-    document.body.classList.toggle("mirar", si); ["header", "#main", "#nav"].forEach(x => { $(x).inert = si; }); $("#salir").hidden = $("#desliza").hidden = !si; inercia.n++; dedo.id = null; Escena.centrar(); rodar(0, si ? 0 : mirar.y); franja();
-    if (si) { asomar(); guiar(); velar(); $("#salir").focus({ preventScroll: true }); if (raiz.requestFullscreen) raiz.requestFullscreen({ navigationUI: "hide" }).catch(() => {}); }
+    document.body.classList.toggle("mirar", si); ["header", "#main", "#nav"].forEach(x => { $(x).inert = si; }); $("#desliza").hidden = !si; inercia.n++; dedo.id = null; Escena.centrar(); rodar(0, si ? 0 : mirar.y); franja();
+    if (si) { guiar(); velar(); if (document.activeElement) document.activeElement.blur(); if (raiz.requestFullscreen) raiz.requestFullscreen({ navigationUI: "hide" }).catch(() => {}); }
     else { if (vela) vela.release(); vela = null; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); const b = $("[data-a=observar]"); if (b) b.focus({ preventScroll: true }); }
   }
   function dejarRadar() { if (!Radar.abierto()) return; Radar.cerrar(); franja(); pintar(); rodar(0, radio.y); }
@@ -672,10 +674,9 @@ ${porTipo(x => tarjeta(x, enviada(x, ""))) || "<p>No hay misiones en curso. Elig
     document.addEventListener("click", e => { if (e.target.closest("button,select,summary,input,[data-a]")) $("#aviso").classList.remove("on"); }, true);   // los avisos se van al tocar cualquier botón
     $("#lucha-salir").addEventListener("click", e => { e.stopPropagation(); dejarBatalla(); });
     escucharDedo();
-    $("#salir").addEventListener("click", e => { e.stopPropagation(); mirar(false); });
     document.addEventListener("click", e => {
-      if (!mirando() || e.target.closest("dialog")) return; const n = Date.now(), visto = $("#salir").classList.contains("on"), esquina = visto && e.clientX > innerWidth * 0.6 && e.clientY < 110;
-      if (esquina || n - (mirar.toque || 0) < 450) { mirar.toque = 0; mirar(false); } else { mirar.toque = n; asomar(); }
+      if (!mirando() || e.target.closest("dialog")) return; const n = Date.now();
+      if (n - (mirar.toque || 0) < 450) { mirar.toque = 0; if (!V.sal) { V.sal = 1; guardar(); } mirar(false); } else { mirar.toque = n; if (!V.sal) guiar(true); }
     });
     // En la batalla, igual: tras girar el móvil, Safari puede dibujar «Salir» en un sitio y atender los toques en otro. Vale toda la esquina, o dos toques seguidos en cualquier parte.
     // Se anula el clic que vendría después, para que no pulse lo que hay debajo
