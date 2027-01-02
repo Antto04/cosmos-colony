@@ -78,9 +78,9 @@
   }
   // Pone al día las que han cambiado, sin redibujar la escena
   function luces(M) { document.querySelectorAll("[data-w]").forEach(e => { const c = encendida(+e.dataset.w, e.dataset.w >= 1000, M) ? M.si : M.no; if (e.getAttribute("fill") !== c) e.setAttribute("fill", c); }); }
-  function dibujo(E, L, M) {
+  function dibujo(E, L, M, lado = () => 1) {
     nieve = E.nieve; flores = E.flores * Math.min(1, L / 4 + 0.4) + (E.nieve > 0.3 ? 0 : 0.35); hoja = E.nieve > 0.4 ? "#6f8a6a" : E.otono > 0.5 ? "#b98a3f" : "#4f9a5b"; hoja2 = E.nieve > 0.4 ? "#8aa07c" : E.otono > 0.5 ? "#d0a44e" : "#7fb95f";
-    const cosas = SITIOS.map(([k, x, y, e]) => [y, `<g transform="translate(${x} ${y}) scale(${e})">${sombra(0, CASAS[k][0] / 2 + 3)}${CASAS[k][2]()}</g>`]).concat(FAROLES.map(([x, y, e]) => [y, farol(x, y, e)]), [[487, PLAZAS()]]);
+    const cosas = SITIOS.map(([k, x, y, e]) => [y, `<g transform="translate(${x} ${y}) scale(${e})">${CASAS[k][2]().replace(/(fill="#4a2140" opacity=")([\d.]+)/g, (_, a, o) => a + (o * lado(x)).toFixed(2))}</g>`]).concat(FAROLES.map(([x, y, e]) => [y, farol(x, y, e)]), [[487, PLAZAS()]]);
     let n = 0; return `<g pointer-events="none" data-villas>${cosas.sort((a, b) => a[0] - b[0]).map(c => c[1]).join("").replace(/fill="#5b274([02])"/g, (_, q) => { const i = n++ + (q === "2" ? 1000 : 0); return `data-w="${i}" fill="${encendida(i, q === "2", M) ? "#5b2740" : "#5b2741"}"`; })}</g>`;
   }
 
@@ -116,5 +116,5 @@
     flor.animate([{ opacity: 1, transform: "translateY(0) scale(.06)", easing: "cubic-bezier(.1,.7,.3,1)" }, { opacity: 1, transform: "translateY(3px) scale(.92)", offset: 0.4 }, { opacity: 0.9, transform: "translateY(12px) scale(1.01)", offset: 0.7 }, { opacity: 0, transform: "translateY(26px) scale(1.06)" }], { duration: 2100, fill: "forwards" }).onfinish = () => e.remove();
   }
 
-  window.Villas = { luces, encendida, CASAS, SITIOS, OBRAS, enCalle, calles, dibujo, celebrar, cohete };
+  window.Villas = { FAROLES, luces, encendida, CASAS, SITIOS, OBRAS, enCalle, calles, dibujo, celebrar, cohete };
 })();
