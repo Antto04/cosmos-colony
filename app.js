@@ -627,6 +627,27 @@ ${porTipo(x => tarjeta(x, enviada(x, ""))) || "<p>No hay misiones en curso. Elig
   function volver() {
     const v = vuelta; if (!v) return false; vuelta = null; if (V.tab !== "planeta") { A.vaciar(); V.tab = "planeta"; pintar(); } rodar(0, v.y); mirar(true); Escena.mirada(v.p); Escena.deslizar(0, 0); guardar(); return true;
   }
+  /* Dos toques seguidos donde no haya nada que pulsar salen de donde se esté: cierran la ventana abierta o van un paso atrás, como «Volver» o «Salir». Se mira el dedo y no el clic, que Safari no da fuera de los botones, y cuándo tocó, no cuándo se atiende.
+     Justo después de pulsar un botón no cuentan (al usarlo varias veces seguidas puede moverse de sitio), y una ventana con texto a medio escribir no se cierra */
+  const pausa = { t: 0, x: 0, y: 0, baja: 0, id: 0, boton: 0, calla: 0 };
+  function atras() {
+    const d = $("#dlg"), hacer = (a, v = "") => { if (!A[a](v)) pintar(); guardar(); };
+    if (d.open) { if (![...d.querySelectorAll("input:not([type=range]):not([type=checkbox]),textarea")].some(x => x.value !== x.defaultValue)) d.close(); return; }
+    if (Batalla.abierta() || mirando()) return;
+    if (Radar.abierto()) hacer("rsalir"); else if (V.tab === "exp" && V.ver) hacer("cerrarinforme"); else if (V.tab === "exp" && V.L) hacer("salir"); else if (V.tab !== "planeta") hacer("ir", "planeta");
+  }
+  function escucharSalida() {
+    const ocupa = e => e.target.closest && e.target.closest("button,select,input,textarea,summary,label,a,[data-a],.cuadro,.tono,#guia,header");
+    addEventListener("pointerdown", e => { pausa.id = e.isPrimary && !e.button ? e.pointerId : null; if (!e.isPrimary) pausa.t = 0; pausa.x0 = e.clientX; pausa.y0 = e.clientY; pausa.baja = e.timeStamp; }, true);
+    addEventListener("pointercancel", () => { pausa.id = null; pausa.t = 0; }, true);
+    addEventListener("pointerup", e => {
+      const n = e.timeStamp; if (ocupa(e)) { pausa.boton = n; pausa.t = 0; return; }
+      if (e.pointerId !== pausa.id || n - pausa.baja > 350 || Math.hypot(e.clientX - pausa.x0, e.clientY - pausa.y0) > 10 || n - pausa.boton < 600 || Batalla.abierta() || !$("#dlg").open && (mirando() || V.tab === "planeta" && !Radar.abierto())) { pausa.t = 0; return; }
+      const dos = n - pausa.t < 450 && Math.hypot(e.clientX - pausa.x, e.clientY - pausa.y) < 48; Object.assign(pausa, { t: dos ? 0 : n, x: e.clientX, y: e.clientY });
+      if (dos) { pausa.calla = Date.now() + 350; setTimeout(atras, 60); }   // un instante después, para que el clic de este toque no caiga en lo que aparece debajo
+    }, true);
+    addEventListener("click", e => { if (e.isTrusted && Date.now() < pausa.calla) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  }
   const mirando = () => document.body.classList.contains("mirar");
   const velar = () => { if (navigator.wakeLock && !document.hidden) navigator.wakeLock.request("screen").then(w => { if (vela) vela.release(); vela = w; if (!mirando() && !Batalla.abierta()) { w.release(); vela = null; } }).catch(() => {}); };
   // Color de la franja de la hora del móvil. Safari solo lo toma al aparecer el elemento: en cada cambio se pone uno nuevo
@@ -691,7 +712,7 @@ ${porTipo(x => tarjeta(x, enviada(x, ""))) || "<p>No hay misiones en curso. Elig
     cargar(CLAVES[m] ? m : "libre", d);
     document.addEventListener("click", e => { if (e.target.closest("button,select,summary,input,[data-a]")) $("#aviso").classList.remove("on"); }, true);   // los avisos se van al tocar cualquier botón
     $("#lucha-salir").addEventListener("click", e => { e.stopPropagation(); dejarBatalla(); });
-    escucharDedo();
+    escucharDedo(); escucharSalida();
     document.addEventListener("click", e => {
       if (!mirando() && e.target.closest(".escena")) { const g = e.target.closest("[data-a]"); tocar(g ? g.dataset.v : ""); return; }
       if (!mirando() || e.target.closest("dialog")) return; tocar(Escena.edificioEn(e.clientX, e.clientY));
@@ -718,7 +739,7 @@ ${porTipo(x => tarjeta(x, enviada(x, ""))) || "<p>No hay misiones en curso. Elig
     // Al cerrar una ventana, el foco vuelve a los recursos de la cabecera: su contorno solo hace falta con teclado
     let tecla = 0; addEventListener("keydown", () => { tecla = 1; }, true); addEventListener("pointerdown", () => { tecla = 0; }, true);
     $("#dlg").addEventListener("close", () => { setTimeout(Radar.rehacer, 350); if (!tecla) $("#rec").blur(); });
-    $("#dlg").addEventListener("click", e => { const d = e.currentTarget, r = d.getBoundingClientRect(); if (e.target === d && d.className === "menu" && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) d.close(); });
+    $("#dlg").addEventListener("click", e => { const d = e.currentTarget, r = d.getBoundingClientRect(); if (e.target === d && d.className === "menu" && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) { d.close(); pausa.t = 0; pausa.calla = Date.now() + 450; } });   // si era el primero de dos toques, el segundo no pulsa lo de debajo
     $("#dlg").addEventListener("cancel", e => { if (S.online && S.t >= S.fin) e.preventDefault(); });
     setInterval(latido, 1000); setInterval(guardar, 10000);
   }
