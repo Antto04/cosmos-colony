@@ -409,7 +409,7 @@ ${porTipo(x => tarjeta(x, enviada(x, ""))) || "<p>No hay misiones en curso. Elig
     return { id: o + a.t1, nave: R.FLOTAS[o].nave, faltan, N: a.en.length, n, modo: n ? "lucha" : on ? "frena" : "robo" };
   }
   const libresPorTipo = () => S.naves.reduce((a, h) => { if (R.lista(S, h)) { a[h.k] = (a[h.k] || 0) + 1; if (h.r) a["r" + h.r]++; if (h.k === "caza") a.cazas.push({ v: R.unidad(h)[0], b: h.r || 0, l: h.l }); } return a; }, { r1: 0, r2: 0, cazas: [] });   // cazas: velocidad, bahía y nivel de cada uno, para las carreras y las acrobacias
-  function relojes() { Guia.ver(S, V); Escena.girar(); franja(); vigilarCielo(); Escena.asediar(cerca()); Escena.volar(libresPorTipo); Escena.obras({ fabrica: S.cont.some(c => c.rep), repara: S.naves.some(h => h.rep && !h.lis), alarma: OLAS.some(o => S[o].a) });
+  function relojes() { Guia.ver(S, V); Escena.girar(); franja(); vigilarCielo(); Escena.asediar(cerca()); Escena.combatir(OLAS.filter(o => R.enBatalla(S, o)).join() || null); Escena.volar(libresPorTipo); Escena.obras({ fabrica: S.cont.some(c => c.rep), repara: S.naves.some(h => h.rep && !h.lis), alarma: OLAS.some(o => S[o].a) });
     document.querySelectorAll("[data-t1]").forEach(e => { e.style.width = Math.min(100, 100 * (S.t - e.dataset.t0) / (e.dataset.t1 - e.dataset.t0)) + "%"; });
     document.querySelectorAll("[data-q]").forEach(e => { e.textContent = "Quedan " + Ts(e.dataset.q - S.t); });
     document.querySelectorAll("[data-r]").forEach(e => { e.textContent = Ts(e.dataset.r - S.t); });

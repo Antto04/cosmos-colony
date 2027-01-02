@@ -157,6 +157,7 @@ textarea{font:13px/1.4 monospace;width:100%;border:0;border-radius:8px;padding:8
 #techo{position:fixed;inset:0 0 auto;height:max(6px,env(safe-area-inset-top));background-color:var(--bg);z-index:4;pointer-events:none}.mirar #techo,.luchar #techo{z-index:23}
 @media(orientation:landscape){.mirar #techo,.luchar #techo{display:none}}
 .mirar #pagina,.luchar #pagina,.radar #pagina{overflow:hidden}.mirar,.mirar .escena{background:var(--cima,#060512)}.mirar .et,.mirar .escena text{visibility:hidden}.mirar header,.mirar nav,.mirar #aviso,.mirar main>:not(.escena){display:none}.mirar main{padding:0}.mirar,.mirar *,html:has(.mirar){touch-action:none;-webkit-user-select:none;user-select:none}
+.destello-lejos{opacity:0;animation:destello-lejos .55s ease-out forwards}@keyframes destello-lejos{0%{opacity:0}18%{opacity:1}to{opacity:0}}
 #desliza{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:21;padding:8px 16px;border-radius:20px;background:#21131fcc;color:#fff1e8;font-weight:600;width:max-content;max-width:calc(100% - 32px);text-align:center;text-wrap:balance;box-sizing:border-box;opacity:0;pointer-events:none;transition:opacity .4s}#desliza.on{opacity:1}
 .mirar{cursor:grab}.mirar .escena{position:fixed;inset:0;z-index:20;margin:0;display:flex;align-items:flex-end}.mirar .escena svg{max-height:100%}.mirar .escena .suelo{top:auto;bottom:0}
 .diario{text-align:left;padding-left:0}

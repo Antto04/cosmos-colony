@@ -717,7 +717,8 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     const { tiros, P } = f.entreno; f.balas = tiros.filter(b => u > b.t0 - 0.02 && u < b.t1 + 1.1).map(b => { const d = (u - b.t0) * P.v, a = Math.max(0, d - P.L); return { l: [[b.de[0] + b.u[0] * a, b.de[1] + b.u[1] * a], [b.de[0] + b.u[0] * d, b.de[1] + b.u[1] * d]], w: P.w, o: 1 - fino((u - b.t1 - 0.25) / 0.8), de: b.de, boca: 1 - lim((u - b.t0) / 0.16) }; });
   }
   // Las balas de entrenamiento, de luz: un halo y un núcleo claro. boca: el fogonazo del cañón
-  const DE_LUZ = "#8fe6ff"; function pintarBala(x, { l: [a, b], w, o, de, boca }) {
+  const TIRO = "#8fe6ff"; function pintarBala(x, { l: [a, b], w, o, de, boca, c: color }) {
+    const DE_LUZ = color ? Estampas.color(color) : TIRO;
     x.lineCap = "round"; [[DE_LUZ, 2.6, 0.25], [DE_LUZ, 1.4, 0.75], ["#ffffff", 0.7, 1]].forEach(([c, g, k]) => { x.strokeStyle = c; x.globalAlpha = k * o; x.lineWidth = w * g; x.beginPath(); x.moveTo(...a); x.lineTo(...b); x.stroke(); });
     if (boca > 0) [[DE_LUZ, 3.4, 0.4], ["#ffffff", 1.6, 0.95]].forEach(([c, g, k]) => { x.fillStyle = c; x.globalAlpha = k * boca; x.beginPath(); x.arc(de[0], de[1], w * g, 0, 7); x.fill(); }); x.globalAlpha = 1;
   }
@@ -784,8 +785,8 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     const d = Math.hypot(q[0] - p[0], q[1] - p[1]), nx = -(q[1] - p[1]) / d, ny = (q[0] - p[0]) / d, lado = s => l.map(([X, Y, e], i) => { const a = s * Math.max(0.8, w * e / 2) * Math.min(1, i / l.length * 1.6); return [X + nx * a, Y + ny * a]; });
     x.fillStyle = g; x.beginPath(); lado(1).concat(lado(-1).reverse()).forEach(([X, Y], i) => i ? x.lineTo(X, Y) : x.moveTo(X, Y)); x.fill();
   }
-  function pintarBrillo(x, { x: X, y: Y, o, b }) {
-    const k = Math.sin(Math.PI * Math.sqrt(o)), R = 3.8 * k, L = R * 4.6, n = R * 0.55, c = b ? BAHIAS[b].luz : "var(--nluz,#ffd9a0)"; x.save(); x.translate(X, Y); const disco = (r, a, col) => { x.fillStyle = col; x.globalAlpha = a * k; x.beginPath(); x.arc(0, 0, r, 0, 7); x.fill(); };
+  function pintarBrillo(x, { x: X, y: Y, o, b, z = 1 }) {
+    const k = Math.sin(Math.PI * Math.sqrt(o)), R = 3.8 * z * k, L = R * 4.6, n = R * 0.55, c = b ? BAHIAS[b].luz : "var(--nluz,#ffd9a0)"; x.save(); x.translate(X, Y); const disco = (r, a, col) => { x.fillStyle = col; x.globalAlpha = a * k; x.beginPath(); x.arc(0, 0, r, 0, 7); x.fill(); };
     disco(R * 3, 0.25, conAlfa(c, 1)); disco(R * 1.8, 0.4, conAlfa(c, 1)); x.globalAlpha = k; x.fillStyle = "#fffaf0"; x.beginPath(); [[0, -L], [n, -n], [L, 0], [n, n], [0, L], [-n, n], [-L, 0], [-n, -n]].forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.fill(); disco(R * 0.8, 1, "#fff"); x.restore();
   }
   // Decide si una patrulla que acaba de entrar en lo que se ve tiene escapada. f.escapa: 1, pendiente de decidir; { ids, a, espera }, ya elegida
@@ -820,7 +821,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   }
   // La franja de pantalla por la que vuelan las patrullas, [dónde empieza, alto], en tramos de 64 píxeles: el lienzo no ocupa más, y se gasta menos en pintarlo
   function bandaDe(capas, m) {
-    let a = 1e9, b = -1e9; capas.forEach(k => k.forEach(f => { if (f.fuga) { f.n.forEach(n => { a = Math.min(a, n.y - 60 * n.sy); b = Math.max(b, n.y + 60 * n.sy); }); f.haces.forEach(h => h.l.forEach(p => { a = Math.min(a, p[1] - 5); b = Math.max(b, p[1] + 5); })); f.brillos.forEach(p => { a = Math.min(a, p.y - 20); b = Math.max(b, p.y + 20); }); return; }
+    let a = 1e9, b = -1e9; capas.forEach(k => k.forEach(f => { if (f.fuga) { f.n.forEach(n => { a = Math.min(a, n.y - 60 * n.sy); b = Math.max(b, n.y + 60 * n.sy); }); f.haces.forEach(h => h.l.forEach(p => { a = Math.min(a, p[1] - 5); b = Math.max(b, p[1] + 5); })); f.brillos.forEach(p => { a = Math.min(a, p.y - 20); b = Math.max(b, p.y + 20); }); (f.balas || []).forEach(r => r.l.forEach(p => { a = Math.min(a, p[1] - 6); b = Math.max(b, p[1] + 6); })); return; }
       const e = (f.cruce ? f.e : f.pistas ? f.e * 1.2 : f.q.e) * 75, y = v => { a = Math.min(a, v - e); b = Math.max(b, v + e); };
       if (f.pistas) f.corre.forEach(c => y(c.y)); else f.n.forEach(n => y(f.cruce ? n.y : f.q.y + f.q.e * n.y)); f.rayas.concat(f.balas || []).forEach(r => r.l.forEach(p => y(f.cruce ? p[1] : f.q.y + f.q.e * p[1]))); }));
     const y0 = Math.max(0, Math.min(m.largo - 64, Math.floor((m.oy + m.a * a) / 64) * 64)), y1 = Math.min(m.largo, Math.max(y0 + 64, Math.ceil((m.oy + m.a * b) / 64) * 64)); return [y0, y1 - y0];
@@ -845,9 +846,8 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     x.save(); x.globalCompositeOperation = "destination-out"; x.fillStyle = "#000"; x.transform(z.m.a, z.m.b, z.m.c, z.m.d, z.m.e, z.m.f); x.fill(z.p); x.restore();
   }
 
-  /* Llegada de una flota enemiga, según los segundos u que faltan (negativos) para el combate:
-     -75 a -20, se acerca desde un lado; -45 a -20, tus cazas suben tras las montañas; hasta -11, frente a frente; de -11 a 5, ambas
-     cogen altura y se pierden de vista, ya empezada la batalla. Si la frena el escudo, cada nave da media vuelta por su cuenta y se pierden de vista en 14 segundos; si nadie defiende, pasa por encima. */
+  /* Llegada de una flota enemiga, según los segundos u que faltan (negativos) para el combate. Si alguien defiende, la escena es la de duelo.js. Si la frena el escudo, llega hasta él en 75 segundos,
+     cada nave da media vuelta por su cuenta y se pierden de vista en 14; si nadie defiende, pasa por encima. Si el plan cambia a mitad (se toca el escudo), las naves pasan de un camino al otro en unos segundos. */
   const ASALTO = 75; let asalto = null;
   const suave = p => { p = Math.max(0, Math.min(1, p)); return p * p * (3 - 2 * p); };
   // Cuántas naves representan a cada bando: un caza por flotilla completa, hasta 10; un acorazado por cada 20, hasta 5; siempre uno al menos
@@ -856,11 +856,14 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   function asediar(info) {
     const t = Date.now(); if (quieto.matches) { asalto = null; return; }
     if (!info) { if (asalto && t < asalto.t1 - 2000) asalto = null; return; }
-    if (!asalto || asalto.id !== info.id) asalto = { id: info.id, t1: t + info.faltan * 1000, ult: t, alza: info.modo === "lucha" ? Math.max(0, Math.min(1, (45 - info.faltan) / 25)) : 0 };
+    if (!asalto || asalto.id !== info.id) asalto = { id: info.id, t1: t + info.faltan * 1000, i: ++serie, plan: info.modo === "lucha" ? 1 : 0, cambio: 0 };
     if (Math.abs(asalto.t1 - t - info.faltan * 1000) > 1500) asalto.t1 = t + info.faltan * 1000;
     if (info.modo === "lucha" && !asalto.luz && info.faltan <= 45) { asalto.luz = 1; if (info.faltan > 43) senal(true); }   // los defensores despegan
-    const nave = info.nave || "caza"; Object.assign(asalto, { modo: info.modo, nave, N: seVen(nave, info.N) }); if (info.n) asalto.n = seVen(nave, info.n);
+    const nave = info.nave || "caza", lucha = info.modo === "lucha" ? 1 : 0; if (asalto.modo && (asalto.modo === "lucha" ? 1 : 0) !== lucha) { asalto.desde = duelan(t); asalto.cambio = t; asalto.plan = lucha; }
+    Object.assign(asalto, { modo: info.modo, nave, N: seVen(nave, info.N), estilo: info.estilo }); if (info.n) asalto.n = seVen(nave, info.n);
   }
+  // Cuánto manda el plan de combatir, de 0 a 1
+  const PASO_PLAN = 5000, duelan = t => { const f = asalto; return f.cambio ? f.desde + (f.plan - f.desde) * suave((t - f.cambio) / PASO_PLAN) : f.plan; };
   // Al observar a pantalla completa puede haber cielo de más por encima (hueco): las naves que suben lo recorren entero antes de perderse
   /* En el modo observador la escena se desliza con el dedo: en vertical, hacia los llanos; en horizontal, hacia el cielo. Se mueve el origen del viewBox (mira); lo demás no se entera.
      medir: a, escala; izq, der y alto, hasta dónde se puede llegar a ver, a lo ancho y por encima de la escena; izq0, der0 y alto0, lo que se ve sin deslizar; izqV, derV y altoV, lo que se ve ahora.
@@ -890,26 +893,10 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   const margen = (m = observa() && medir(document.querySelector("[data-idas]"))) => { if (!m) return [0, 0]; const ancha = innerWidth > innerHeight; return [ancha && m.izq0 < -340 ? 0 : (m.izq0 - m.izq) * m.a, ancha ? (m.alto - m.alto0) * m.a : 0]; };
   const hueco = m => m.alto;
   const alto = (y, h) => y - h * (Math.max(0, 100 - y) / 230) ** 2;
-  // Dónde está cada bando: { x, y, e: escala, g: giro, s: sentido, o: opacidad }. alza: cuánto han subido los tuyos (0-1). sube: cuánto llevan de la subida final (0-1), que cada nave hace por su cuenta (viraje). mas: recorrido extra para que las formaciones largas se pierdan de vista enteras
-  function encuentro(u, modo, alza, izq, der, mas = 0) {
-    const lucha = modo === "lucha", sube = lucha ? lim((u + 11) / 16) : 0, c = (sube < 0.3 ? sube * sube / 0.6 : sube - 0.15) / 0.85, q = suave((u + ASALTO) / 55), b = Math.sin(u * 0.9) * 3 * (1 - sube);
-    const r = { x: der + 190 + mas * 0.4 + (455 - der - 190 - mas * 0.4) * q, y: 62 + 73 * q + b, e: 0.4 + 0.6 * q, g: 0, s: -1, o: 0.55 + 0.45 * q };
-    if (!lucha && u > 0) {
-      const z = Math.min(1, u / 10); if (modo !== "frena") { r.x += (izq - 260 - mas - 455) * z * z; r.y += 40 * Math.sin(z * Math.PI); }
-    }
-    const a = suave(alza); return { sube: c, vuelta: modo === "frena" ? lim(u / 14) : 0, rival: r, mia: { x: 50 + 135 * a, y: 390 + mas * 0.35 * (1 - a) - 255 * a - b, e: 1, g: 16 * Math.sin(Math.PI * a) * (1 - sube), s: 1, o: 1 } };
-  }
-  /* Subida final: cada nave avanza recta hasta donde viró su puntera, levanta el morro poco a poco y sube en vertical, cerrando un poco las filas para no cruzarse con el rival.
-     L: lo que dura el viraje. Devuelve [x, y, grados] de cada puesto respecto a donde estaba la puntera; y negativa, hacia arriba */
-  const VIRAJE = {};
-  function viraje(nave, sitios, c) {
-    const L = nave === "acorazado" ? 150 : 110, T = VIRAJE[L] = VIRAJE[L] || (() => { const l = [[0, 0]]; for (let i = 0; i < 100; i++) { const a = Math.PI / 2 * suave((i + 0.5) / 100), [x, y] = l[i]; l.push([x + Math.cos(a) * L / 100, y - Math.sin(a) * L / 100]); } return l; })();
-    const avance = c * (L + 190 - Math.min(...sitios.map(p => p[0])) + (nave === "acorazado" ? 80 : 25));
-    return sitios.map(([px, py]) => {
-      const s = avance + px, k = lim(s / L), n = k * 100, i = Math.min(99, Math.floor(n)), g = Math.PI / 2 * suave(k), w = py * (1 - 0.25 * suave(k));
-      const x = s <= 0 ? s : T[i][0] + (T[i + 1][0] - T[i][0]) * (n - i), y = s <= 0 ? 0 : T[i][1] + (T[i + 1][1] - T[i][1]) * (n - i) - Math.max(0, s - L);
-      return [x + Math.sin(g) * w, y + Math.cos(g) * w, -g * 180 / Math.PI];
-    });
+  // Dónde está la punta de la flota enemiga cuando nadie sale a su encuentro: [x, y, escala]
+  function llegada(u, modo, izq, der, mas = 0) {
+    const q = suave((u + ASALTO) / 55); let x = der + 190 + mas * 0.4 + (455 - der - 190 - mas * 0.4) * q, y = 62 + 73 * q + Math.sin(u * 0.9) * 3;
+    if (modo !== "frena" && u > 0) { const z = Math.min(1, u / 10); x += (izq - 260 - mas - 455) * z * z; y += 40 * Math.sin(z * Math.PI); } return [x, y, 0.4 + 0.6 * q];
   }
   /* Media vuelta ante el escudo: cada nave avanza hasta donde giró su puntera y da la vuelta alejándose. Se ve de lado, así que al girar se estrecha, queda de frente un instante
      y se abre hacia el otro lado, más pequeña y más alta. z: cuánto llevan (0-1). sale: distancia hasta el borde. Devuelve [x, y, escala, ancho, giro en radianes] de cada puesto; x positiva, hacia el planeta */
@@ -920,21 +907,39 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
       return [s <= 0 ? s : L * Math.sin(a) - Math.max(0, s - Math.PI * L) * lejos, py * k - 62 * h, k, Math.sign(c || 1) * Math.max(0.12, Math.abs(c)), a];
     });
   }
-  function moverAsalto() {
-    if (!asalto) return; const t = Date.now(), f = asalto, u = (t - f.t1) / 1000, g = document.querySelector("[data-asalto]"), fin = u > ({ lucha: 5, frena: 14 }[f.modo] || 10);
-    const meta = f.modo === "lucha" && u > -45 ? 1 : 0, paso = (t - f.ult) / 25000; f.ult = t; f.alza = meta ? Math.min(1, f.alza + paso) : Math.max(0, f.alza - paso);
-    if (fin) { asalto = null; if (g) g.innerHTML = ""; return; }
-    const m = medir(g); if (!m) return;
-    if (!g.firstChild || g.dataset.n !== f.N + "-" + (f.n || 0)) {
-      g.dataset.n = f.N + "-" + (f.n || 0);
-      g.innerHTML = [["rival", f.N], ["mia", f.n || 0]].map(([k, n]) => `<g data-b="${k}">${`<g>${silueta(f.nave, horaLocal(), k === "rival")}</g>`.repeat(n)}</g>`).join("");
+  // La escena entera en el instante t, como una patrulla más para pintarVuelo. Se pinta en el lienzo de las naves. Devuelve null si ya ha acabado
+  function escenaAsalto(m) {
+    const f = asalto, t = Date.now(), u = (t - f.t1) / 1000, L = duelan(t), h = hueco(m); if (u > (f.plan || L > 0 ? Duelo.FIN[f.nave] : f.modo === "frena" ? 14 : 10)) { asalto = null; return null; }
+    const n = f.n && (f.plan || L > 0) ? f.n : 0, alza = Math.min(560, m.alto0), g = { cx: 320, y: 128 - 0.32 * alza, cima: 46 - 0.72 * alza }, clave = [n, f.N, f.nave, f.estilo, Math.round(alza)].join();
+    if (f.clave !== clave) {
+      const k = MUNDOS.slice(1).find(k => { const p = posicion(k, horaLocal()); return p.on && p.x > 90 && p.x < 550 && p.y < 190 && p.y > -m.altoV; }), p = k && posicion(k, horaLocal()); g.nido = p ? [p.x, p.y] : [470, g.cima];
+      f.D = n ? Duelo.crear({ id: f.id, nave: f.nave, n, N: f.N, estilo: f.estilo }, g, formacion) : null; f.clave = clave; f.caras = null;
     }
+    const D = f.D, W = f.nave === "acorazado" ? 260 : 0, S = formacion(f.N, f.nave), zona = m.der0 + 90, caza = f.nave === "caza", peso = PESO[f.nave] || 1;
+    const sola = (i, u) => { const [x, y, e] = llegada(u, f.modo, m.izq0, m.der0, W), v = f.modo === "frena" ? mediaVuelta(f.nave, S, lim(u / 14), zona - x)[i] : [S[i][0], S[i][1], 1]; return [x - e * v[0], alto(y, h) + e * v[1], e * v[2]]; };
+    const cuanto = u => f.cambio ? f.desde + (f.plan - f.desde) * suave((f.t1 + u * 1000 - f.cambio) / PASO_PLAN) : f.plan, fuera = i => [320 - 250 - 20 * (i % 3), 430, 0.7];
+    const rival = (i, u) => { const k = D ? cuanto(u) : 0; return k >= 1 ? D.pos(1, i, u) : k <= 0 ? sola(i, u) : Duelo.entre(sola(i, u), D.pos(1, i, u), k); }, mia = (i, u) => { const k = cuanto(u); return k >= 1 ? D.pos(0, i, u) : Duelo.entre(fuera(i), D.pos(0, i, u), k); };
+    const pares = caza ? [-12.4, -11.6] : [-4, 0], firme = (u, s) => s * 70 * Duelo.fino((u + 46) / 18) * (1 - Duelo.fino((u - pares[0]) / (pares[1] - pares[0]))) * (caza ? 1 : 1.6), quieta = u => -70 * (1 - Duelo.fino(u / 1.5)), motor = 0.9 + (caza ? 1.4 * Duelo.onda(u, -12.8, -9) + 0.7 * Duelo.fino((u + 7) / 3) : 0.9 * Duelo.fino((u + 5) / 4));
+    f.giros = f.giros || {}; const lista = [], haces = [], brillos = []; [[1, f.N, rival], [0, L > 0 ? n : 0, mia]].forEach(([b, N, pos]) => { for (let i = 0; i < N; i++) {
+      const [x, y, e, giro] = Duelo.nave(u => pos(i, u), D && L > 0 ? v => L * D.extra(b, i, v) : () => 0, u, v => { const k = D ? cuanto(v) : 0; return b ? k * firme(v, -1) + (1 - k) * quieta(v) : firme(v, 1); }, peso), sale = D && L > 0.5 ? D.final(b, i) : 1e9;
+      const id = b * 100 + i, g1 = f.giros[id] = Duelo.girar(giro, u >= f.u ? f.giros[id] : null, u - f.u), ahora = { rumbo: g1.rumbo, morro: g1.morro, ladeo: g1.ladeo + g1.tonel, empuje: motor };
+      lista.push({ k: f.nave, b: b ? 2 : 0, x, y, sx: e, sy: e, giro: ahora, oculta: u > sale });
+      // Estelas, desde que se lanzan
+      if (caza && L > 0.5 && u > -11.6) { const l = []; for (let w = Math.max(-11.6, u - 0.55); w <= Math.min(u, sale) + 1e-6; w += 0.055) l.push(pos(i, w)); if (l.length > 2) haces.push({ l, b: b ? 2 : 0, va: 0, w: 3.2 * Math.min(1, (u + 11.6) * 2) }); }
+      if (caza && L > 0.5 && u > -12.3 && u < -11.3) brillos.push({ x: x - (b ? -1 : 1) * 19 * e, y, o: u + 12.3, b: b ? 2 : 0, z: 0.55 });   // encienden los motores a la vez
+      if (u > sale - 0.1 && u < sale + 0.8) { const p = pos(i, sale); brillos.push({ x: p[0], y: p[1], o: lim((u - sale + 0.1) / 0.9), b: b ? 2 : 0, z: 0.6 }); }
+    } });
+    if (D && L > 0.5) { if (D.M < f.N && u > -14.4 && u < -12.9) brillos.push({ x: g.nido ? g.nido[0] : D.g.nido[0], y: D.g.nido[1], o: (u + 14.4) / 1.5, b: 2, z: 1.3 }); D.chispas.forEach(c => { if (u > c.t && u < c.t + 0.5) brillos.push({ x: c.x, y: c.y, o: 0.25 + 1.5 * (u - c.t), b: 1, z: 0.5 }); }); }
+    f.u = u; if (!f.caras || f.caras.length !== lista.length) f.caras = lista.map(() => ({}));
     // El escudo la frena: disparan al llegar y antes de dar la vuelta, y las celdas paran cada tiro
-    if (f.modo === "frena" && u > -1.5 && u < 5 && t > (f.tiro || 0)) { f.tiro = t + 260 + Math.random() * 260; const e = campoActivo(), a = 0.35 + 0.95 * Math.random(), r = 0.8 + 0.17 * Math.random(); if (e && aLaVista()) Campo.parar(e, encuadre(), 470 + 120 * Math.random(), alto(125 + 40 * Math.random(), hueco(m)), 320 + 386 * r * Math.cos(a), 484 - 335 * r * Math.sin(a)); }
-    const p = encuentro(u, f.modo, f.alza, m.izq0, m.der0, f.nave === "acorazado" ? 260 : 0);
-    g.querySelectorAll("[data-b]").forEach(e => { const q = p[e.dataset.b]; e.setAttribute("transform", `translate(${q.x.toFixed(2)} ${alto(q.y, hueco(m)).toFixed(2)}) scale(${(q.s * q.e).toFixed(3)} ${q.e.toFixed(3)}) rotate(${(-q.g).toFixed(2)})`); e.setAttribute("opacity", q.o.toFixed(2));
-      const n = e.children.length; if (n && p.vuelta && e.dataset.b === "rival") { e.dataset.c = 1; mediaVuelta(f.nave, formacion(n, f.nave), p.vuelta, m.der + 90 - q.x).forEach(([x, y, k, c, a], i) => { const v = voltear(e.children[i], [f.nave, true], a > DE_LADO && a < Math.PI - DE_LADO && { rumbo: -a, ladeo: -0.5 * (PESO[f.nave] || 1) * Math.sin(a) }, ""); e.children[i].setAttribute("transform", `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${(k * (v ? 1 : c)).toFixed(3)} ${k.toFixed(3)})`); }); }
-      else if (n && (p.sube || e.dataset.c !== "0")) { e.dataset.c = p.sube; viraje(f.nave, formacion(n, f.nave), p.sube).forEach(([x, y, g], i) => e.children[i].setAttribute("transform", `translate(${x.toFixed(2)} ${(p.sube ? alto(q.y + y, hueco(m)) - alto(q.y, hueco(m)) : y).toFixed(2)}) rotate(${g.toFixed(2)})`)); } });
+    if (f.modo === "frena" && u > -1.5 && u < 5 && t > (f.tiro || 0)) { f.tiro = t + 260 + Math.random() * 260; const e = campoActivo(), a = 0.35 + 0.95 * Math.random(), r = 0.8 + 0.17 * Math.random(); if (e && aLaVista()) Campo.parar(e, encuadre(), 470 + 120 * Math.random(), alto(125 + 40 * Math.random(), h), 320 + 386 * r * Math.cos(a), 484 - 335 * r * Math.sin(a)); }
+    return { i: f.i, e: 1, k: f.nave, fuga: 1, sitios: lista, caras: f.caras, n: lista, haces, brillos, rayas: [], balas: D && L > 0.5 ? Duelo.balasEn(D, u).map(b => ({ ...b, c: b.b ? "#ff5a4a" : "var(--nluz,#ffd9a0)" })) : [], capa: u < -24 || L < 1 ? 0 : 1 };
+  }
+  /* Mientras dura la batalla, de vez en cuando se ve un destello diminuto en lo alto, del color de uno de los bandos. Van en la escena y se apagan solos: no hace falta el lienzo */
+  let guerra = null, proximo = 0; const combatir = id => { if (id !== guerra) { guerra = id; proximo = 0; } };
+  function destellar() {
+    const g = document.querySelector("[data-asalto]"), t = Date.now(); if (!g || !guerra || asalto || quieto.matches || document.hidden || !aLaVista() || t < proximo) return; proximo = t + 900 + 3800 * Math.random(); const m = medir(g); if (!m) return;
+    const y0 = 46 - 0.72 * Math.min(560, m.alto0), X = 320 + 110 * (Math.random() - 0.5); for (let j = 0; j < 1 + 3 * Math.random(); j++) { const e = document.createElementNS("http://www.w3.org/2000/svg", "g"), x = (X + 26 * (Math.random() - 0.5)).toFixed(1), y = (y0 + 30 * (Math.random() - 0.5)).toFixed(1), c = Math.random() < 0.5 ? "#ff5a4a" : "var(--nluz,#ffd9a0)", r = 1 + Math.random(); e.setAttribute("class", "destello-lejos"); e.style.animationDelay = (j * 0.16 * (1 + Math.random())).toFixed(2) + "s"; e.innerHTML = `<circle cx="${x}" cy="${y}" r="${(r * 3).toFixed(1)}" style="fill:${c}" opacity=".35"/><circle cx="${x}" cy="${y}" r="${r.toFixed(1)}" fill="#fff"/>`; e.addEventListener("animationend", () => e.remove()); g.append(e); }
   }
   /* Despegues y regresos de las misiones. Salen todas las naves, en oleadas de hasta 10 en formación, con los cazas de las bahías detrás. Cada misión tiene su silueta,
      los segundos que se ve cada oleada, los que tarda en salir la siguiente y su recorrido: de detrás de las montañas (p = 0) hasta perderse por arriba (p = 1); i: oleada.
@@ -1310,7 +1315,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     idas.forEach(f => { if (!f.luz && t >= f.hora - (f.vuelve ? 150 : 0)) { f.luz = 1; if (t < f.hora + 900) senal(!f.vuelve); } }); balizar();
     idas = idas.filter(f => !f.lista || paso(f) < carril(f, h).fin + (f.llano && f.vuelve ? (DESCARGA + MONTA) / IDAS[f.k][1] : 0));
     planear(h, t, ancho);
-    const capas = moverVuelos(m), c = document.querySelector("[data-lienzo]"); if (!c) return; const l = idas.filter(f => t >= f.ini && f.lista); if (!l.length && !capas.some(k => k.length)) { if (c.lleno) { c.width = c.height = 1; c.lleno = 0; c.style.display = "none"; } return; }
+    const capas = moverVuelos(m), F = asalto && escenaAsalto(m), c = document.querySelector("[data-lienzo]"); if (F) capas[F.capa].push(F); if (!c) return; const l = idas.filter(f => t >= f.ini && f.lista); if (!l.length && !capas.some(k => k.length)) { if (c.lleno) { c.width = c.height = 1; c.lleno = 0; c.style.display = "none"; } return; }
     const d = Math.min(2.5, devicePixelRatio || 1), W = Math.round(m.ancho * d), [alto, largo] = l.length ? [0, m.largo] : bandaDe(capas, m), H = Math.round(largo * d), raiz = document.documentElement.style; if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } if (c.banda !== alto + "," + largo) { c.banda = alto + "," + largo; c.style.top = alto + "px"; c.style.height = largo + "px"; } if (!c.lleno) { c.lleno = 1; c.style.display = "block"; }
     const x = c.getContext("2d"); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, H); x.setTransform(d * m.a, 0, 0, d * m.a, d * m.ox, d * (m.oy - alto)); Estampas.preparar(d * m.a * 0.85, ["--nluz", "--nmot", "--nven"].map(n => raiz.getPropertyValue(n)).join() + tuyo[0]);
     // Las misiones y las patrullas de detrás de las montañas, de la más lejana a la más cercana
@@ -1407,19 +1412,18 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     const t = Date.now(); if (t - miradoEn > 500 || t < miradoEn) { miradoEn = t; const e = document.querySelector(".escena"), z = e && e.getBoundingClientRect(); asomado = !z || z.bottom > 0 && z.top < innerHeight; }
     return asomado && !(window.Batalla && Batalla.abierta()) && !(window.Radar && Radar.abierto());
   }
-  function mover() { cuadro = 0; if (!document.querySelector("[data-vuelos]")) return; moverIdas(); moverAsalto(); moverLejos(); moverPista(); if (!aLaVista()) return; if (destellos.length || vuelos.length || carreras.length || enCielo() || asalto || lejos.length || bajan.size) cuadro = requestAnimationFrame(mover); }
+  function mover() { cuadro = 0; if (!document.querySelector("[data-vuelos]")) return; moverIdas(); moverLejos(); moverPista(); if (!aLaVista()) return; if (destellos.length || vuelos.length || carreras.length || enCielo() || asalto || lejos.length || bajan.size) cuadro = requestAnimationFrame(mover); }
   // Quita del cielo las naves que ya no vuelan. Hace falta al volver al juego: la escena se conserva y sus vuelos caducan mientras no se mira
   function limpiar() {
     const vivas = new Set(vuelos.concat(carreras, idas, lejos).map(f => String(f.i)));
     document.querySelectorAll(["idas", "llano", "lejos"].map(k => `[data-${k}]>[data-f]`).join()).forEach(e => { if (!vivas.has(e.dataset.f)) e.remove(); });
-    const g = !asalto && document.querySelector("[data-asalto]"); if (g && g.firstChild) g.innerHTML = "";
   }
   // Se llama cada segundo. Una salida cada 30 a 60 segundos; la primera, a los 10 segundos de entrar
   function volar(libres) {
     const t = Date.now(); if (!toca) toca = t + 10000; vuelos = vuelos.filter(f => t - f.t0 < 300000);
     if (quieto.matches) { vuelos = []; carreras = []; lejos = []; } limpiar();
     if (quieto.matches || !document.querySelector("[data-vuelos]")) return;
-    vigilarFugaz(t); vigilarRayos(t); vigilarViajero(t); latir(t);
+    vigilarFugaz(t); vigilarRayos(t); vigilarViajero(t); latir(t); destellar();
     // A la hora de una patrulla se sortea, haya o no otras en el cielo y sin límite de grupos. Durante un ataque no sale ninguna; las normales esperan también a que acaben de despegar o aterrizar las misiones
     // en: las naves libres que no están ya volando, para que ninguna salga dos veces a la vez
     const en = () => { const q = libres(); q.cazas = q.cazas.slice(); vuelos.concat(carreras, fuera).forEach(f => (f.pistas || f.sitios).forEach((p, i) => { if (f.idos && f.idos.includes(i)) return; const s = f.sitios[i], k = s[2], b = (f.pistas ? p.b : s[3]) || 0; q[k] = Math.max(0, (q[k] || 0) - 1); if (k !== "caza") return;
@@ -1532,5 +1536,5 @@ ${llano}
 </svg><canvas class="lienzo" data-lienzo aria-hidden="true"></canvas>${campoDe(S, on, h, A)}<div class="hojas" aria-hidden="true" data-n="${clima().viento && clima().agua ? clima().tipo : ""}" style="opacity:${Math.min(1, clima().agua * 6).toFixed(2)}">${hojarasca(clima(), h)}</div><div class="lluvia${clima().nieve ? " copos" : clima().sol ? " brilla" : ""}${clima().tipo === "tormenta" ? " ventisca" : ""}" aria-hidden="true" style="${estiloLluvia(clima())}" ${clima().agua ? "" : "hidden"}><i></i><i></i><i></i></div>`;
   }
 
-  window.Escena = { entrenar, adiestrar, zigzag, entero: (k, dt) => entero(k, medir(document.querySelector("[data-vuelos]")), dt), talla, fugaces, retocar, obras, senal, balizar, carrera, corren, cruza, deslizar, centrar, mirada, edificioEn, margen, jornada, SILUETAS, COLORES, PLANETAS, estrellas, brillar, viraje, BAHIAS, puestos, escuadras, seVen, planeta, retrato, fase, girar, eclipse, estacion, estrellaFugaz, sembrar, clima, lluviaDe, caeRayo, posicion, volar, despegar, trayecto, FIGURAS, pirueta, piloto, encontrar, desvio, esquivar: l => { vuelos = l; esquivar(); return vuelos; }, exhibir, pasada, silueta, tonos, librea, pintarCasco, aire, asediar, encuentro, ASALTO, trafico, tarda, bajada, sitioIda, IDAS, formacion, pasaViajero };
+  window.Escena = { combatir, entrenar, adiestrar, zigzag, entero: (k, dt) => entero(k, medir(document.querySelector("[data-vuelos]")), dt), talla, fugaces, retocar, obras, senal, balizar, carrera, corren, cruza, deslizar, centrar, mirada, edificioEn, margen, jornada, SILUETAS, COLORES, PLANETAS, estrellas, brillar, BAHIAS, puestos, escuadras, seVen, planeta, retrato, fase, girar, eclipse, estacion, estrellaFugaz, sembrar, clima, lluviaDe, caeRayo, posicion, volar, despegar, trayecto, FIGURAS, pirueta, piloto, encontrar, desvio, esquivar: l => { vuelos = l; esquivar(); return vuelos; }, exhibir, pasada, silueta, tonos, librea, pintarCasco, aire, asediar, ASALTO, trafico, tarda, bajada, sitioIda, IDAS, formacion, pasaViajero };
 })();
