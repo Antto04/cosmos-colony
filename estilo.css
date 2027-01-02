@@ -103,7 +103,7 @@ input{font:inherit;font-size:16px;width:100%;min-height:44px;border:0;border-rad
 .leve{display:block;margin-top:4px;color:#c58aff}
 .escan{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}.escan button{padding:8px 6px;line-height:1.25}.escan button:nth-child(3):last-child{grid-column:1/-1}.escan small{display:block;font-size:12px;color:inherit;font-weight:500}
 .lanza{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin:10px 0}.lanza button{background:var(--sol);color:var(--sobre);padding:8px 4px}.lanza span{display:block;font-size:22px;line-height:1.2}
-.mis h3 small,.flo h3 small{font-weight:400}.mis>small{display:block;margin-top:6px}.zona.aviso{outline:2px solid var(--luz)}
+.mis h3 small,.flo h3 small{font-weight:400}.mis>small{display:block;margin-top:6px}.cuentas dl{margin:6px 0}.cuentas dl>div{display:flex;justify-content:space-between;gap:12px;padding:5px 0}.cuentas dl>div:last-child{border-top:1px solid var(--pan2);margin-top:4px;padding-top:9px}.cuentas dd{margin:0;text-align:right;white-space:nowrap}.cuentas .mal b{color:inherit}.zona.aviso{outline:2px solid var(--luz)}
 .plano li{border:0;padding:2px 0}.resumen{margin:6px 0}
 .expf{height:56px;margin:6px 0}
 .riesgo{font-size:22px;margin:4px 0}

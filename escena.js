@@ -1056,7 +1056,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     }); x.globalAlpha = o;
   }
   const ovalo = (x, cx, cy, rx, ry) => { x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, 0, 7); x.fill(); };
-  function polvoEn(x, X, y, ch, aire, e, i) {
+  function polvoEn(x, X, y, ch = 0, aire, e, i) {
     const k = ch * lim(1 - aire / 46), t = Date.now() / 1000; if (k < 0.03) return; x.fillStyle = mezcla("#efe2cf", "#8d8aa0", momento(horaLocal()).est);
     for (let n = 0; n < 8; n++) { const f = (t * 0.9 + n * 0.377 + i * 0.21) % 1, d = n % 2 ? 1 : -1; x.globalAlpha = 0.75 * k * (1 - f) * Math.min(1, f * 6); ovalo(x, X + d * (4 + f * (20 + n * 2.5)) * e, y + ((n % 3 - 1) * 2 - f * 3) * e, (3 + f * 7) * e, (1.6 + f * 3.4) * e); } x.globalAlpha = 1;
   }
