@@ -17,7 +17,7 @@ Los puntos marcados como **propuesta** aún no están confirmados.
 - **Cuentas de aleaciones:** la planta y el taller empiezan con un cuadro: las que tienes, lo que costarán las naves listas y las que están en marcha (esperando o al instante), lo que pide el otro edificio y cuántas te quedarán o te faltarán si esperas. Al crear una nave se ve también cuántas pedirá al terminarla.
 - **Laboratorio:** se conserva y tendrá más bonificaciones.
 - **🏗️ Planificación:** los edificios no tienen obras. Su nivel lo dan tus piezas de un tipo, y hacen falta 5 (ver «Edificios y piezas»).
-- **Puesto de mando:** no tiene piezas propias: su nivel es la media de los otros cinco edificios y solo cambia su aspecto. No limita las misiones a la vez.
+- **Puesto de mando:** no tiene piezas propias: su nivel es la media de los otros cinco edificios. Cada nivel a partir del 2 permite 3 misiones a la vez; con el nivel 1 no se puede enviar ninguna.
 - **Escudo planetario:** encendido, gasta 100 de plasma por hora y por nivel (mínimo 100), más 500 por nivel de cada flota que frena. Se puede encender solo al recibir un ataque. **Escudo automático** (se puede desactivar): si está apagado, cuenta como encendido desde que el jugador sale (5 segundos sin latido, o el juego oculto) y vuelve a apagarse al entrar; espera a que acaben las batallas y el bloqueo, y no se enciende sin plasma. El almacén es de 100.000 y se empieza con él lleno. Las alas refuerzan la vida y el ataque de las naves que defienden sin escudo: 5% de base y 1% por nivel.
 - **Vegetación:** el suelo pasa de rojo a verde y brotan plantas según el nivel medio de los edificios.
 - **Nombres:** cada nave lleva el número de su puesto por poder entre las de su tipo (cargueros, por carga; exploradores, por escaneo). Un nombre propio la acompaña siempre; uno por posición es del puesto.
@@ -136,7 +136,7 @@ Cada edificio usa tus mejores piezas de un tipo, sueltas o montadas, sin gastarl
 | Observatorio | Electrónica | Escaneo de Fusion Fleet: del 26% (nivel 1, 1★) al 120% (nivel 15, 5★), con informes exactos |
 | Planta | Motores | 5 motores de nivel 1-5, 6-10 u 11-15 (o superior) permiten crear naves de ese grupo, sin contar las estrellas. Además, +2% de velocidad de construcción por nivel, con estrellas: los 5 que más rinden pueden ser otros |
 | Astillero | Propulsores | +2% de velocidad por nivel en las misiones de radar |
-| Puesto de mando | Todas: la media de los otros cinco | Solo cambia de aspecto. Misiones sin límite |
+| Puesto de mando | Todas: la media de los otros cinco | 3 misiones a la vez por nivel a partir del 2: ninguna con el nivel 1 y 42 con el 15. Cuentan todas las que están fuera; las automáticas conservan su sitio y nunca se cancela ninguna. Así, lo primero es abrir los 100 contenedores |
 
 **Misiones de radar:** son las de los puntos que encuentra el radar (convoyes, piratas, armadas y agujeros de gusano); las de sector no cambian. Se acorta la misión entera: ida, acción y vuelta. Con propulsores de nivel 15 y 3★, +30%: la de 20 minutos baja a unos 15 y medio y la de una hora a unos 46.
 

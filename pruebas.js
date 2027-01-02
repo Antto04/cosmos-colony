@@ -1,6 +1,8 @@
 /* Comprueba las reglas acordadas: node planeta/pruebas.js */
 const R = require("./reglas.js"), ok = require("assert");
 const con = (n, k, l, s) => Array.from({ length: n }, (_, i) => ({ i: 1000 + i, k, l, s }));
+// Las pruebas parten sin límite de misiones, salvo las del propio límite
+const nuevo0 = R.nuevo; R.nuevo = (...a) => Object.assign(nuevo0(...a), { cupo: 1e9 });
 let S;
 // Inicio: una nave de nivel 1 y 3★ de cada tipo, sin misiones y con el plasma lleno
 S = R.nuevo(); ok.deepEqual(S.naves.map(h => [h.k, h.l, h.s]), Object.keys(R.NAVES).map(k => [k, 1, 3])); ok.equal(S.mis.length, 0); ok.equal(S.plasma, 100000);
@@ -325,7 +327,14 @@ for (const sn of [1, 6, 15]) { const m = k => { let a = 0, b = 0, n = 0; for (le
 { S = aco(100, 15, 5); S.escudoOn = true; S.plasma = 1e5; const a = R.oleada(S, "ola2"); a.en = R.flotaRival("asedio", 2); ok(R.salida(S, "ola2")); R.avanzar(S, a.t1 + 5 - S.t + 1e-9); ok(S.dfs[0].ab && S.dfs[0].win && R.escudoActivo(S)); }   // con escudo, se abre si es superior
 // Con todo escaneado, el pronóstico acierta
 for (let j = 0; j < 100; j++) { S = flota(100, 8); S.escudoOn = false; const a = R.oleada(S); a.rv.fill(1); const r = R.informeOla(S).r; R.avanzar(S, a.t1 + 5 - S.t + 1e-9); ok.equal(S.ola.u.win, r < 3); ok(r !== 0 || !S.ola.u.av); }
-// Cada misión admite solo su tipo de nave, y no hay límite de misiones a la vez
+// Puesto de mando: 3 misiones a la vez por nivel a partir del 2
+{ const X = (l, n = 420) => { const s = nuevo0(); s.ola.n = s.ola2.n = s.hue.n = 1e9; s.escudoOn = false; s.piezas.fill(0); for (let t = 0; t < 5; t++) if (l) s.piezas[t * 75 + (l - 1) * 5 + 2] = 5; s.naves = con(n, "carguero", 5, 3); return s; }, diez = (s, j) => [{ s: s.naves.slice(10 * j, 10 * j + 10).map(h => h.i), f: 0 }], va = (s, j, o) => R.lanzar(s, "transporte", 1, diez(s, j), { carg: "ale", ...o });
+  ok.deepEqual([0, 1, 2, 3, 15].map(l => R.cupo(X(l))), [0, 0, 3, 6, 42]); ok.equal(va(X(1), 0), null); ok(/nivel 2/.test(R.sinSitio(X(1))));
+  S = X(2); for (let j = 0; j < 3; j++) ok(va(S, j, j ? {} : { au: { c: 0 } })); ok.equal(va(S, 3), null); ok(/3 de 3/.test(R.sinSitio(S)));
+  S.piezas.fill(0); ok.equal(R.cupo(S), 0); R.avanzar(S, 25); ok(S.mis.length === 1 && S.mis[0].au && S.mis[0].au.c >= 1); ok.equal(va(S, 5), null);   // si el nivel baja, la automática sigue
+  S = X(15); let n = 0; for (let j = 0; j < 42; j++) n += !!va(S, j); ok.equal(n, 42);
+  for (let j = 0; j < 500; j++) { S = nuevo0(); ok.equal(R.cupo(S), 0); R.abrirCajas(S, 100); ok(R.cupo(S) >= 3); } }   // abrir los contenedores de inicio siempre basta
+// Cada misión admite solo su tipo de nave
 S = flota(100, 8); S.naves.push(...con(10, "carguero", 8, 3)); ok.equal(R.lanzar(S, "asedio", 1, [{ s: S.naves.slice(-10).map(h => h.i), f: 0 }]), null);
 for (const k of Object.keys(R.MISIONES).filter(k => !R.MISIONES[k].pto)) for (const n of [1, 9, 10]) { const Z = flota(n, 9), q = R.MISIONES[k].nave; if (q !== "caza") Z.naves = con(n, q, 9, 3); Z.pi = 1000; Z.mis = []; ok.equal(!!R.lanzar(Z, k, 1, R.mejores(Z, k, 1)), n === 10); }   // 10 naves como mínimo en todas
 { const Z = R.nuevo(); Z.ola.n = 1e9; Z.naves = con(10, "carguero", 5, 3); Z.mis = []; const m = R.lanzar(Z, "transporte", 1, R.mejores(Z, "transporte", 1), { au: { c: 0 } }); m.ids.pop(); m.fl[0].s.pop(); R.avanzar(Z, 60); ok(!Z.mis.length && /al menos 10/.test(Z.an[0].why) && Z.inf.length === 1); }   // una automatización anterior con menos termina su viaje y se detiene

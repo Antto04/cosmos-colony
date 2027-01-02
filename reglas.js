@@ -175,10 +175,14 @@
     for (const [l, s, r, j] of ORDEN[k]) if (c[j] && (n += c[j]) >= JUEGO) { let m = 0; for (const o of ORDEN[k]) { if (o[2] <= r) break; m += c[o[3]]; } return [l, s, r, m]; }
     return [0, 0, 0, n];
   }
-  // Nivel de cada edificio. El del puesto de mando, que solo cambia su aspecto, es la media de los otros cinco, sin decimales: uno por tipo de pieza
+  // Nivel de cada edificio. El del puesto de mando es la media de los otros cinco, sin decimales: uno por tipo de pieza
   const nivel = (S, k) => k !== "mando" ? piezaDe(S, k)[0] : Math.floor(Object.keys(EDIFICIOS).reduce((a, e, i, l) => a + piezaDe(S, e)[0] / l.length, 1e-9));
   const rend = (S, k) => S.rd && S.rd[k] !== undefined ? S.rd[k] : piezaDe(S, k)[2];   // S.rd fuerza un valor en comparaciones y pruebas
 
+  /* Misiones a la vez: 3 por nivel del puesto de mando a partir del 2; con el 15, 42, las que dan de sí las bahías llenas. Cuentan todas las que están fuera.
+     Las automáticas conservan su sitio al repetirse y, si el nivel baja, no se cancela ninguna. S.cupo fuerza un valor en las pruebas */
+  const CUPO = 3, cupo = S => S.cupo !== undefined ? S.cupo : CUPO * Math.max(0, nivel(S, "mando") - 1);
+  const sinSitio = S => { const n = cupo(S); return !n ? "El puesto de mando necesita nivel 2" : S.mis.length >= n ? `Sin huecos: ${S.mis.length} de ${n} misiones` : ""; };
   const TOPE_MAT = [20000, 100000, 500000], TOPES = { esc: 1e8, ale: 150000, plasma: 100000, mat: TOPE_MAT };   // escombros, como en Fusion Fleet; materias, diez veces más
   const topes = () => TOPES;
   function sumar(S, k, n) {
@@ -644,10 +648,10 @@
   }
   // Transporte: el sector donde tus 100 mejores cargueros libres traen más carga
   const mejorSector = S => SECTORES.map((_, i) => { const q = previsto(S, "transporte", i + 1, mejores(S, "transporte", i + 1)); return q.av ? 0 : q.gan.ale; }).reduce((b, x, i, l) => x > l[b] ? i : b, 0) + 1;
-  // o.au: contadores de la automatización
+  // o.au: contadores de la automatización. o.sigue: una automática que se repite, que ya tenía sitio
   function lanzar(S, k, sn, fl, o = {}) {
     fl = fl.filter(f => f.s.length).map(f => ({ s: f.s.slice(), f: insigniaDe(S, k, f) }));
-    const q = previsto(S, k, sn, fl, o.carg); if (q.av) return null;
+    const q = previsto(S, k, sn, fl, o.carg); if (q.av || !o.sigue && sinSitio(S)) return null;
     const ids = idsDe(fl), m = { i: S.id++, k, sn, carg: o.carg, fl, ids, gan: q.gan, t0: S.t, t1: S.t + (q.min - accion(k)) / 2, enc: Math.random() < q.prob ? 1 : 0 };
     if (o.au) m.au = o.au;
     if (k === "hallazgo") { m.pp = costePartes(sn); S.pi -= m.pp; }
@@ -752,7 +756,7 @@
     let why = "";
     if (x.av) why = "hay " + x.av + (x.av > 1 ? " naves averiadas" : " nave averiada") + ", así que la flota vuelve al hangar.";
     else if (S.t - S.vis > 2880) why = "han pasado 48 horas sin que entraras.";
-    else { const q = previsto(S, m.k, m.sn, m.fl, m.carg); if (q.av) why = q.av.toLowerCase() + "."; else lanzar(S, m.k, m.sn, m.fl, { carg: m.carg, au: a }); }
+    else { const q = previsto(S, m.k, m.sn, m.fl, m.carg); if (q.av) why = q.av.toLowerCase() + "."; else lanzar(S, m.k, m.sn, m.fl, { carg: m.carg, au: a, sigue: 1 }); }
     if (why) resumen(S, m, why);
   }
   // Avanza las misiones hasta el instante actual. En automático solo se combate si no se prevén averías
@@ -839,7 +843,7 @@
   const todasPara = (S, k) => navesDe(k).flatMap(n => S.naves.filter(h => h.k === n).sort(porValor(k)).slice(0, MAX_NAVES)).map(h => h.i);
   function visitar(S, i, fl) {
     const p = S.rad.p.find(x => x.i === i); if (!p) return null; fl = (fl || masDebil(S, p.k)).filter(f => f.s.length).map(f => ({ s: f.s.slice(), f: insigniaDe(S, p.k, f) }));
-    const q = previstoPunto(S, p, fl); if (q.av) return null;
+    const q = previstoPunto(S, p, fl); if (q.av || sinSitio(S)) return null;
     const c = censo(p, S.t + idaPunto(S)), m = { i: S.id++, k: p.k, sn: 0, pt: { i: p.i, k: p.k, q: p.q, n: c.n, lv: c.lv, ac: c.ac, r: p.r, carg: p.carg }, dura: q.dura, fl, ids: idsDe(fl), gan: q.en || p.k === "ghalla" ? {} : q.gan, t0: S.t, t1: S.t + idaPunto(S), enc: q.en ? 1 : 0 };
     if (q.en) { m.pt.en = q.en; m.en = q.en.map(pirata); m.rv = m.en.map(() => 1); }
     S.rad.p = S.rad.p.filter(x => x !== p); S.mis.push(m); busca(S, m.ids).forEach(h => { h.mis = m.i; }); return m;
@@ -1071,6 +1075,6 @@
     return { c, solo, fr: frena() - antes };
   }
 
-  raiz.Reglas = { nivel, prisa, brio, idaPunto, detenerTipo, PUNTOS, todasPara, multiplo, minRep, averiarse, mejora, navesDe, botinPirata, ESCANEOS, censo, masDebil, informePunto, pirata, PLASMA_RADAR, proximoRadar, escaneables, costeRadar, escanearRadar, previstoPunto, visitar, fusionarEspera, verFusionEspera, montadas, porMontar, colaPlanta, entregar, alcanza, mejorSector, ESCANEAR, costeEscanear, escanearOla, llegada, REMATE, porReparar, reparadas, reincorporarTodas, ESPERA, enEspera, cuantasEsperan, esperar, mejorar, ordenarEspera, reforzar, verReforzar, ausencia, visita, acoger, despiezar, PLAZAS, especial, FRENAR, costeFrenar, puedeFrenar, FLOTAS, expuesto, FLOTILLA, MAX_NAVES, HUECOS, RIESGO, unidad, explora, velocidad, libresPara, mejores, flotilla, insigniaDe, batalla, maxFlotas, flotasRivales, flotaRival, riesgoPrevio, pronostico, prueba, SIMULACROS, costePartes, pendiente, informe, combatir, retirarse, detener, montarCon, principales, nombrePuesto, enBahia, rescatar, incorporar, desmontarBahias, fusionMarcada, fusionesPosibles, verFusion, tablaPoder, tieneNave: suelta, SECTORES, MUNDOS, CALIDAD, tanda, fallo, calidad, escanear, transferir, bonusMundo, renombrar, numerar, porValia, NIVEL_MAX, NAVES, MATERIAS, EDIFICIOS, MISIONES, PESOS, nuevo, avanzar, topes, bahia, ocupadas, lista, JUEGO, restablecer, TOPE_MAT, motores, recuento, materiaDe, escombrosDe, rend, piezaDe, escaneoObs, costeReparar, pagables, gastoEscudo, escudoActivo, bonusEscudo, colaTaller, efectos, cuantas, estrellas, grupoFusion, fusionar, fusionarTodo, averiadas, repararYa, repararYaTodas, puedeCrear, maxCrear, crear, TABLA, PIEZAS, DATO, LIGAS, ATAQUES_DIA, PRECIO_CAJA, completar, valor, datos, cuantasHay, totalPiezas, abrirCajas, punteras, mejorAntes, comprarCajas, fusionarPiezas, fusionAuto, orden, montables, montar, desmontar, mejorFlota, cambiarPieza, precioDesguace, mejorPieza, potenciador, insignia, reparto, ajustarReparto, poder, liga, rivales, previstoAtaque, ataquesHoy, atacar, puedeEscudo, escudo, desguazar, previsto, lanzar, oleada, enemigo, informeOla, salida, enBatalla, BOTIN_OLA, vigilar, riesgoOla, ROBO, fuerza, carga, escaneo, grupo };
+  raiz.Reglas = { nivel, CUPO, cupo, sinSitio, prisa, brio, idaPunto, detenerTipo, PUNTOS, todasPara, multiplo, minRep, averiarse, mejora, navesDe, botinPirata, ESCANEOS, censo, masDebil, informePunto, pirata, PLASMA_RADAR, proximoRadar, escaneables, costeRadar, escanearRadar, previstoPunto, visitar, fusionarEspera, verFusionEspera, montadas, porMontar, colaPlanta, entregar, alcanza, mejorSector, ESCANEAR, costeEscanear, escanearOla, llegada, REMATE, porReparar, reparadas, reincorporarTodas, ESPERA, enEspera, cuantasEsperan, esperar, mejorar, ordenarEspera, reforzar, verReforzar, ausencia, visita, acoger, despiezar, PLAZAS, especial, FRENAR, costeFrenar, puedeFrenar, FLOTAS, expuesto, FLOTILLA, MAX_NAVES, HUECOS, RIESGO, unidad, explora, velocidad, libresPara, mejores, flotilla, insigniaDe, batalla, maxFlotas, flotasRivales, flotaRival, riesgoPrevio, pronostico, prueba, SIMULACROS, costePartes, pendiente, informe, combatir, retirarse, detener, montarCon, principales, nombrePuesto, enBahia, rescatar, incorporar, desmontarBahias, fusionMarcada, fusionesPosibles, verFusion, tablaPoder, tieneNave: suelta, SECTORES, MUNDOS, CALIDAD, tanda, fallo, calidad, escanear, transferir, bonusMundo, renombrar, numerar, porValia, NIVEL_MAX, NAVES, MATERIAS, EDIFICIOS, MISIONES, PESOS, nuevo, avanzar, topes, bahia, ocupadas, lista, JUEGO, restablecer, TOPE_MAT, motores, recuento, materiaDe, escombrosDe, rend, piezaDe, escaneoObs, costeReparar, pagables, gastoEscudo, escudoActivo, bonusEscudo, colaTaller, efectos, cuantas, estrellas, grupoFusion, fusionar, fusionarTodo, averiadas, repararYa, repararYaTodas, puedeCrear, maxCrear, crear, TABLA, PIEZAS, DATO, LIGAS, ATAQUES_DIA, PRECIO_CAJA, completar, valor, datos, cuantasHay, totalPiezas, abrirCajas, punteras, mejorAntes, comprarCajas, fusionarPiezas, fusionAuto, orden, montables, montar, desmontar, mejorFlota, cambiarPieza, precioDesguace, mejorPieza, potenciador, insignia, reparto, ajustarReparto, poder, liga, rivales, previstoAtaque, ataquesHoy, atacar, puedeEscudo, escudo, desguazar, previsto, lanzar, oleada, enemigo, informeOla, salida, enBatalla, BOTIN_OLA, vigilar, riesgoOla, ROBO, fuerza, carga, escaneo, grupo };
   if (typeof module !== "undefined") module.exports = raiz.Reglas;
 })(typeof window !== "undefined" ? window : globalThis);
