@@ -66,6 +66,7 @@ dialog p{margin-inline:auto}
 img{max-width:100%;object-fit:contain}
 .nv img{display:block;margin:auto}
 .juntos{flex-wrap:nowrap;gap:6px}.juntos button{flex:1 1 auto;padding-inline:5px;white-space:nowrap}
+.regreso{position:sticky;top:0;z-index:3;padding:6px 0;pointer-events:none}.regreso button{pointer-events:auto;background:var(--luz);color:#2b1018;box-shadow:0 3px 12px #0007}.escena .tocado{filter:brightness(1.45)}@media(orientation:landscape){#desliza{bottom:auto!important;top:calc(14px + env(safe-area-inset-top))}}
 .sub{display:flex;gap:8px;overflow-x:auto;padding:6px 0}.sub button{flex:none}.sub [aria-pressed=true]{background:var(--luz);color:#2b1018}
 .caja{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.caja>div{flex:1 1 220px}
 .tipos{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.tipos button{padding:6px 2px;font-size:13px;font-weight:500}.tipos img{display:block;margin:auto;width:52px;height:52px}.tipos [aria-pressed=true]{background:var(--luz);color:#2b1018}

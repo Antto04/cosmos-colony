@@ -733,7 +733,9 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
     const [w, h] = margen(m); mira.x = Math.max(-w / m.a, Math.min(w / m.a, x - dx / m.a)); mira.y = Math.max(-h / m.a, Math.min(0, y - dy / m.a)); encuadrar(); return [(x - mira.x) * m.a, (y - mira.y) * m.a];
   }
   const encuadre = () => `${mira.x.toFixed(2)} ${mira.y.toFixed(2)} 640 ${FONDO}`, encuadrar = () => { const v = encuadre(); document.querySelectorAll(".escena>svg").forEach(e => { if (e.getAttribute("viewBox") !== v) e.setAttribute("viewBox", v); }); };
-  const centrar = () => { mira.x = mira.y = 0; encuadrar(); };
+  const centrar = () => { mira.x = mira.y = 0; encuadrar(); }, mirada = p => { if (p) { [mira.x, mira.y] = p; encuadrar(); } return [mira.x, mira.y]; };   // hacia dónde se mira, para volver al mismo sitio
+  // Edificio que hay en un punto de la pantalla. En el modo observador la escena está inerte y el navegador no lo dice
+  const edificioEn = (x, y) => { const g = [...document.querySelectorAll('.escena [data-a="edificio"]')].reverse().find(g => { const t = g.querySelector(".toca,.et"), r = t && t.getBoundingClientRect(); return r && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; }); return g ? g.dataset.v : ""; };
   // Cuánto se puede deslizar, en píxeles: [a lo ancho, a lo alto]. En vertical, solo a los lados; en horizontal, solo hacia el cielo, y a los lados únicamente si las plataformas no caben enteras
   const margen = (m = observa() && medir(document.querySelector("[data-idas]"))) => { if (!m) return [0, 0]; const ancha = innerWidth > innerHeight; return [ancha && m.izq0 < -340 ? 0 : (m.izq0 - m.izq) * m.a, ancha ? (m.alto - m.alto0) * m.a : 0]; };
   const hueco = m => m.alto;
@@ -1353,5 +1355,5 @@ ${llano}
 </svg><canvas class="lienzo" data-lienzo aria-hidden="true"></canvas>${campoDe(S, on, h, A)}<div class="hojas" aria-hidden="true" data-n="${clima().viento && clima().agua ? clima().tipo : ""}" style="opacity:${Math.min(1, clima().agua * 6).toFixed(2)}">${hojarasca(clima(), h)}</div><div class="lluvia${clima().nieve ? " copos" : clima().sol ? " brilla" : ""}${clima().tipo === "tormenta" ? " ventisca" : ""}" aria-hidden="true" style="${estiloLluvia(clima())}" ${clima().agua ? "" : "hidden"}><i></i><i></i><i></i></div>`;
   }
 
-  window.Escena = { talla, fugaces, retocar, obras, senal, balizar, carrera, corren, cruza, deslizar, centrar, margen, jornada, SILUETAS, COLORES, PLANETAS, estrellas, brillar, viraje, BAHIAS, puestos, escuadras, seVen, planeta, retrato, fase, girar, eclipse, estacion, estrellaFugaz, sembrar, clima, lluviaDe, caeRayo, posicion, volar, despegar, trayecto, FIGURAS, pirueta, piloto, encontrar, desvio, esquivar: l => { vuelos = l; esquivar(); return vuelos; }, exhibir, pasada, silueta, tonos, librea, pintarCasco, aire, asediar, encuentro, ASALTO, trafico, tarda, bajada, sitioIda, IDAS, formacion, pasaViajero };
+  window.Escena = { talla, fugaces, retocar, obras, senal, balizar, carrera, corren, cruza, deslizar, centrar, mirada, edificioEn, margen, jornada, SILUETAS, COLORES, PLANETAS, estrellas, brillar, viraje, BAHIAS, puestos, escuadras, seVen, planeta, retrato, fase, girar, eclipse, estacion, estrellaFugaz, sembrar, clima, lluviaDe, caeRayo, posicion, volar, despegar, trayecto, FIGURAS, pirueta, piloto, encontrar, desvio, esquivar: l => { vuelos = l; esquivar(); return vuelos; }, exhibir, pasada, silueta, tonos, librea, pintarCasco, aire, asediar, encuentro, ASALTO, trafico, tarda, bajada, sitioIda, IDAS, formacion, pasaViajero };
 })();

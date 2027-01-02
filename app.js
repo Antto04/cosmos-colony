@@ -440,7 +440,7 @@ ${porTipo(x => tarjeta(x, enviada(x, ""))) || "<p>No hay misiones en curso. Elig
     const f = document.activeElement, foco = f && f.id && f.tagName === "SELECT" ? (raton.matches ? "#" + f.id : "") :   // en un móvil, devolver el foco volvería a abrir el menú
        f && f.dataset && f.dataset.a ? `[data-a="${f.dataset.a}"][data-v="${f.dataset.v}"]` : "", ab = [...document.querySelectorAll("main details[open]")].map(d => d.dataset.d || "x");
     $("#rec").hidden = V.tab !== "planeta"; menu.recordar(); alerta(); recursos(); const sec = seccion(V.tab);
-    poner((sec[3] ? `<div class="sub">${sec[3].map(([k, n]) => btn("ir", k, n, { on: V.tab === k })).join("")}</div>` : "") + P[V.tab]());
+    poner((vuelta && V.tab !== "planeta" ? `<div class="regreso">${btn("regresar", "", "← Volver al paisaje")}</div>` : "") + (sec[3] ? `<div class="sub">${sec[3].map(([k, n]) => btn("ir", k, n, { on: V.tab === k })).join("")}</div>` : "") + P[V.tab]());
     $("#modo").textContent = modo === "online" ? "Online" : "Libre";
     document.querySelectorAll("main details").forEach(d => { if (ab.includes(d.dataset.d || "x") && !(V.tab === "informes")) d.open = true; });
     document.querySelectorAll("main [data-tira]").forEach(e => { e.scrollLeft = tiras.get(e.dataset.tira) || 0; });
@@ -459,7 +459,9 @@ ${porTipo(x => tarjeta(x, enviada(x, ""))) || "<p>No hay misiones en curso. Elig
   const finTemporada = () => { if (S.online && S.t >= S.fin && !$("#dlg").open) { const i = R.liga(S.pmax); dialogo(`${imgL(i, 150)}<h2>Temporada cerrada</h2><p><b>${R.LIGAS[i][0]}</b><br>Poder máximo ${F(S.pmax)} · ${F(S.puntos)} puntos</p>${btn("temporada", "", "Recoger insignia y empezar otra", { p: 1 })}`); } };
   const A = {
     // Tocar el menú en el que ya estás baja hasta el final; otra vez, sube al principio
+    regresar() { volver(); return 1; },
     ir(v) {
+      if (vuelta) { if (v === "planeta") return A.regresar(); if (V.tab !== "planeta" && seccion(v) !== seccion(V.tab)) vuelta = null; }   // ir a otra sección es dejar el edificio por otro camino
       if (v === V.tab) { const m = hoja.scrollHeight - hoja.clientHeight; rodar({ top: hoja.scrollTop < m - 20 ? m : 0, behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); return 1; }
       A.vaciar(); V.tab = v; pintar(); rodar(0, 0); return 1;
     },
@@ -479,7 +481,7 @@ ${porTipo(x => tarjeta(x, enviada(x, ""))) || "<p>No hay misiones en curso. Elig
     edificio(k) { if (k === "mando") return A.radar(""); A.ir({ escudo: "plan", planta: "planta", astillero: "flota", taller: "taller", observatorio: "obs", pista: "visitantes" }[k]); return 1; },
     // Radar del Mando. o: ataque que se quiere ver
     radar(o) { radio.y = hoja.scrollTop; Radar.abrir(radio); franja(); if (o) Radar.elegir({ k: "flota", v: ["e" + o] }); relojes(); return 1; },
-    rsalir() { if (Radar.atras()) dejarRadar(); return 1; },
+    rsalir() { if (Radar.atras()) { dejarRadar(); volver(); } return 1; },
     rsector(n) { Radar.elegir({ k: "sector", v: +n }); relojes(); return 1; }, rplaneta() { Radar.elegir({ k: "planeta" }); return 1; }, rflota(id) { Radar.tocar(id); relojes(); return 1; }, rcerrar() { Radar.elegir(null); return 1; },
     rescaner() { Radar.elegir({ k: "escaner" }); relojes(); return 1; },
     rescanear(k) { const l = R.escanearRadar(S, k); if (!l) return; avisar(`📡 Escaneo terminado: ${uno(l.length, "punto nuevo", "puntos nuevos")} en el radar.`); Radar.elegir(null); },
@@ -582,7 +584,7 @@ ${porTipo(x => tarjeta(x, enviada(x, ""))) || "<p>No hay misiones en curso. Elig
     reemplazar(s, t) { S = s; V = { ...vista0(), ult: V.ult, lx: V.lx, l0: V.l0 }; pasar(Math.max(0, Date.now() - t) / 1000); ultimo = Date.now(); enHora(); pintar(); guardar(); rodar(0, 0); }
   });
   Object.assign(A, menu.acciones);
-  /* Modo observador: el paisaje a pantalla completa, sin menús, rótulos ni avisos. Se sale con dos toques seguidos o con Escape. Donde el navegador
+  /* Modo observador: el paisaje a pantalla completa, sin menús, rótulos ni avisos. Se entra y se sale con dos toques seguidos; también se sale con Escape. Tocar un edificio lo abre. Donde el navegador
      no permite la pantalla completa (iPhone), el paisaje ocupa igualmente toda la ventana. El resto de la página se retira: si quedara detrás
      con desplazamiento, al girar el iPhone los toques no coincidirían con lo que se ve. La pantalla no se apaga mientras se observa. */
   let vela = null;
@@ -604,10 +606,26 @@ ${porTipo(x => tarjeta(x, enviada(x, ""))) || "<p>No hay misiones en curso. Elig
     document.addEventListener("wheel", e => { if (!fuera(e)) Escena.deslizar(-e.deltaX, -e.deltaY); }, { passive: true });
     document.addEventListener("keydown", e => { const d = { ArrowLeft: [60, 0], ArrowRight: [-60, 0], ArrowUp: [0, 60], ArrowDown: [0, -60] }[e.key]; if (d && mirando() && !$("#dlg").open) { Escena.deslizar(...d); e.preventDefault(); } });
   }
-  // Avisos para quien entra por primera vez, uno detrás de otro: que se puede deslizar y cómo se sale. Cada uno sale hasta que se hace lo que dice
-  function guiar(salir) {
-    const [w, h] = Escena.margen(), b = $("#desliza"), desliza = !salir && !V.desl && Math.max(w, h) >= 40; clearTimeout(guiar.t); if (!desliza && V.sal) { b.classList.remove("on"); return; }
-    b.textContent = !desliza ? "👆 Pulsa dos veces para salir del modo observador" : w > h ? "↔ Desliza para ver las plataformas" : "↕ Desliza para ver el cielo"; b.classList.add("on"); guiar.t = setTimeout(() => desliza ? guiar(true) : b.classList.remove("on"), 5000);
+  // Avisos para quien entra por primera vez, uno detrás de otro: que se puede deslizar, que los edificios se usan y cómo se sale. Cada uno sale hasta que se hace lo que dice
+  function guiar(desde = 0) {
+    const [w, h] = Escena.margen(), b = $("#desliza"), l = [!V.desl && Math.max(w, h) >= 40 && (w > h ? "↔ Desliza para ver las plataformas" : "↕ Desliza para ver el cielo"), !V.usa && "👆 Toca un edificio para entrar en él", !V.sal && "👆 Pulsa dos veces para salir del modo observador"], i = l.findIndex((x, j) => j >= desde && x); clearTimeout(guiar.t);
+    if (i < 0) { b.classList.remove("on"); return; } b.textContent = l[i]; b.classList.add("on"); guiar.t = setTimeout(() => guiar(i + 1), 5000);
+  }
+  /* Toques en el paisaje, tanto en la pestaña Planeta como en el modo observador: uno en un edificio lo abre y dos seguidos, en cualquier parte, entran en el modo observador o salen de él.
+     Por eso un edificio espera un momento, iluminado, por si llega el segundo toque. vuelta: se ha entrado en un edificio desde el modo observador; al salir se regresa a él, mirando al mismo sitio */
+  const toques = { t: 0, id: 0 }; let vuelta = null;
+  function tocar(k) {
+    const n = Date.now(), dos = n - toques.t < 450, si = mirando(); clearTimeout(toques.id); document.querySelectorAll(".escena .tocado").forEach(e => e.classList.remove("tocado")); toques.t = dos ? 0 : n;
+    if (dos) { if (si && !V.sal) { V.sal = 1; guardar(); } mirar(!si); return; }
+    if (!k) { if (si && !V.sal) guiar(2); return; }
+    const g = document.querySelector(`.escena [data-a="edificio"][data-v="${k}"]`); if (g) g.classList.add("tocado");
+    toques.id = setTimeout(() => { toques.t = 0; if (g) g.classList.remove("tocado"); if (V.tab !== "planeta" || mirando() !== si || $("#dlg").open || Batalla.abierta() || Radar.abierto()) return; entrar(k); }, 320);
+  }
+  function entrar(k) {
+    const v = mirando() && { p: Escena.mirada(), y: mirar.y }; if (v) { V.usa = 1; mirar(false); } vuelta = v || null; A.edificio(k); guardar();
+  }
+  function volver() {
+    const v = vuelta; if (!v) return false; vuelta = null; if (V.tab !== "planeta") { A.vaciar(); V.tab = "planeta"; pintar(); } rodar(0, v.y); mirar(true); Escena.mirada(v.p); Escena.deslizar(0, 0); guardar(); return true;
   }
   const mirando = () => document.body.classList.contains("mirar");
   const velar = () => { if (navigator.wakeLock && !document.hidden) navigator.wakeLock.request("screen").then(w => { if (vela) vela.release(); vela = w; if (!mirando() && !Batalla.abierta()) { w.release(); vela = null; } }).catch(() => {}); };
@@ -627,7 +645,7 @@ ${porTipo(x => tarjeta(x, enviada(x, ""))) || "<p>No hay misiones en curso. Elig
   function dejarBatalla() { if (!Batalla.abierta()) return; Batalla.cerrar(); document.body.classList.remove("luchar"); franja(); if (vela) vela.release(); vela = null; pintar(); rodar(0, visor.y); }
   // Safari puede dar un toque a un botón que ya no se ve: con el modo observador, la batalla o el radar abiertos, lo que queda detrás no responde
   const detras = b => !b.closest("dialog") && (mirando() || Batalla.abierta() || Radar.abierto() && !b.closest("#radar"));
-  const actuar = e => { const b = e.target.closest("[data-a]"); if (!b || b.disabled) return; if (detras(b)) { e.preventDefault(); return; } if (!A[b.dataset.a](b.dataset.v)) pintar(); guardar(); };
+  const actuar = e => { const b = e.target.closest("[data-a]"); if (!b || b.disabled || e.type === "click" && b.closest(".escena")) return; if (detras(b)) { e.preventDefault(); return; } if (!A[b.dataset.a](b.dataset.v)) pintar(); guardar(); };
 
   const enHora = () => { const d = new Date(); R.ajustarReparto(S, d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60); };
   // Tiempo que pasa: hasta 5 segundos sin latido y con el juego a la vista, el jugador está; si no, está fuera y el escudo se enciende solo
@@ -666,7 +684,7 @@ ${porTipo(x => tarjeta(x, enviada(x, ""))) || "<p>No hay misiones en curso. Elig
     if (!(g && g.S)) { let otra = 0; try { otra = localStorage.getItem(CLAVES[m === "online" ? "libre" : "online"]); } catch (e) { /* sin almacenamiento */ } if (!otra) S.tut = 1; }   // tutorial, solo para quien empieza
     if (!P[V.tab]) V.tab = "planeta"; if (!V.ult) V.ult = {}; if (V.L && !R.MISIONES[V.L.k]) V.L = null; if (V.bah === undefined) V.bah = "caza";
     if (g && g.real) { const partes = new Set(S.dfs); pasar(Math.max(0, Date.now() - g.real) / 1000); festejar(partes); }
-    ultimo = Date.now(); enHora(); menu.aplicar(); pintar(); guardar(); rodar(0, 0);
+    vuelta = null; ultimo = Date.now(); enHora(); menu.aplicar(); pintar(); guardar(); rodar(0, 0);
   }
   function empezar(d) {
     let m = d && d.modo; if (!m) try { m = localStorage.getItem("ff-planeta-modo"); } catch (e) { /* sin almacenamiento */ }
@@ -675,8 +693,8 @@ ${porTipo(x => tarjeta(x, enviada(x, ""))) || "<p>No hay misiones en curso. Elig
     $("#lucha-salir").addEventListener("click", e => { e.stopPropagation(); dejarBatalla(); });
     escucharDedo();
     document.addEventListener("click", e => {
-      if (!mirando() || e.target.closest("dialog")) return; const n = Date.now();
-      if (n - (mirar.toque || 0) < 450) { mirar.toque = 0; if (!V.sal) { V.sal = 1; guardar(); } mirar(false); } else { mirar.toque = n; if (!V.sal) guiar(true); }
+      if (!mirando() && e.target.closest(".escena")) { const g = e.target.closest("[data-a]"); tocar(g ? g.dataset.v : ""); return; }
+      if (!mirando() || e.target.closest("dialog")) return; tocar(Escena.edificioEn(e.clientX, e.clientY));
     });
     // En la batalla, igual: tras girar el móvil, Safari puede dibujar «Salir» en un sitio y atender los toques en otro. Vale toda la esquina, o dos toques seguidos en cualquier parte.
     // Se anula el clic que vendría después, para que no pulse lo que hay debajo
