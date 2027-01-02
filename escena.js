@@ -502,6 +502,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
       const f = grupo("acorazado", q, az, 1), alta = 27 + 78 * f.e, n = Math.min(GUARDIA.length, mios - mios % 2);
       return [{ ...f, k: "escolta", y: Math.max(alta, 126 + 44 * az()), sitios: f.sitios.concat(GUARDIA.slice(0, n).map(p => [...p, "caza"])), en: 0 }];
     }
+    if (d >= ESCOLTA && d < ESCOLTA + ENTRENO && q.acorazado > 0 && (libres.pilotos || []).length) return [adiestrar(grupo("acorazado", q, az, 3), libres.pilotos[Math.floor(az() * libres.pilotos.length)], az)];
     for (let n = d < ESCOLTA + VARIOS ? 2 + Math.floor(az() * 2) : 1; n; n--) {
       const hay = Object.keys(VUELOS).filter(k => q[k] > 0), otros = hay.filter(k => !r.some(f => f.k === k)), ks = otros.length ? otros : hay; if (!ks.length) break;
       const f = grupo(ks[Math.floor(az() * ks.length)], q, az), { y0, y1 } = f, N = f.sitios.length;
@@ -583,6 +584,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   }
   // Posición del grupo tras t segundos, de un borde visible al otro. Como el avance no depende del ancho, girar el dispositivo no lo cambia. null: ya ha pasado
   function trayecto(f, t, izq, der) {
+    t = reloj(f, t);
     const xs = f.sitios.map(p => p[0]), g = Math.max(1, f.e), morro = 120 * g + Math.max(...xs) * f.e, cola = 135 * g - Math.min(...xs) * f.e, largo = der - izq + morro + cola, p = Math.max(0, t) / (f.v * largo / (der - izq + 255)); if (p >= 1) return null;   // v: lo que tarda una nave sola; las formaciones largas van a la misma velocidad y tardan más
     return { x: f.s > 0 ? izq - morro + p * largo : der + morro - p * largo, y: f.y + f.sube * (p - 0.5) + 0.6 * f.e * Math.sin(t * 0.7 + f.i) };
   }
@@ -630,8 +632,9 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   // Una vez por pareja de grupos; si cambia lo que se ve (al girar el móvil o entrar en el modo observador), se vuelve a decidir todo
   let marco = "";
   function esquivar() {
-    const l = vuelos.filter(f => !f.pistas && !f.cruce && !f.fuga && f.t0), m = l.length > 1 && medir(document.querySelector("[data-vuelos]")); if (!m) return; const id = Math.round(m.izq) + "," + Math.round(m.der); if (id !== marco) { marco = id; l.forEach(f => { f.esquivas = null; f.vistas = null; }); }
+    const l = vuelos.filter(f => !f.pistas && !f.cruce && !f.fuga && f.t0), m = (l.length > 1 || l.some(f => f.entreno)) && medir(document.querySelector("[data-vuelos]")); if (!m) return; const id = Math.round(m.izq) + "," + Math.round(m.der); if (id !== marco) { marco = id; l.forEach(f => { f.esquivas = null; f.vistas = null; }); }
     // Al salir, si no iba a haber sitio para apartarse, el grupo toma otra altura: la mejor de varias. Y si tampoco, otra distancia
+    l.forEach(f => { if (f.entreno && f.entreno.fijo && (!f.parada || f.parada.id !== id)) { pararse(f, m); f.parada.id = id; } });
     l.forEach((b, j) => {
       if (b.fijada || b.y0 === undefined) return; b.fijada = 1; if (Date.now() > b.t0 + 1000 || b.k === "escolta") return; const t = Date.now() / 1000, choca = y => { const antes = b.y; b.y = y; const r = l.slice(0, j).reduce((n, a) => n + encontrar(a, b, m, t, true), 0); b.y = antes; return r; };
       let mejor = choca(b.y); for (let n = 0; n < 14 && mejor > 0; n++) { const y = b.y0 + (b.y1 - b.y0) * Math.random(), c = choca(y); if (c < mejor) { mejor = c; b.y = y; } }
@@ -639,6 +642,89 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
       for (let n = 0; n < 24 && mejor > 0; n++) { const { d, e, v, y, y0, y1 } = b, D = 1 + Math.floor(10 * Math.random()), E = talla(D), z = franjaDe(b.k, b.sitios, D); Object.assign(b, { d: D, e: E, v: v * e / E, ...z, y: z.y0 + (z.y1 - z.y0) * Math.random() }); const c = choca(b.y); if (c < mejor) mejor = c; else Object.assign(b, { d, e, v, y, y0, y1 }); }
     });
     l.forEach((b, j) => l.slice(0, j).forEach(a => { b.vistas = b.vistas || new Set(); if (!b.vistas.has(a.i)) { b.vistas.add(a.i); encontrar(a, b, m); } }));
+  }
+  /* Entrenamiento: rara vez, un caza vuela delante de un acorazado de su misma patrulla, que le dispara para que practique. La potencia va con el piloto: poca hasta el nivel 5, media hasta el 10 y fuerte desde el 11 y para los de élite.
+     El acorazado apunta a donde estará el caza si sigue igual, y él cambia de altura a tiempo, así que ninguna bala le da. Al acabar saluda con las alas. Todo se decide al empezar: no se calcula nada más.
+     POTENCIAS: n, salvas; r, balas por salva y segundos entre ellas; cada, segundos entre salvas; v, velocidad de la bala; L y w, su largo y su grosor; quita, cuánto tarda en quitarse; salto, cuánto se aparta; tonel, si lo hace girando */
+  const ENTRENO = 0.05, POTENCIAS = [
+    { n: 6, r: [1, 0], cada: 2.1, v: 115, L: 11, w: 2.2, quita: 1.05, salto: [40, 52], tonel: 0 }, { n: 5, r: [2, 0.62], cada: 2.5, v: 190, L: 16, w: 2.6, quita: 0.72, salto: [33, 44], tonel: 0.4 }, { n: 5, r: [3, 0.5], cada: 2.7, v: 300, L: 28, w: 4, quita: 0.52, salto: [28, 40], tonel: 1 }
+  ], DIANA = [178, -28], CALLES = [-88, 22], CANONES = [[25, -10], [52, -8.5]], potenciaDe = c => c.b === 2 || c.l > 10 ? 2 : c.l > 5 ? 1 : 0;
+  // Se repite el sorteo hasta que todas las balas pasen a PASA unidades del caza o más
+  const PASA = 17; function entrenar(pot, desde, az = Math.random) {
+    let mejor, libre = -1; for (let i = 0; i < 40 && libre < PASA; i++) { const D = sesion(pot, desde, az), m = Math.min(...D.tiros.map(b => { let m = 1e9; for (let u = b.t1 - 50 / D.P.v; u < b.t1 + (50 + D.P.L) / D.P.v; u += 0.02) for (const q of [0, 0.5, 1]) { const d = (u - b.t0) * D.P.v - q * D.P.L; m = Math.min(m, Math.hypot(Math.max(0, Math.abs(b.de[0] - desde[0] + b.u[0] * d - D.x(u)) - 22), b.de[1] - desde[1] + b.u[1] * d - D.alto(u))); } return m; })); if (m > libre) { libre = m; mejor = D; } } return mejor;
+  }
+  function sesion(pot, [ox, oy], az) {
+    const P = POTENCIAS[pot], saltos = [], tiros = []; let y = DIANA[1], t = 1.6, dir = az() < 0.5 ? 1 : -1;
+    for (let i = 0; i < P.n; i++) { for (let j = 0; j < P.r[0]; j++) {
+      const d = P.salto[0] + (P.salto[1] - P.salto[0]) * az(); if (y + dir * d < CALLES[0] || y + dir * d > CALLES[1]) dir = -dir; const t1 = t + j * P.r[1], a = y; y = Math.max(CALLES[0], Math.min(CALLES[1], y + dir * d)); saltos.push({ t0: t1 - P.quita * 0.98, d: P.quita, a, b: y }); tiros.push({ t1, a }); if (az() < 0.55) dir = -dir; } t += P.cada * (0.85 + 0.3 * az()); }
+    const fin = t - P.cada + 1.2, giros = P.tonel ? Array.from({ length: P.n }, (_, i) => saltos[i * P.r[0]]).filter(() => az() < P.tonel).map(s => [s.t0, Math.max(1.1, P.r[0] * P.r[1]), s.b > s.a ? 1 : -1]) : [];
+    const x = t => DIANA[0] + 20 * Math.sin(t * 0.8) * fino(t / 1.5) * (1 - fino((t - fin) / 2)), alto = (t, hasta = saltos.length) => saltos.slice(0, hasta).reduce((a, s) => a + (s.b - s.a) * fino((t - s.t0) / s.d), DIANA[1]) + (hasta === saltos.length ? (DIANA[1] - y) * fino((t - fin) / 2.2) : 0);
+    tiros.forEach((b, i) => { const c = CANONES[i % 2], A = [x(b.t1), alto(b.t1, i)]; b.de = [ox + c[0], oy + c[1]]; const dx = A[0] - b.de[0], dy = A[1] - b.de[1], l = Math.hypot(dx, dy); b.u = [dx / l, dy / l]; b.t0 = b.t1 - l / P.v; b.l = l; });
+    return { P, pot, tiros, giros, fin, dura: fin + 3.6, x, alto, saltos };
+  }
+  /* La otra versión: el acorazado frena, se queda parado sobre sus chorros y el caza revolotea delante en zigzag, en un trozo pequeño de cielo (ZONA: centro y medio ancho y alto), sin parar de cambiar de dirección. Cada bala va a donde iría el caza si no
+     virase, así que se queda siempre atrás. VUELO, según el piloto: v, velocidad; vira, segundos de cada giro; tramo, los que sigue recto, y cada, los que pasan entre balas. El recorrido va a 60 pasos por segundo: [x, y, rumbo, ladeo, morro] */
+  const ZONA = [208, -38, 74, 50], VUELO = [{ v: 72, vira: 0.56, tramo: [0.25, 0.95], cada: 1.25 }, { v: 98, vira: 0.44, tramo: [0.15, 0.8], cada: 0.8 }, { v: 128, vira: 0.36, tramo: [0.08, 0.62], cada: 0.42 }], FRENAZO = 4, ARRANCA = 1.6, REVUELO = 14;
+  /* Cada tramo lleva un rumbo (a un lado o al otro) y una inclinación, al azar; entre uno y otro vira, unas veces de cara a quien mira y otras de espaldas, o cambia de golpe de subir a bajar. La posición sale de sumar velocidades, así que va
+     siempre hacia donde apunta. De varios tramos al azar, el que no se sale de la zona y queda más repartido */
+  function zigzag(pot, az = Math.random) {
+    const P = POTENCIAS[pot], { v: V, vira, tramo, cada } = VUELO[pot], [cx, cy, A, H] = ZONA, l = []; let x = cx, y = cy, th = 0, fi = 0, t = 0, suma = 0, antes = null;
+    const hacer = (x, y, th, fi, T, F, largo, rueda) => { const r = [], a = Math.round(vira * 60), n = a + Math.round(largo * 60); let fuera = 0; for (let i = 1; i <= n; i++) { const p = Math.min(1, i / a), k = fino(p), c = th + (T - th) * k, e = fi + (F - fi) * k; x += V * Math.cos(c) * Math.cos(e) / 60; y -= V * Math.sin(e) / 60; fuera = Math.max(fuera, Math.abs(x - cx) - A, Math.abs(y - cy) - H); r.push([x, y, c, 1.1 * Math.sign(T - th) * Math.sin(Math.PI * k) + (rueda ? VUELTA * fino(i / n) : 0), e]); } return { r, x, y, T, F, fuera }; };
+    while (t < REVUELO) {
+      const quedan = REVUELO - t; let mejor = null, nota = 1e9;
+      for (let j = 0; j < 24; j++) {
+        const vuelve = az() < 0.58, T = vuelve ? th + (az() < 0.5 ? 1 : -1) * Math.PI : th, F = vuelve ? 1.9 * (az() - 0.5) : -Math.sign(fi || az() - 0.5) * (0.4 + 0.6 * az()), largo = tramo[0] + (tramo[1] - tramo[0]) * az() ** 1.4, c = hacer(x, y, th, fi, T, F, largo, 0);
+        const z = Math.max(0, c.fuera) * 10 + (quedan < 2.5 ? Math.hypot(c.x - cx, c.y - cy) : 0) + (antes && Math.hypot(c.x - antes[0], c.y - antes[1]) < 30 ? 25 : 0) + 20 * az(); if (z < nota) { nota = z; mejor = { ...c, largo }; }
+      }
+      if (pot && mejor.largo + vira > 0.75 && az() < [0, 0.25, 0.5][pot]) mejor = { ...mejor, ...hacer(x, y, th, fi, mejor.T, mejor.F, mejor.largo, 1) };
+      antes = [x, y]; l.push(...mejor.r); x = mejor.x; y = mejor.y; th = mejor.T; fi = mejor.F; t += mejor.r.length / 60;
+    }
+    { const T = Math.round(th / Math.PI) % 2 ? th + Math.PI : th, c = hacer(x, y, th, fi, T, Math.max(-0.9, Math.min(0.9, (y - cy) / 50)), 0.35, 0); l.push(...c.r); x = c.x; y = c.y; }
+    const n = l.length, m = Math.min(n, 110); for (let i = 0; i < m; i++) { const k = fino((i + 1) / m), o = l[n - m + i]; o[0] += (cx - x) * k; o[1] += (cy - y) * k; o[4] *= 1 - k * k * k; }   // y termina justo en su puesto
+    const dura = (n - 1) / 60, real = dura + ARRANCA, paso = u => Math.max(0, Math.min(n - 1, 60 * (u < ARRANCA ? u * u / 2 / ARRANCA : u > real - ARRANCA ? dura - Math.max(0, real - u) ** 2 / 2 / ARRANCA : u - ARRANCA / 2)));   // arranca y termina poco a poco
+    const en = u => { const k = paso(u), i = Math.min(n - 2, Math.floor(k)), a = l[i], b = l[i + 1]; return a.map((v, j) => j === 3 ? v + Math.atan2(Math.sin(b[j] - v), Math.cos(b[j] - v)) * (k - i) : v + (b[j] - v) * (k - i)); }, tiros = [];
+    const sitio = u => l[Math.round(paso(u))];
+    for (let t = 1.2, i = 0; t < real - 1.4; i++) {
+      let t0 = t; for (let j = 0; j < 30; j++) {   // de varios momentos y punterías, el primero que pasa cerca sin tocar
+        t0 = t + 0.03 * j; const de = CANONES[i % 2], a = sitio(t0), b = sitio(t0 + 0.1), v = [(b[0] - a[0]) * 10, (b[1] - a[1]) * 10], viaje = Math.hypot(a[0] + v[0] * 0.3 - de[0], a[1] - de[1]) / P.v, A = [a[0] + v[0] * viaje * 0.8, a[1] + v[1] * viaje + (j % 2 ? 1 : -1) * j * 2.2 * az()];
+        const L = Math.hypot(A[0] - de[0], A[1] - de[1]), u = [(A[0] - de[0]) / L, (A[1] - de[1]) / L]; let m = 1e9, t1 = t0 + viaje; for (let w = (100 - de[0]) / P.v; w < (330 + P.L) / P.v && m >= PASA; w += 2.5 / P.v) { const c = sitio(t0 + w), X = de[0] + u[0] * w * P.v - c[0]; if (X < -50 || X > 50 + P.L) continue; for (const q of [0, 0.5, 1]) { const d = w * P.v - q * P.L, z = Math.hypot(Math.max(0, Math.abs(X - u[0] * q * P.L) - 22), de[1] + u[1] * d - c[1]); if (z < m) { m = z; t1 = t0 + w; } } }
+        if (m >= PASA && m < 62) { tiros.push({ t0, t1, de, u }); break; }
+      }
+      t = t0 + cada * (0.8 + 0.4 * az());
+    }
+    return { P, pot, tiros, en, fin: real, dura: real + 3.4, fijo: 1 };
+  }
+  // El tiempo de una patrulla que se para: frena, espera y arranca. f.parada: { t: cuándo frena, dura: lo que está parada }
+  const reloj = (f, t) => { const S = f.parada; if (!S || t < S.t) return t; const u = t - S.t, k = z => z - z * z / 2 / FRENAZO; if (u < FRENAZO) return S.t + k(u); const v = u - FRENAZO - S.dura; return S.t + FRENAZO / 2 + (v < 0 ? 0 : v < FRENAZO ? v * v / 2 / FRENAZO : v - FRENAZO / 2); };
+  // Dónde va a pararse: con el acorazado de cabeza a poco más de la cuarta parte de lo que se ve. Se sabe desde que sale, para que las demás patrullas lo tengan en cuenta
+  function pararse(f, m) {
+    if (f.parada && (Date.now() - f.t0) / 1000 > f.parada.t) return; f.parada = null; const X = f.s > 0 ? m.izqV + 0.29 * (m.derV - m.izqV) : m.derV - 0.29 * (m.derV - m.izqV); let a = 0, b = 200; for (let i = 0; i < 24; i++) { const n = (a + b) / 2, q = trayecto(f, n, m.izq, m.der); if (!q || f.s * (q.x - X) > 0) b = n; else a = n; }
+    f.parada = { t: Math.max(0, a - FRENAZO / 2), dura: f.entreno.fin + 0.8 };
+  }
+  function moverFijo(f, t) {
+    const D = f.entreno, S = f.parada, u = t - S.t - FRENAZO + 0.6; f.chorro = suave((t - S.t - 1) / 2.5) * (1 - suave((t - S.t - FRENAZO - S.dura) / 2.5)); if (u < 0) return; if (u > D.dura) { if (!f.chorro) delete f.entreno; return; }
+    const [x, y, gira, ladeo, morro] = D.en(u), rumbo = Math.atan2(Math.sin(gira), Math.cos(gira)), ini = suave(u / 0.8) * (1 - suave((u - D.fin + 0.8) / 0.8)), k = lim((u - D.fin) / 2), g = 1 + 0.1 * Math.sin(rumbo), saluda = 0.75 * Math.sin(k * 3 * VUELTA) * Math.sin(Math.PI * k), giro = { rumbo: rumbo * ini, ladeo: ladeo * ini + saluda, morro: morro * ini, empuje: 1 + 0.35 * ini };
+    Object.assign(f.n[D.i], { x, y, sx: g, sy: g, giro: desviada(giro) > 0.001 ? giro : null }); const l = []; if (u < D.fin) for (let w = Math.max(0.6, u - 0.8); w < u; w += 0.05) { const [X, Y, r, , mo] = D.en(w); l.push([X - 17 * Math.cos(r) * Math.cos(mo), Y + 17 * Math.sin(mo)]); } f.rayas = [{ l, w: 1.1, o: 0.3 }]; volanBalas(f, u);
+  }
+  function moverEntreno(f, q, t, m) {
+    if (f.entreno.fijo) { if (f.parada) moverFijo(f, t); return; } const D = f.entreno, n = f.n[D.i]; if (!D.t) { const a = f.s > 0 ? (q.x - m.izqV) / (m.derV - m.izqV) : (m.derV - q.x) / (m.derV - m.izqV); if (a < 0.2) return; if (a > 0.5 || asalto) { delete f.entreno; return; } D.t = t; }
+    const u = t - D.t, { P, x, alto } = D; if (u > D.dura) { delete f.entreno; return; }
+    const vy = (alto(u + 0.04) - alto(u - 0.04)) / 0.08, vira = D.saltos.reduce((a, s) => { const k = (u - s.t0) / s.d; return k > 0 && k < 1 ? a + Math.sign(s.b - s.a) * Math.sin(2 * Math.PI * k) : a; }, 0), rueda = D.giros.reduce((a, [t0, d, s]) => a + s * VUELTA * (u < t0 + d ? fino((u - t0) / d) : 0), 0), k = lim((u - D.fin - 1.2) / 2), saluda = 0.75 * Math.sin(k * 3 * VUELTA) * Math.sin(Math.PI * k);
+    const giro = { rumbo: 0.28 * vira, ladeo: 0.75 * vira + rueda + saluda, morro: -Math.atan(vy / 130), empuje: 1 + 0.5 * Math.min(1, Math.abs(vy) / 60) }; Object.assign(n, { x: x(u), y: alto(u), giro: desviada(giro) > 0.001 ? giro : null });
+    volanBalas(f, u);
+  }
+  function volanBalas(f, u) {
+    const { tiros, P } = f.entreno; f.balas = tiros.filter(b => u > b.t0 - 0.02 && u < b.t1 + 1.1).map(b => { const d = (u - b.t0) * P.v, a = Math.max(0, d - P.L); return { l: [[b.de[0] + b.u[0] * a, b.de[1] + b.u[1] * a], [b.de[0] + b.u[0] * d, b.de[1] + b.u[1] * d]], w: P.w, o: 1 - fino((u - b.t1 - 0.25) / 0.8), de: b.de, boca: 1 - lim((u - b.t0) / 0.16) }; });
+  }
+  // Las balas de entrenamiento, de luz: un halo y un núcleo claro. boca: el fogonazo del cañón
+  const DE_LUZ = "#8fe6ff"; function pintarBala(x, { l: [a, b], w, o, de, boca }) {
+    x.lineCap = "round"; [[DE_LUZ, 2.6, 0.25], [DE_LUZ, 1.4, 0.75], ["#ffffff", 0.7, 1]].forEach(([c, g, k]) => { x.strokeStyle = c; x.globalAlpha = k * o; x.lineWidth = w * g; x.beginPath(); x.moveTo(...a); x.lineTo(...b); x.stroke(); });
+    if (boca > 0) [[DE_LUZ, 3.4, 0.4], ["#ffffff", 1.6, 0.95]].forEach(([c, g, k]) => { x.fillStyle = c; x.globalAlpha = k * boca; x.beginPath(); x.arc(de[0], de[1], w * g, 0, 7); x.fill(); }); x.globalAlpha = 1;
+  }
+  // Una patrulla de acorazados, de uno a tres, con el caza c de alumno
+  function adiestrar(f, c, az, fijo = az() < 0.5) {
+    if (fijo) { if (f.d > 7 || f.d < 3) { const D = 3 + Math.floor(5 * az()), e = talla(D); f = { ...f, d: D, v: f.v * f.e / e, e }; } }
+    const jefe = f.sitios.reduce((a, s) => s[0] > a[0] || s[0] === a[0] && s[1] < a[1] ? s : a), alta = 20 + 105 * f.e, { y1 } = franjaDe("acorazado", f.sitios, f.d); return { ...f, k: "escolta", y: Math.max(alta, Math.min(y1, alta + 50 * az())), sitios: f.sitios.concat([[...(fijo ? [ZONA[0], ZONA[1]] : DIANA), "caza", c.b || 0]]), entreno: { i: f.sitios.length, ...(fijo ? zigzag(potenciaDe(c), az) : entrenar(potenciaDe(c), jefe, az)) }, en: 0 };
   }
   // Cuánto se aparta una postura del vuelo recto, en radianes
   const desviada = ({ rumbo = 0, ladeo = 0, morro = 0 }) => Math.max(...[rumbo, ladeo, morro].map(a => Math.abs(Math.atan2(Math.sin(a), Math.cos(a)))));
@@ -716,12 +802,12 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   function moverVuelos(m) {
     const t = Date.now(), capas = PLANOS.map(() => []), nuevas = []; vuelos.concat(carreras).forEach(f => { if (!f.luz && t >= f.t0) { f.luz = 1; if (t < f.t0 + 900) senal("patrulla"); } });
     const sigue = f => {
-      const s = Math.max(0, (t - f.t0) / 1000); f.n = f.sitios.map(([x, y, k, b]) => ({ k, b, giro: null, x, y, sx: 1, sy: 1 })); f.rayas = [];
+      const s = Math.max(0, (t - f.t0) / 1000); f.n = f.sitios.map(([x, y, k, b]) => ({ k, b, giro: null, x, y, sx: 1, sy: 1 })); f.rayas = []; f.balas = null;
       if (f.fuga) { if (!moverFuga(f, s, m)) return false; }
       else if (f.cruce) { f.q = { x: 0, y: 0, e: 0 }; if (!moverCruce(f, s, m, 1)) return false; }
       else {
         const q = (f.pistas ? corren : trayecto)(f, (t - f.t0) / 1000, m.izq, m.der); if (!q) return false;
-        if (f.pistas) f.corre = q; else { const z = f.esquivas && f.esquivas.length ? desvio(f, t / 1000) : null; if (z) { q.y += z.dy; moverEsquiva(f, t / 1000, m); } f.q = { x: q.x, y: q.y, e: z ? f.e * (1 + z.de) : f.e }; if (f.acro) moverAcrobacia(f, q, (t - f.t0) / 1000, m); if (f.escapa) { const g = vigilarEscapada(f, q, t, m); if (g) nuevas.push(...g); } if (f.idos) f.idos.forEach(i => { f.n[i].oculta = true; }); }
+        if (f.pistas) f.corre = q; else { const z = f.esquivas && f.esquivas.length ? desvio(f, t / 1000) : null; if (z) { q.y += z.dy; moverEsquiva(f, t / 1000, m); } f.q = { x: q.x, y: q.y, e: z ? f.e * (1 + z.de) : f.e }; if (f.entreno) moverEntreno(f, f.q, (t - f.t0) / 1000, m); if (f.acro) moverAcrobacia(f, q, (t - f.t0) / 1000, m); if (f.escapa) { const g = vigilarEscapada(f, q, t, m); if (g) nuevas.push(...g); } if (f.idos) f.idos.forEach(i => { f.n[i].oculta = true; }); }
       }
       capas[capaDe(f.d)].push(f); return true;
     };
@@ -736,7 +822,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   function bandaDe(capas, m) {
     let a = 1e9, b = -1e9; capas.forEach(k => k.forEach(f => { if (f.fuga) { f.n.forEach(n => { a = Math.min(a, n.y - 60 * n.sy); b = Math.max(b, n.y + 60 * n.sy); }); f.haces.forEach(h => h.l.forEach(p => { a = Math.min(a, p[1] - 5); b = Math.max(b, p[1] + 5); })); f.brillos.forEach(p => { a = Math.min(a, p.y - 20); b = Math.max(b, p.y + 20); }); return; }
       const e = (f.cruce ? f.e : f.pistas ? f.e * 1.2 : f.q.e) * 75, y = v => { a = Math.min(a, v - e); b = Math.max(b, v + e); };
-      if (f.pistas) f.corre.forEach(c => y(c.y)); else f.n.forEach(n => y(f.cruce ? n.y : f.q.y + f.q.e * n.y)); f.rayas.forEach(r => r.l.forEach(p => y(f.cruce ? p[1] : f.q.y + f.q.e * p[1]))); }));
+      if (f.pistas) f.corre.forEach(c => y(c.y)); else f.n.forEach(n => y(f.cruce ? n.y : f.q.y + f.q.e * n.y)); f.rayas.concat(f.balas || []).forEach(r => r.l.forEach(p => y(f.cruce ? p[1] : f.q.y + f.q.e * p[1]))); }));
     const y0 = Math.max(0, Math.min(m.largo - 64, Math.floor((m.oy + m.a * a) / 64) * 64)), y1 = Math.min(m.largo, Math.max(y0 + 64, Math.ceil((m.oy + m.a * b) / 64) * 64)); return [y0, y1 - y0];
   }
   // Pinta una patrulla, una carrera o un cruce
@@ -747,7 +833,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
       x.save(); x.translate(c.x, c.y); x.scale(f.s * e, e); x.fillStyle = g; x.fill(new Path2D(estela(c.cola))); x.rotate(c.g * Math.PI / 180); const h = Math.floor(horaLocal() * 6) / 6; Estampas.pintar(x, Estampas.trazos(["corre", p.b, p.f.toFixed(2), tonosEn(p.b).casco].join(), () => corredora(p, h)), largoLlama(i)); x.restore();
     });
     f.caras = f.caras || f.sitios.map(() => ({})); x.save(); if (f.fuga) f.haces.forEach(h => h.va || pintarHaz(x, h)); else if (!f.cruce) { x.translate(f.q.x, f.q.y); x.scale(f.s * f.q.e, f.q.e); } f.rayas.forEach(raya);
-    f.n.forEach((n, i) => { if (n.oculta) return; x.save(); x.translate(n.x, n.y); x.scale(n.sx, n.sy); cuerpoEn(x, n.k, n.b, n.giro, f.caras[i], i + f.i * 7, (f.cruce || f.fuga ? n.sy : f.q.e) > 0.9, 1); x.restore(); }); if (f.fuga) { f.haces.forEach(h => h.va && pintarHaz(x, h)); f.brillos.forEach(b => pintarBrillo(x, b)); } x.restore();
+    f.n.forEach((n, i) => { if (n.oculta) return; x.save(); x.translate(n.x, n.y); x.scale(n.sx, n.sy); if (f.chorro && n.k === "acorazado") chorrosEn(x, n.k, 0.8 * f.chorro, j => f.chorro * (0.88 + 0.12 * Math.sin(Date.now() / 45 + i * 2 + j))); cuerpoEn(x, n.k, n.b, n.giro, f.caras[i], i + f.i * 7, (f.cruce || f.fuga ? n.sy : f.q.e) > 0.9, 1); x.restore(); }); if (f.balas) f.balas.forEach(b => pintarBala(x, b)); if (f.fuga) { f.haces.forEach(h => h.va && pintarHaz(x, h)); f.brillos.forEach(b => pintarBrillo(x, b)); } x.restore();
   }
   /* Borra del lienzo lo que tapan unos edificios (v), por su silueta. Se lee de la escena cada dos segundos, y solo si alguna nave vuela cerca */
   const tapas = {}; function tapar(x, g, v, naves) {
@@ -1446,5 +1532,5 @@ ${llano}
 </svg><canvas class="lienzo" data-lienzo aria-hidden="true"></canvas>${campoDe(S, on, h, A)}<div class="hojas" aria-hidden="true" data-n="${clima().viento && clima().agua ? clima().tipo : ""}" style="opacity:${Math.min(1, clima().agua * 6).toFixed(2)}">${hojarasca(clima(), h)}</div><div class="lluvia${clima().nieve ? " copos" : clima().sol ? " brilla" : ""}${clima().tipo === "tormenta" ? " ventisca" : ""}" aria-hidden="true" style="${estiloLluvia(clima())}" ${clima().agua ? "" : "hidden"}><i></i><i></i><i></i></div>`;
   }
 
-  window.Escena = { entero: (k, dt) => entero(k, medir(document.querySelector("[data-vuelos]")), dt), talla, fugaces, retocar, obras, senal, balizar, carrera, corren, cruza, deslizar, centrar, mirada, edificioEn, margen, jornada, SILUETAS, COLORES, PLANETAS, estrellas, brillar, viraje, BAHIAS, puestos, escuadras, seVen, planeta, retrato, fase, girar, eclipse, estacion, estrellaFugaz, sembrar, clima, lluviaDe, caeRayo, posicion, volar, despegar, trayecto, FIGURAS, pirueta, piloto, encontrar, desvio, esquivar: l => { vuelos = l; esquivar(); return vuelos; }, exhibir, pasada, silueta, tonos, librea, pintarCasco, aire, asediar, encuentro, ASALTO, trafico, tarda, bajada, sitioIda, IDAS, formacion, pasaViajero };
+  window.Escena = { entrenar, adiestrar, zigzag, entero: (k, dt) => entero(k, medir(document.querySelector("[data-vuelos]")), dt), talla, fugaces, retocar, obras, senal, balizar, carrera, corren, cruza, deslizar, centrar, mirada, edificioEn, margen, jornada, SILUETAS, COLORES, PLANETAS, estrellas, brillar, viraje, BAHIAS, puestos, escuadras, seVen, planeta, retrato, fase, girar, eclipse, estacion, estrellaFugaz, sembrar, clima, lluviaDe, caeRayo, posicion, volar, despegar, trayecto, FIGURAS, pirueta, piloto, encontrar, desvio, esquivar: l => { vuelos = l; esquivar(); return vuelos; }, exhibir, pasada, silueta, tonos, librea, pintarCasco, aire, asediar, encuentro, ASALTO, trafico, tarda, bajada, sitioIda, IDAS, formacion, pasaViajero };
 })();
