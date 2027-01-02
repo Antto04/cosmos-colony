@@ -19,9 +19,10 @@
       else if (fin) continue;
       const a = {}; for (const [, k, v] of at.matchAll(AT)) a[k] = v; for (const [, k, v] of (a.style || "").matchAll(/([\w-]+):((?:[^;(]|\([^)]*(?:\([^)]*\)[^)]*)*\))+)/g)) a[k] = v;
       const p = pila[pila.length - 1], n = { o: p.o * (a.opacity === undefined ? 1 : +a.opacity), m: a.transform ? matriz(a.transform, p.m) : p.m, ll: p.ll }; if (/\bllamea?\b/.test(a.class || "")) n.ll = a.class;
+
       if (et === "g") { pila.push(n); if (solo) pila.pop(); continue; }
-      let t; if (et === "path") t = new Path2D(a.d); else if (et === "ellipse") { t = new Path2D(); t.ellipse(+a.cx || 0, +a.cy || 0, +a.rx, +a.ry, 0, 0, 7); } else continue;
-      l.push({ t, f: a.fill === "none" ? null : color(a.fill || "#000"), s: a.stroke && a.stroke !== "none" ? color(a.stroke) : null, w: +a["stroke-width"] || 1, so: a["stroke-opacity"] === undefined ? 1 : +a["stroke-opacity"], r: a["stroke-dasharray"] && a["stroke-dasharray"] !== "none" ? a["stroke-dasharray"].split(" ").map(Number) : null, c: a["stroke-linecap"] || "butt", antes: a["paint-order"] === "stroke", ...n });
+      let t, o = [0, 0]; if (et === "path") { t = new Path2D(a.d); if (n.ll === "llama") o = a.d.match(/^M([-\d.]+) /).slice(1).map(Number).concat(0); } else if (et === "ellipse") { t = new Path2D(); t.ellipse(+a.cx || 0, +a.cy || 0, +a.rx, +a.ry, 0, 0, 7); } else continue;
+      l.push({ t, f: a.fill === "none" ? null : color(a.fill || "#000"), s: a.stroke && a.stroke !== "none" ? color(a.stroke) : null, w: +a["stroke-width"] || 1, so: a["stroke-opacity"] === undefined ? 1 : +a["stroke-opacity"], r: a["stroke-dasharray"] && a["stroke-dasharray"] !== "none" ? a["stroke-dasharray"].split(" ").map(Number) : null, c: a["stroke-linecap"] || "butt", antes: a["paint-order"] === "stroke", x0: o[0], ...n });
     }
     return l;
   }
@@ -33,7 +34,7 @@
   let escala = 0; const hojas = {}, hechas = new Map();
   function vaciar() { hechas.clear(); Object.values(hojas).forEach(h => h.l.forEach(c => { c.width = c.height = 0; })); Object.keys(hojas).forEach(k => delete hojas[k]); }
   // Antes de cada imagen. e: píxeles por unidad del dibujo al tamaño mayor
-  let gasto = 0; function preparar(e, clave) { e = Math.round(e * 8) / 8; if (e !== escala || clave !== firma) { vaciar(); colores.clear(); escala = e; firma = clave; } gasto = 0; }
+  let gasto = 0; function preparar(e, clave) { e = Math.round(e * 8) / 8; if (e !== escala || clave !== firma) { vaciar(); sueltos.clear(); colores.clear(); escala = e; firma = clave; } gasto = 0; }
   function sitio(k) {
     const lado = Math.ceil(CAJA[k] * 2 * escala) + 2, n = Math.max(1, Math.floor(LADO / lado)), h = hojas[k] = hojas[k] || { l: [], n: 0, de: [] }, total = n * n * HOJAS[k], j = h.n++ % total, p = Math.floor(j / (n * n)), i = j % (n * n);
     if (!h.l[p]) { const c = document.createElement("canvas"); c.width = c.height = n * lado; h.l[p] = c; h.l[p].x = c.getContext("2d"); } if (h.de[j]) hechas.delete(h.de[j].id); return { c: h.l[p], x: (i % n) * lado, y: Math.floor(i / n) * lado, lado, h, j };
@@ -45,10 +46,14 @@
     x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(s.x, s.y, s.lado, s.lado); x.save(); x.beginPath(); x.rect(s.x, s.y, s.lado, s.lado); x.clip(); x.translate(s.x + r, s.y + r); x.scale(escala, escala); let hay = 0;
     for (const q of l) if (q.ll) (hay ? z.tras : z.antes).push(q); else { trazar(x, q); hay = 1; } x.restore(); gasto += performance.now() - t0; return z;
   }
+  // Los trazos de una postura, para pintarla sin estampa: las naves grandes se ven más nítidas, y son pocas
+  const sueltos = new Map(); function trazos(id, hacer) { let l = sueltos.get(id); if (!l) { if (sueltos.size > 400) sueltos.clear(); sueltos.set(id, l = leer(hacer())); } return l; }
+  function llama(x, q, largo, fuerza) { const m = q.m; x.save(); x.transform(m.a, m.b, m.c, m.d, m.e, m.f); x.translate(q.x0, 0); x.scale(largo, 1); x.translate(-q.x0, 0); x.globalAlpha *= q.o * fuerza; x.fillStyle = q.f; x.fill(q.t); x.restore(); }
+  function pintar(x, l, largo, fuerza = 1) { for (const q of l) if (!q.ll) trazar(x, q); else if (fuerza) llama(x, q, largo, fuerza); }
   // Copia la estampa z en el origen del lienzo x. largo: el temblor de las llamas; fuerza: su opacidad
   function pegar(x, z, largo, fuerza = 1) {
-    const llama = q => { const m = q.m; x.save(); x.transform(m.a * largo, m.b * largo, m.c, m.d, m.e, m.f); x.globalAlpha *= q.o * fuerza; x.fillStyle = q.f; x.fill(q.t); x.restore(); }, r = z.lado / 2 / escala;
-    if (fuerza) z.antes.forEach(llama); x.drawImage(z.c, z.x, z.y, z.lado, z.lado, -r, -r, 2 * r, 2 * r); if (fuerza) z.tras.forEach(llama);
+    const r = z.lado / 2 / escala;
+    if (fuerza) z.antes.forEach(q => llama(x, q, largo, fuerza)); x.drawImage(z.c, z.x, z.y, z.lado, z.lado, -r, -r, 2 * r, 2 * r); if (fuerza) z.tras.forEach(q => llama(x, q, largo, fuerza));
   }
-  window.Estampas = { preparar, estampa, pegar, color };
+  window.Estampas = { preparar, estampa, pegar, trazos, pintar, color };
 })();
