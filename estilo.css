@@ -199,7 +199,7 @@ textarea{font:13px/1.4 monospace;width:100%;border:0;border-radius:8px;padding:8
 .asoma{animation:asoma 2.5s ease-in-out both}.cede{animation:asoma 2.5s ease-in-out reverse both}@keyframes asoma{from{opacity:0}to{opacity:1}}
 .llamea{transform-origin:0 0;animation:llama .1415s ease-in-out var(--fase,0s) infinite alternate}   /* en cuerpo.js. --fase: por dónde iba, para que no vuelva a empezar al repintar */
 /* Naves de visitantes ya posadas: motores apagados */
-.posada .llama{display:none}
+.posada .llama,.posada [data-boca]{display:none}
 .tj .ops button.p{background:var(--sol)}.tj .ops button:disabled{color:inherit}
 @media(max-width:400px){.sub{gap:6px}.sub button{padding-inline:9px;font-size:15px}}
 .tema{background:var(--pan2);border-radius:12px;padding:2px 14px;margin:8px 0}.tema[open]{padding-bottom:6px}.temas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}

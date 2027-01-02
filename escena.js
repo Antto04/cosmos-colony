@@ -393,7 +393,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   function silueta(k, h, rival) {
     const s = SILUETAS[k], T = tonos(h, rival), { n, ajena, luz, brillo, vent } = T;
     const linea = `stroke="${T.borde}" stroke-width="${T.grueso}" stroke-opacity="${T.filo.toFixed(2)}" stroke-linejoin="round" paint-order="stroke"`;
-    const g = s.m.map(([x, y, a]) => `<g class="llama" style="animation-delay:-${(Math.random() * 0.283).toFixed(3)}s" data-llama opacity="${ajena ? 0.95 : 0.55}"><path d="M${x} ${y - a / 2}L${x - a * 4} ${y}L${x} ${y + a / 2}Z" style="fill:${luz}"/><path d="M${x} ${y - a * 0.26}L${x - a * 2.4} ${y}L${x} ${y + a * 0.26}Z" style="fill:color-mix(in srgb,${brillo} 50%,#fff)"/></g><ellipse cx="${x}" cy="${y}" rx="${a * 0.7}" ry="${a / 2}" style="fill:${brillo}"/>`).join("") + CAPAS[k].map(([t, d]) => `<path d="${d}" ${t === "cristal" ? `style="fill:${T[t]}"` : `fill="${T[t === "luz" ? "luz1" : t]}"`}${["casco", "cola", "ala"].includes(t) ? " " + linea : ""}/>`).join("") + (s.l && k !== "caza" ? `<path d="${s.l}" fill="none" style="stroke:${k === "explorador" ? luz : vent || "var(--nven,#ffdc82)"}" stroke-width="${k === "explorador" ? 1.5 : 1.8}" stroke-dasharray="${k === "acorazado" ? "3 5" : "none"}" stroke-linecap="${k === "explorador" ? "round" : "butt"}" opacity="${ajena ? 1 : (0.65 + 0.35 * n).toFixed(2)}"/>` : "");
+    const g = s.m.map(([x, y, a]) => `<g class="llama" style="animation-delay:-${(Math.random() * 0.283).toFixed(3)}s" data-llama opacity="${ajena ? 0.95 : 0.55}"><path d="M${x} ${y - a / 2}L${x - a * 4} ${y}L${x} ${y + a / 2}Z" style="fill:${luz}"/><path d="M${x} ${y - a * 0.26}L${x - a * 2.4} ${y}L${x} ${y + a * 0.26}Z" style="fill:color-mix(in srgb,${brillo} 50%,#fff)"/></g><ellipse data-boca cx="${x}" cy="${y}" rx="${a * 0.7}" ry="${a / 2}" style="fill:${brillo}"/>`).join("") + CAPAS[k].map(([t, d]) => `<path d="${d}" ${t === "cristal" ? `style="fill:${T[t]}"` : `fill="${T[t === "luz" ? "luz1" : t]}"`}${["casco", "cola", "ala"].includes(t) ? " " + linea : ""}/>`).join("") + (s.l && k !== "caza" ? `<path d="${s.l}" fill="none" style="stroke:${k === "explorador" ? luz : vent || "var(--nven,#ffdc82)"}" stroke-width="${k === "explorador" ? 1.5 : 1.8}" stroke-dasharray="${k === "acorazado" ? "3 5" : "none"}" stroke-linecap="${k === "explorador" ? "round" : "butt"}" opacity="${ajena ? 1 : (0.65 + 0.35 * n).toFixed(2)}"/>` : "");
     return s.e ? `<g data-plana transform="scale(${s.e})">${g}</g>` : `<g data-plana>${g}</g>`;
   }
   /* Nave de canto: si tiene cuerpo, sustituye a la silueta dentro de c mientras se da la vuelta. giro: { rumbo, ladeo, morro, fuego }, o null si va de lado. Devuelve si lo ha dibujado.
@@ -1047,10 +1047,12 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   const mezclado = new Map(), matrizDe = s => { let m = mezclado.get(s); if (!m) { if (mezclado.size > 400) mezclado.clear(); m = new DOMMatrix(s.replace(/matrix\(([^)]*)\)/, (_, a) => `matrix(${a.trim().split(/ +/).join()})`).replace(/rotate\(([-\d.]+)\)/, "rotate($1deg)").replace(/scale\(([-\d.]+) ([-\d.]+)\)/, "scale($1,$2)")); mezclado.set(s, m); } return m; };
   const conMatriz = (x, s) => { if (s) { const m = matrizDe(s); x.transform(m.a, m.b, m.c, m.d, m.e, m.f); } };
   // grande: se pinta con sus trazos, sin estampa. fuego: fuerza de la llama cuando va de lado
-  function cuerpoEn(x, k, b, giro, o, i, grande, fuego = 0) {
+  // funde: cuánto asoma ya la silueta, de 0 a 1, en una nave que se posa o despega; resto: su colocación
+  function cuerpoEn(x, k, b, giro, o, i, grande, fuego = 0, funde = 0, resto = "") {
     // Casi recta, la silueta aparece poco a poco encima del cuerpo: así no se nota el paso de un dibujo al otro
-    if (giro && fuego) { const q = 1 - suave(desviada(giro) / 0.06); if (q > 0) { x.save(); cuerpoEn(x, k, b, giro, o, i, grande); x.restore(); x.save(); x.globalAlpha = q; x.rotate(-(giro.morro || 0)); cuerpoEn(x, k, b, null, {}, i, grande); x.restore(); return; } }
-    const T = tonosEn(b), L = largoLlama(i), id0 = ["plana", k, b, T.casco].join(), hacer = () => silueta(k, Math.floor(horaLocal() * 6) / 6, BAHIAS[b]); if (!giro) { const id = id0; if (grande) return Estampas.pintar(x, Estampas.trazos(id, hacer), L, fuego); if (!fuego) return Estampas.pegar(x, o.z = Estampas.estampa(id, k, hacer, null), L, 0);
+    if (giro && funde > 0) { x.save(); cuerpoEn(x, k, b, giro, o, i, grande); x.restore(); x.save(); x.globalAlpha = funde; conMatriz(x, resto); cuerpoEn(x, k, b, null, {}, i, grande); x.restore(); return; }
+    if (giro && fuego) { const q = 1 - suave(desviada(giro) / 0.06); if (q > 0) { x.save(); cuerpoEn(x, k, b, giro, o, i, grande); x.restore(); x.save(); x.globalAlpha = q; x.rotate(-(giro.morro || 0)); cuerpoEn(x, k, b, null, {}, i, grande, 1e-9); x.restore(); return; } }
+    const T = tonosEn(b), L = largoLlama(i), id0 = ["plana", k, b, T.casco].join(), hacer = () => silueta(k, Math.floor(horaLocal() * 6) / 6, BAHIAS[b]); if (!giro) { const id = id0; if (grande) return Estampas.pintar(x, Estampas.trazos(id, hacer), L, fuego); if (fuego < 1) return Estampas.pegar(x, o.z = Estampas.estampa(fuego ? id : id + ",apagada", k, () => fuego ? hacer() : hacer().replace(/<ellipse[^>]*>/g, ""), null), L, 0);   // posada: ni llamas ni bocas encendidas
       const n = Math.round(L * 20); return Estampas.pegar(x, o.z = Estampas.estampa(id + "," + n, k, hacer, null, n / 20), 1); }   // siete largos de llama
     const [id, d, , morro] = Cuerpo.dibuja(k, T, giro), gira = m => x.rotate((m - (giro.morro || 0)) * Math.cos(giro.rumbo || 0)); if (grande) { gira(morro); return Estampas.pintar(x, Estampas.trazos(id, () => d), L); }
     const z = Estampas.estampa(id, k, () => d, o.z && o.z.id.startsWith("plana") ? null : o.z); o.z = z; if (z.id === id) o.morro = morro; gira(o.morro); Estampas.pegar(x, z, L);
@@ -1084,7 +1086,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
         x.save(); conMatriz(x, resto); if (q.chorro > 0.02 && !monta) chorrosEn(x, nave, Math.min(1, q.chorro * 1.5), j => q.chorro * lim(0.25 + q.aire / 30) * (0.88 + 0.12 * Math.sin(t / 45 + i * 2 + j)));
         if (patas > 0.01) { x.globalAlpha = patas; x.strokeStyle = "#2a2340"; x.lineWidth = 2.4; x.lineCap = "butt"; x.beginPath(); PATAS[nave].forEach(([a, y]) => { x.moveTo(a, y - 2); x.lineTo(a, G.b / G.e); x.moveTo(a - 3, G.b / G.e); x.lineTo(a + 3, G.b / G.e); }); x.stroke(); x.globalAlpha = 1; } x.restore();
       }
-      cuerpoEn(x, nave, b, giro, f.caras[i], i + f.i * 7); x.restore();
+      cuerpoEn(x, nave, b, giro, f.caras[i], i + f.i * 7, 0, 0, pos ? 1 - suave(q.aire / 9) : 0, resto); x.restore();
     });
   }
   // Las dos plataformas, con sus luces
@@ -1224,7 +1226,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
       nave.setAttribute("transform", `translate(${px.toFixed(2)} ${py.toFixed(2)}) ${vuelta ? "" : en} scale(${T.e})`); sombra.setAttribute("opacity", (0.5 * lim(1 - (y1 - py) / 160)).toFixed(2));
       polvo(c.children[1], px, Y, fin ? 0 : ch, y1 - py, T.e * POLVO[x.k], i % 10);
       const a = nave.firstElementChild; if (ch) { a.removeAttribute("display"); a.setAttribute("opacity", ch.toFixed(2)); [...a.children].forEach((z, j) => z.lastElementChild.setAttribute("transform", `scale(1 ${(ch * (0.88 + 0.12 * Math.sin(t / 45 + i * 2 + j))).toFixed(3)})`)); } else a.setAttribute("display", "none");
-      nave.querySelectorAll("[data-llama]").forEach(z => z.setAttribute("opacity", (0.95 * (1 - ch)).toFixed(2)));
+      nave.querySelectorAll("[data-llama],[data-boca]").forEach(z => z.setAttribute("opacity", (0.95 * (1 - ch)).toFixed(2)));
     });
   }
   function vigilarViajero(t) {
