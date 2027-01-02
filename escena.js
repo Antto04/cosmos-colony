@@ -451,12 +451,14 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   const CARRERA = 0.25, PAREJAS = 0.8, META = [22, 10];
   // Cada propulsor tiene su velocidad de vuelo, según la de su ficha (nivel y estrellas): el peor cruza el cielo en 22 segundos y el mejor, en 10. Como de uno a otro hay 240 veces, va por proporciones: doblar la velocidad ahorra siempre un 10% del tiempo
   const empuje = v => { const a = Reglas.valor(0, 1, 1), b = Reglas.valor(0, 15, 5); return lim(Math.log(v / a) / Math.log(b / a)); }, cruza = v => META[0] * (META[1] / META[0]) ** empuje(v);
+  // Cuánto fluctúa una corredora según su empuje: las lentas vuelan casi rectas y las rápidas vibran un poco
+  const temple = q => 0.05 + 0.55 * q ** 1.5;
   const calle = (e, n) => Math.min(36 * e, 190 / Math.max(1, n - 1)), caben = e => 1 + Math.floor(190 / (23 * e));   // separación entre alturas y cuántas hay sin pisarse
   function carrera(cazas, n, az = Math.random, D = sortea(az)) {
     const E = talla(D); n = Math.min(n, caben(E));
     const l = cazas.map(c => [az(), c]).sort((a, b) => a[0] - b[0]).map(x => x[1]), v0 = l[0].v; if (az() < PAREJAS) l.sort((a, b) => Math.abs(a.v - v0) - Math.abs(b.v - v0));
     const c = l.slice(0, n).sort((a, b) => b.v - a.v), hueco = calle(E, c.length), alto = hueco * (c.length - 1), y0 = 27 + 15 * E + (190 + BAJAN[capaDe(D)] - alto) * az(), calles = c.map((_, i) => [az(), i]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
-    let T = 0; const pistas = c.map((x, i) => { T = Math.max(i ? T + 0.06 + 0.1 * az() : 0, cruza(x.v) * MEDIA / E); return { ...x, T, f: 1.3 + 1.2 * empuje(x.v), y: y0 + calles[i] * hueco, a: Math.min(8 * E, hueco * 0.24) * (0.8 + 0.4 * az()), w: 1.7 + 0.8 * az(), o: 7 * az(), d: 0.03 * (az() - 0.5) * 2, z: 7 * az() }; });
+    let T = 0; const pistas = c.map((x, i) => { T = Math.max(i ? T + 0.06 + 0.1 * az() : 0, cruza(x.v) * MEDIA / E); return { ...x, T, f: 1.3 + 1.2 * empuje(x.v), y: y0 + calles[i] * hueco, a: Math.min(8 * E, hueco * 0.24) * (0.8 + 0.4 * az()) * temple(empuje(x.v)), w: (1.7 + 0.8 * az()) * (0.5 + 0.5 * empuje(x.v)), o: 7 * az(), d: 0.03 * (az() - 0.5) * 2, z: 7 * az() }; });
     return { i: ++serie, k: "caza", s: az() < 0.5 ? 1 : -1, d: D, e: E, en: 0, sitios: pistas.map(p => [0, 0, "caza", p.b]), pistas };
   }
   /* Cazas fugaces: otra de cada cuatro veces, los cazas que salen (también si es uno solo) cruzan el cielo en línea recta en 1 a 3 segundos. La mitad de los grupos van en formación; en el resto, cada uno por su altura y a su velocidad.
