@@ -603,7 +603,7 @@ ${porTipo(x => tarjeta(x, enviada(x, ""))) || "<p>No hay misiones en curso. Elig
   const asomar = () => { const b = $("#salir"); b.classList.add("on"); clearTimeout(asomar.t); asomar.t = setTimeout(() => b.classList.remove("on"), 3000); };
   // Color de la franja de la hora del móvil. Safari solo lo toma al aparecer el elemento: en cada cambio se pone uno nuevo
   function franja() {
-    const v = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), c = Batalla.abierta() ? "#05040f" : Radar.abierto() ? "#04040c" : mirando() ? v("--cima") || "#060512" : v("--bg"); if (franja.c === c) return;
+    const v = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), c = Batalla.abierta() ? "#05040f" : Radar.abierto() ? "#04040c" : mirando() ? document.documentElement.style.getPropertyValue("--cima").trim() || "#060512" : franja.bg = franja.bg || v("--bg"); if (franja.c === c) return;
     franja.c = c; $("meta[name=theme-color]").content = c; const e = $("#techo"), n = e.cloneNode(); n.style.backgroundColor = c; e.replaceWith(n);
   }
   function mirar(si) {

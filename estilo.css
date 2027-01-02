@@ -246,3 +246,5 @@ textarea{font:13px/1.4 monospace;width:100%;border:0;border-radius:8px;padding:8
 /* Editor de los colores de las naves (menu.js) */
 .ops.igual{flex-wrap:nowrap;gap:6px}.ops.igual button{flex:1 1 0;min-width:0;padding-inline:2px;font-size:clamp(11px,3.3vw,15px)}
 .hsl{font-size:15px;display:grid;grid-template-columns:82px 1fr;align-items:center;min-height:44px}.hsl input{-webkit-appearance:none;appearance:none;width:100%;height:16px;min-height:0;padding:0;border-radius:8px;margin:0}.hsl input::-webkit-slider-thumb{-webkit-appearance:none;width:32px;height:32px;border-radius:50%;background:#fff;box-shadow:0 1px 5px #0008}.hsl input::-moz-range-thumb{width:32px;height:32px;border:0;border-radius:50%;background:#fff}
+
+.lienzo{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none}

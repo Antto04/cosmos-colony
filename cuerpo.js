@@ -137,10 +137,14 @@
   /* Las posturas se redondean (3° de rumbo y ladeo, 6° de morro) y las naves que coinciden comparten el dibujo. Devuelve [clave, dibujo, grados]: si la clave no cambia, no hay nada que repintar;
      grados: lo que falta de morro, que se consigue girando el dibujo ya hecho, casi gratis */
   const hechos = new Map(), PASO = [60, 60, 30].map(n => Math.PI / n);
+  // El dibujo ya montado, para copiarlo: cuesta mucho menos que volver a leerlo
+  const moldes = new Map(); function copia(id, d) {
+    let m = moldes.get(id); if (!m) { if (moldes.size > 600) moldes.clear(); m = document.createElementNS("http://www.w3.org/2000/svg", "g"); m.innerHTML = d; moldes.set(id, m); } return [...m.cloneNode(true).childNodes];
+  }
   function dibuja(k, T, { rumbo = 0, ladeo = 0, morro = 0, fuego = 1, empuje = 1 }) {
     const p = PASO.map(v => v / (NAVES[k].fino || 1)), a = [rumbo, ladeo, morro].map((v, i) => Math.round(v / p[i])), f = [Math.round(fuego * 5) / 5, Math.round(empuje * 3) / 3], id = [k, T.casco, T.luz, T.cristal, T.filo, T.sol, ...a, ...f].join();
-    let d = hechos.get(id); if (!d) { if (hechos.size > 500) hechos.clear(); hechos.set(id, d = hacer(k, T, ...a.map((v, i) => v * p[i]), ...f)); }
-    return [id, d, (a[2] * p[2] - morro) * Math.cos(rumbo) * 180 / Math.PI];
+    let d = hechos.get(id); if (!d) { if (hechos.size > 2500) hechos.clear(); hechos.set(id, d = hacer(k, T, ...a.map((v, i) => v * p[i]), ...f)); }
+    return [id, d, (a[2] * p[2] - morro) * Math.cos(rumbo) * 180 / Math.PI, a[2] * p[2]];   // el último: con qué morro está dibujada
   }
-  window.Cuerpo = { dibuja, tiene: k => k in NAVES };
+  window.Cuerpo = { dibuja, copia, tiene: k => k in NAVES };
 })();
