@@ -655,7 +655,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   /* Escapadas: a veces, uno o varios cazas dejan su patrulla y ponen rumbo al centro de un planeta o de la luna. Se ladean, dan la espalda y aceleran hasta perderse: como van derechos hacia ese punto,
      encogen y se acercan a él a la par, igual que se ve algo que se aleja. Al final queda una estela de luz y un brillo. De 30 a 120 segundos después hacen el camino contrario y se van por un lado.
      VIRA, segundos del viraje; PIERDE, los que tarda en perderse de vista. fuera: los que están de viaje; no gastan nada hasta que vuelven */
-  const ESCAPADA = 1 / 2, VIRA = 1.5, PIERDE = 3.4, VIAJE = [30, 120]; let fuera = [];
+  const ESCAPADA = 1 / 2, VIRA = 1.5, PIERDE = 3.4, VIAJE = [30, 120], REPARTO = 0.5; let fuera = [];
   const alejado = u => u <= 0 ? 0 : 0.12 * u * u + 0.9 * Math.max(0, u - 1.2) ** 4, avance = u => { if (u <= 0) return u; const q = Math.min(1, u / VIRA); return Math.min(u, VIRA) - VIRA * q ** 4 * (q * q - 3 * q + 2.5); };
   /* Solo se va a un astro que se vea al 100%, anillo incluido: entero en pantalla y sin nubes, montañas, edificios ni otro astro delante. Se mira en unos 90 puntos suyos.
      Como las órbitas, las nubes y el tiempo dependen del reloj, se sabe también cómo se verá a la vuelta (dt, segundos desde ahora) */
@@ -705,9 +705,11 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
   // Decide si una patrulla que acaba de entrar en lo que se ve tiene escapada. f.escapa: 1, pendiente de decidir; { ids, a, espera }, ya elegida
   function vigilarEscapada(f, q, t, m) {
     const p = f.s > 0 ? (q.x - m.izqV) / (m.derV - m.izqV) : (m.derV - q.x) / (m.derV - m.izqV); if (p < 0.3) return null; const E = f.escapa; delete f.escapa; f.forzada = E.a; if (p > 0.75 || asalto || f.esquivas && f.esquivas.length && !E.a) return null;
-    const l = E.a ? [[E.a, E.espera]] : destinos(m); if (!l.length) return null; const [a, espera] = l[Math.floor(Math.random() * l.length)];
+    const l = E.a ? [[E.a, E.espera]] : destinos(m); if (!l.length) return null;
     const N = f.sitios.length, n = E.n || 1 + Math.floor(Math.random() * Math.min(4, N - 1)), ids = f.sitios.map((_, i) => [i && Math.random() + (f.sitios[i][0] < f.sitios[0][0] ? 0.3 : 0), i]).slice(1).sort((a, b) => b[0] - a[0]).slice(0, n).map(a => a[1]);
-    return soltar(f, q, t, m, ids, a, espera);
+    // Si hay varios destinos, la mitad de las veces se reparten: uno al menos a cada uno, y los de la izquierda al de más a la izquierda, para no cruzarse
+    l.sort(() => Math.random() - 0.5); const van = Math.min(l.length, n) > 1 && Math.random() < REPARTO ? 2 + Math.floor(Math.random() * (Math.min(l.length, n) - 1)) : 1, x = k => posicion(k, horaLocal()).x, D = l.slice(0, van).sort((a, b) => x(a[0]) - x(b[0])), cortes = ids.slice(1).map((_, i) => i + 1).sort(() => Math.random() - 0.5).slice(0, van - 1).sort((a, b) => a - b);
+    if (van > 1) ids.sort((a, b) => f.s * (f.sitios[a][0] - f.sitios[b][0])); return D.map(([a, espera], i) => soltar(f, q, t, m, ids.slice(i ? cortes[i - 1] : 0, cortes[i]), a, espera));
   }
   const TALLA = { cruce: 2, acorazado: 0, escolta: 0, carguero: 1, explorador: 2, caza: 2 };
   // Calcula dónde va cada patrulla y en qué postura, y las reparte por capas (capaDe). f.n: sus naves, { giro, x, y }; f.rayas: las estelas; f.q: el sitio del grupo, { x, y, e }
@@ -719,7 +721,7 @@ ${arcoiris(w, h)}<g data-nubarrones>${nubarrones(h, w)}</g><g data-rayo></g>`;
       else if (f.cruce) { f.q = { x: 0, y: 0, e: 0 }; if (!moverCruce(f, s, m, 1)) return false; }
       else {
         const q = (f.pistas ? corren : trayecto)(f, (t - f.t0) / 1000, m.izq, m.der); if (!q) return false;
-        if (f.pistas) f.corre = q; else { const z = f.esquivas && f.esquivas.length ? desvio(f, t / 1000) : null; if (z) { q.y += z.dy; moverEsquiva(f, t / 1000, m); } f.q = { x: q.x, y: q.y, e: z ? f.e * (1 + z.de) : f.e }; if (f.acro) moverAcrobacia(f, q, (t - f.t0) / 1000, m); if (f.escapa) { const g = vigilarEscapada(f, q, t, m); if (g) nuevas.push(g); } if (f.idos) f.idos.forEach(i => { f.n[i].oculta = true; }); }
+        if (f.pistas) f.corre = q; else { const z = f.esquivas && f.esquivas.length ? desvio(f, t / 1000) : null; if (z) { q.y += z.dy; moverEsquiva(f, t / 1000, m); } f.q = { x: q.x, y: q.y, e: z ? f.e * (1 + z.de) : f.e }; if (f.acro) moverAcrobacia(f, q, (t - f.t0) / 1000, m); if (f.escapa) { const g = vigilarEscapada(f, q, t, m); if (g) nuevas.push(...g); } if (f.idos) f.idos.forEach(i => { f.n[i].oculta = true; }); }
       }
       capas[capaDe(f.d)].push(f); return true;
     };
