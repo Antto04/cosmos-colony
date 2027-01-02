@@ -154,6 +154,12 @@ delete S.al2; S.ale = 60000; R.completar(S); R.completar(S); ok.equal(S.ale, 600
 ok.equal(R.topes(S).ale, 150000);
 // Partida antigua con todas en reparación a la vez: pasa a la cola
 S.naves.forEach(h => { h.rota = 1; h.rep = { t0: S.t, t1: S.t + 40 }; }); R.completar(S); R.avanzar(S, 1); ok.equal(S.naves.filter(h => h.rep).length, 1);
+// Motores: 2% más de velocidad por nivel, con estrellas; lo que se puede crear solo mira el nivel
+{ const X = (...l) => { const s = R.nuevo(); s.naves = []; s.piezas.fill(0); l.forEach(([n, e, c]) => { s.piezas[75 + (n - 1) * 5 + e - 1] = c; }); s.ola.n = s.ola2.n = s.hue.n = 1e9; s.mat = [1e4, 1e4, 1e4]; return s; };
+  const v = (...l) => Math.round(1000 * R.brio(X(...l))) / 1000; ok.deepEqual([v(), v([10, 3, 4]), v([10, 3, 5]), v([15, 5, 5]), v([10, 1, 5]), v([12, 1, 5], [10, 5, 5])], [1, 1, 1.2, 1.36, 1.1, 1.24]);
+  S = X([12, 1, 5], [10, 5, 5]); ok.equal(R.nivel(S, "planta"), 12); ok(!R.puedeCrear(S, "carguero", 2)); ok.equal(R.crear(S, "carguero", 2, 2), 2); const [a, b] = S.cont, t = S.t; ok(Math.abs(a.rep.t1 - t - a.l / 1.24) < 1e-9);
+  const q = R.colaPlanta(S); ok(Math.abs(q[1].t - t - (a.l + b.l) / 1.24) < 1e-9); R.avanzar(S, q[1].t - t + 1e-6); ok.equal(R.montadas(S).length, 2);
+  ok.deepEqual(R.efectos(S, "planta", 12).map(x => x[1]), ["hasta nivel 15", "+24%"]); }
 // Planta: de una en una, un minuto por nivel; montadas, 25 aleaciones por nivel, y al instante, 100
 S = R.nuevo(); ok.equal(S.ale, 150000); ok.equal(R.nuevo(true).ale, 150000);
 S.rd = { planta: 1 }; S.naves = []; S.mat[0] = 350; S.ola.n = S.ola2.n = S.hue.n = 1e9; ok.equal(R.crear(S, "acorazado", 0, 10), 3); ok.equal(S.mat[0], 50); ok.equal(R.ocupadas(S, "acorazado"), 3);

@@ -13,7 +13,7 @@ Los puntos marcados como **propuesta** aún no están confirmados.
 - **Cargueros, exploradores y acorazados:** 15 niveles, naves enteras (sin piezas), creadas con materias.
 - **Astillero:** una bahía por tipo de nave. Admite cualquier pieza y nave desde el principio. Su nivel sale de los propulsores y acorta las misiones de radar.
 - **🔝 Piezas punteras:** al abrir contenedores y en los informes de misión, señala las piezas nuevas que entran entre las 100 mejores de su tipo (sueltas y montadas en la flota principal), con la misma cuenta que Fusion Fleet.
-- **🏭 Planta de procesamiento:** sustituye a los contenedores de materia. El jugador elige el tipo de nave; el nivel y las estrellas salen al azar con los pesos de Fusion Fleet. Se construyen de una en una, por orden de pedido, un minuto por nivel. Una vez montada, la nave espera a que el jugador la termine por 25 aleaciones por nivel; al instante, 100 por nivel, como en el taller. El nivel se ve desde el pedido y las estrellas, al montarla. Para compensar a los principiantes, la partida empieza con el almacén de aleaciones lleno (150.000). Mientras construye, sale humo de sus chimeneas.
+- **🏭 Planta de procesamiento:** sustituye a los contenedores de materia. El jugador elige el tipo de nave; el nivel y las estrellas salen al azar con los pesos de Fusion Fleet. Se construyen de una en una, por orden de pedido, un minuto por nivel; cada nivel de motores da un 2% más de velocidad. La nave en curso conserva su hora de fin si cambian los motores. Una vez montada, la nave espera a que el jugador la termine por 25 aleaciones por nivel; al instante, 100 por nivel, como en el taller. El nivel se ve desde el pedido y las estrellas, al montarla. Para compensar a los principiantes, la partida empieza con el almacén de aleaciones lleno (150.000). Mientras construye, sale humo de sus chimeneas.
 - **Cuentas de aleaciones:** la planta y el taller empiezan con un cuadro: las que tienes, lo que costarán las naves listas y las que están en marcha (esperando o al instante), lo que pide el otro edificio y cuántas te quedarán o te faltarán si esperas. Al crear una nave se ve también cuántas pedirá al terminarla.
 - **Laboratorio:** se conserva y tendrá más bonificaciones.
 - **🏗️ Planificación:** los edificios no tienen obras. Su nivel lo dan tus piezas de un tipo, y hacen falta 5 (ver «Edificios y piezas»).
@@ -134,7 +134,7 @@ Cada edificio usa tus mejores piezas de un tipo, sueltas o montadas, sin gastarl
 | Escudo planetario | Alas | 5% de defensa y +1% por nivel |
 | Taller | Chasis | −2% de tiempo de reparación por nivel |
 | Observatorio | Electrónica | Escaneo de Fusion Fleet: del 26% (nivel 1, 1★) al 120% (nivel 15, 5★), con informes exactos |
-| Planta | Motores | 5 motores de nivel 1-5, 6-10 u 11-15 (o superior) permiten crear naves de ese grupo. No cuentan las estrellas |
+| Planta | Motores | 5 motores de nivel 1-5, 6-10 u 11-15 (o superior) permiten crear naves de ese grupo, sin contar las estrellas. Además, +2% de velocidad de construcción por nivel, con estrellas: los 5 que más rinden pueden ser otros |
 | Astillero | Propulsores | +2% de velocidad por nivel en las misiones de radar |
 | Puesto de mando | Todas: la media de los otros cinco | Solo cambia de aspecto. Misiones sin límite |
 
