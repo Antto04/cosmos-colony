@@ -138,7 +138,7 @@ ${fijo(`<div class="ops">${btn("combatir", m.i, "Combatir ⚔️", { p: 1 })}${b
     const ya = l => l.reduce((a, x) => a + R.costeReparar(x), 0), a = alTerminar(listas), b = alTerminar(cola), otro = alTerminar(otras), todo = a + b, queda = S.ale - todo - otro, espera = cola.length ? ", si esperas" : "", li = (n, v, c = "") => `<div><dt>${n}</dt><dd class="${c}">${v}</dd></div>`;
     return `<div class="zona cuentas"><h3>Aleaciones</h3><dl>${li("Tienes", `<b>${F(S.ale)}</b> <small>de ${F(R.topes(S).ale)}</small>`)}${listas.length ? li(`${nl} (${listas.length})`, `<b>${F(a)}</b>`) : ""}${cola.length ? li(`${nc} (${cola.length})`, `<b>${F(b)}</b><br><small>o ${F(ya(cola))} al instante</small>`) : ""}${otro ? li(`${donde} (${otras.length})`, `<b>${F(otro)}</b>`) : ""}${todo + otro ? queda < 0 ? li(`Te faltarán${espera}`, `<b>${F(-queda)}</b>`, "mal") : li(`Te quedarán${espera}`, `<b>${F(queda)}</b>`, "bien") : li("Por pagar", "<b>Nada</b>")}</dl></div>`;
   }
-  const mejora = k => { const [l, s] = R.piezaDe(S, k); return l ? `Tus ${R.JUEGO} mejores ${piezasDe(k)} llegan a N${l} ${s}★.` : `Reúne ${R.JUEGO} ${piezasDe(k)} para mejorarlo.`; };
+  const mejora = k => { const [l, s] = R.piezaDe(S, k); return l ? `Tu mejor marca: ${R.JUEGO} ${piezasDe(k)} N${l} ${s}★.` : `Reúne ${R.JUEGO} ${piezasDe(k)} para mejorarlo.`; };
 
   // Ataques: S.ola, de cazas; S.ola2, de acorazados. Pueden coincidir
   const OLAS = Object.keys(R.FLOTAS), naveDe = k => R.NAVES[R.FLOTAS[k].nave], olaDe = m => OLAS.find(k => R.FLOTAS[k].nave === R.MISIONES[m.k].nave), nd = (k, n) => uno(n, naveDe(k).n.toLowerCase(), naveDe(k).pl.toLowerCase());
@@ -192,7 +192,7 @@ ${fijo(`<div class="ops">${btn("combatir", m.i, "Combatir ⚔️", { p: 1 })}${b
     return `<h2>${M.ic} ${M.n}</h2><div class="zona"><h3>${uno(p.n, "carguero", "cargueros")} de nivel ${p.de === p.a ? p.a : `${p.de} a ${p.a}`}</h3><p>Medio destruidos tras una batalla y sin nadie a bordo.</p><p>Botín: <b>${botin(p.gan)}</b>${R.bonusMundo(S) ? `, y un ${Math.round(R.bonusMundo(S) * 100)}% más de escombros por el mundo` : ""}.</p><p>Desaparece en <b data-r="${p.t1}"></b>.</p></div><div class="ops">${btn("rvisitar", p.i, q.av === "Elige naves" || q.av === "Necesitas 10 naves" ? "Necesitas 10 cazas libres" : q.av || R.sinSitio(S) || "Enviar flotilla más débil", { p: 1, no: q.av || R.sinSitio(S) })}${btn("rpreparar", p.i, "Elegir naves", { no: q.av || R.sinSitio(S) })}</div><p class="mu">Una flotilla cualquiera lo trae todo en ${Ts(q.min)}, sin combatir.</p>`; };
   const radio = {
     nombres: R.SECTORES,
-    planeta: () => ({ nombre: planeta().slice(0, 20), escudo: R.escudoActivo(S), vida: Object.keys(R.EDIFICIOS).reduce((a, k, i, l) => a + (R.piezaDe(S, k)[0] || 0) / 15 / l.length, 0) }),
+    planeta: () => ({ nombre: planeta().slice(0, 20), escudo: R.escudoActivo(S), vida: Object.keys(R.EDIFICIOS).reduce((a, k, i, l) => a + R.nivel(S, k) / 15 / l.length, 0) }),
     datos: () => ({ t: S.t + (Date.now() - ultimo) / 60000,
       puntos: [...S.rad.p, ...S.mis.filter(m => m.pt && (!m.tv || S.t < m.tv)).map(m => m.pt)].map(p => ({ i: p.i, k: p.k, q: p.q, txt: S.rad.p.includes(p) ? Math.max(1, Math.ceil(p.t1 - S.t)) + " min" : "", rot: `${R.MISIONES[p.k].n}: ${puntoDe(p.k, R.censo(p, S.t))}` })),
       misiones: S.mis.map(m => ({ i: m.i, pt: m.pt && m.pt.q, sn: m.sn, t0: m.t0, t1: m.t1, tv: m.tv, t2: m.t2, reg: m.reg, n: flotillas(m.ids.length), espera: R.pendiente(S, m), rot: `Tu flota de ${R.MISIONES[m.k].n.toLowerCase()}, ${lugar(m)}` })),
@@ -224,7 +224,7 @@ ${OLAS.map(k => ataque(k, on)).join("")}
 ${tareas.length ? `<h3>Pendiente</h3><div class="ops">${tareas.map(x => btn("ir", x[0], x[1])).join("")}</div>` : ""}`;
     },
     plan() {
-      return `<h2>Planificación</h2><p class="mu">Cada edificio usa tus mejores piezas de un tipo, sueltas o montadas, sin gastarlas. Necesita ${R.JUEGO}: rinde lo que alcanzan ${R.JUEGO} piezas a la vez.</p>
+      return `<h2>Planificación</h2><p class="mu">Cada edificio usa tus mejores piezas de un tipo, sueltas o montadas, sin gastarlas. Necesita ${R.JUEGO}: rinde lo que alcanzan ${R.JUEGO} piezas a la vez. <b>Las mejoras son para siempre</b>: aunque luego fusiones o pierdas esas piezas, el edificio conserva su mejor marca.</p>
 <div class="zona"><h3>Rendimiento según las estrellas</h3><div class="rends">${[-50, -25, 0, 10, 20].map((x, i) => `<div>${i + 1}★<b class="${x < 0 ? "mal" : x ? "bien" : ""}">${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x)}%</b></div>`).join("")}</div></div>
 ` + Object.entries(R.EDIFICIOS).map(([k, e]) => {
         const [l, s, r, m] = R.piezaDe(S, k), mx = R.efectos(S, k, e.tope, 18), pl = piezasDe(k), g = l ? Math.ceil(l / 5) : 0;

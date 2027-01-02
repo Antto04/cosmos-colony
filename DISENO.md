@@ -127,7 +127,7 @@ Cada una admite solo un tipo de nave, en flotillas de 10 y con 100 naves como m�
 
 ## Edificios y piezas
 
-Cada edificio usa tus mejores piezas de un tipo, sueltas o montadas, sin gastarlas. Hacen falta 5: cuenta la quinta mejor. Las estrellas cambian el rendimiento: 1★ −50%, 2★ −25%, 3★ sin cambios, 4★ +10%, 5★ +20%.
+Cada edificio usa tus mejores piezas de un tipo, sueltas o montadas, sin gastarlas. Hacen falta 5: cuenta la quinta mejor. **Las mejoras son irreversibles:** cada edificio guarda su mejor marca y su nivel más alto (`S.mej`), aunque luego se fusionen, desmonten o pierdan las piezas; así se evitan accidentes y bromas. El Laboratorio sí usa las piezas que hay en cada momento. Las estrellas cambian el rendimiento: 1★ −50%, 2★ −25%, 3★ sin cambios, 4★ +10%, 5★ +20%.
 
 | Edificio | Piezas | Efecto |
 |---|---|---|
@@ -136,7 +136,7 @@ Cada edificio usa tus mejores piezas de un tipo, sueltas o montadas, sin gastarl
 | Observatorio | Electrónica | Escaneo de Fusion Fleet: del 26% (nivel 1, 1★) al 120% (nivel 15, 5★), con informes exactos |
 | Planta | Motores | 5 motores de nivel 1-5, 6-10 u 11-15 (o superior) permiten crear naves de ese grupo, sin contar las estrellas. Además, +2% de velocidad de construcción por nivel, con estrellas: los 5 que más rinden pueden ser otros |
 | Astillero | Propulsores | +2% de velocidad por nivel en las misiones de radar |
-| Puesto de mando | Todas: la media de los otros cinco | 3 misiones a la vez por nivel a partir del 2: ninguna con el nivel 1 y 42 con el 15. Cuentan todas las que están fuera; las automáticas conservan su sitio y nunca se cancela ninguna. Así, lo primero es abrir los 100 contenedores |
+| Puesto de mando | Todas: la media de los otros cinco | 3 misiones a la vez por nivel a partir del 2: ninguna con el nivel 1 y 42 con el 15. Cuentan todas las que están fuera; las automáticas conservan su sitio. Así, lo primero es abrir los 100 contenedores |
 
 **Misiones de radar:** son las de los puntos que encuentra el radar (convoyes, piratas, armadas y agujeros de gusano); las de sector no cambian. Se acorta la misión entera: ida, acción y vuelta. Con propulsores de nivel 15 y 3★, +30%: la de 20 minutos baja a unos 15 y medio y la de una hora a unos 46.
 

@@ -331,9 +331,15 @@ for (let j = 0; j < 100; j++) { S = flota(100, 8); S.escudoOn = false; const a =
 { const X = (l, n = 420) => { const s = nuevo0(); s.ola.n = s.ola2.n = s.hue.n = 1e9; s.escudoOn = false; s.piezas.fill(0); for (let t = 0; t < 5; t++) if (l) s.piezas[t * 75 + (l - 1) * 5 + 2] = 5; s.naves = con(n, "carguero", 5, 3); return s; }, diez = (s, j) => [{ s: s.naves.slice(10 * j, 10 * j + 10).map(h => h.i), f: 0 }], va = (s, j, o) => R.lanzar(s, "transporte", 1, diez(s, j), { carg: "ale", ...o });
   ok.deepEqual([0, 1, 2, 3, 15].map(l => R.cupo(X(l))), [0, 0, 3, 6, 42]); ok.equal(va(X(1), 0), null); ok(/nivel 2/.test(R.sinSitio(X(1))));
   S = X(2); for (let j = 0; j < 3; j++) ok(va(S, j, j ? {} : { au: { c: 0 } })); ok.equal(va(S, 3), null); ok(/3 de 3/.test(R.sinSitio(S)));
-  S.piezas.fill(0); ok.equal(R.cupo(S), 0); R.avanzar(S, 25); ok(S.mis.length === 1 && S.mis[0].au && S.mis[0].au.c >= 1); ok.equal(va(S, 5), null);   // si el nivel baja, la automática sigue
+  S.piezas.fill(0); delete S.mej; ok.equal(R.cupo(S), 0); R.avanzar(S, 25); ok(S.mis.length === 1 && S.mis[0].au && S.mis[0].au.c >= 1); ok.equal(va(S, 5), null);   // la automática conserva su sitio aunque no quepa otra
   S = X(15); let n = 0; for (let j = 0; j < 42; j++) n += !!va(S, j); ok.equal(n, 42);
   for (let j = 0; j < 500; j++) { S = nuevo0(); ok.equal(R.cupo(S), 0); R.abrirCajas(S, 100); ok(R.cupo(S) >= 3); } }   // abrir los contenedores de inicio siempre basta
+// Las mejoras de los edificios no se pierden
+{ S = nuevo0(); S.ola.n = S.ola2.n = S.hue.n = 1e9; S.naves = []; const pon = (l, s, n = 5) => { S.piezas.fill(0); for (let t = 0; t < 5; t++) S.piezas[t * 75 + (l - 1) * 5 + s - 1] = n; }, ed = Object.keys(R.EDIFICIOS), foto = () => JSON.stringify(ed.concat("mando").map(k => R.nivel(S, k)).concat(ed.map(k => R.rend(S, k)), R.cupo(S), R.brio(S), R.gastoEscudo(S), R.motores(S, 2)));
+  pon(12, 3); R.avanzar(S, 0); const a = foto(); ok.equal(R.cupo(S), 33); S.piezas.fill(0); R.avanzar(S, 1); ok.equal(foto(), a); S = R.completar(JSON.parse(JSON.stringify(S))); ok.equal(foto(), a); S.mat[2] = 1e4; ok(!R.puedeCrear(S, "carguero", 2));
+  pon(12, 5, 3); ok.equal(R.piezaDe(S, "taller")[3], 3); ok.equal(foto(), a);   // cuántas faltan para superar la marca
+  pon(11, 5); R.avanzar(S, 0); ok.equal(R.nivel(S, "taller"), 12); ok(Math.abs(R.rend(S, "taller") - 13.2) < 1e-9); ok.equal(R.rend(S, "planta"), 12);   // rinde más con menos nivel: sube el rendimiento y el nivel no baja
+  for (let j = 0; j < 30; j++) { S = nuevo0(); S.ola.n = S.ola2.n = S.hue.n = 1e9; R.abrirCajas(S, 100); let u = 0; for (let v = 0; v < 6; v++) { R.fusionAuto(S, 15, [1, 2, 3, 4, 5], true); R.avanzar(S, 0); const x = R.nivel(S, "mando"); ok(x >= u && R.cupo(S) >= 3); u = x; } } }
 // Cada misión admite solo su tipo de nave
 S = flota(100, 8); S.naves.push(...con(10, "carguero", 8, 3)); ok.equal(R.lanzar(S, "asedio", 1, [{ s: S.naves.slice(-10).map(h => h.i), f: 0 }]), null);
 for (const k of Object.keys(R.MISIONES).filter(k => !R.MISIONES[k].pto)) for (const n of [1, 9, 10]) { const Z = flota(n, 9), q = R.MISIONES[k].nave; if (q !== "caza") Z.naves = con(n, q, 9, 3); Z.pi = 1000; Z.mis = []; ok.equal(!!R.lanzar(Z, k, 1, R.mejores(Z, k, 1)), n === 10); }   // 10 naves como mínimo en todas
